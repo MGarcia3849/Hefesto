@@ -37,7 +37,7 @@ hefesto hermes setup
 hefesto hermes status
 ```
 
-`setup` crea los perfiles `hefesto-lectura` y `hefesto-accion` mediante `hermes profile create --clone --no-alias`. Ambos clonan la configuración de `default` y comparten sus inicios de sesión. Hefesto fija `approvals.single_query_mode` y `approvals.deny` por perfil con `hermes -p PERFIL config set`. `status` muestra si Hermes y los perfiles están disponibles. Para enviar una consulta al motor subordinado:
+`setup` crea los perfiles `hefesto-lectura` y `hefesto-accion` mediante `hermes profile create --clone --no-alias`. Ambos clonan la configuración de `default` y comparten sus inicios de sesión. Hefesto escribe un `SOUL.md` en cada perfil con la identidad de Hefesto (Hermes es el motor interno) y copia en ambos perfiles el modelo y proveedor configurados en el perfil principal. También fija `approvals.single_query_mode` y `approvals.deny` por perfil con `hermes -p PERFIL config set`. `status` muestra si Hermes y los perfiles están disponibles. Para enviar una consulta al motor subordinado:
 
 ```powershell
 hefesto hermes ask "Resume los documentos recientes de este proyecto"
@@ -47,7 +47,7 @@ Los documentos generados se guardan en **Hefesto Oficina**, la carpeta de trabaj
 
 ## Telegram: acceso directo y aprobación
 
-Las consultas de lectura y las acciones locales de bajo impacto pueden ejecutarse directamente: redactar un documento de Word en Oficina, leer y resumir correo o buscar información y archivos. Las acciones con efectos externos o destructivos crean una operación pendiente que requiere `/approve ID`: enviar correo, borrar archivos, mover elementos fuera de Hefesto Oficina, instalar software o ejecutar comandos. La operación muestra su alcance antes de pedir aprobación. Las acciones sensibles, como publicar o desplegar cuando corresponda, también pueden pedir el PIN de Hefesto.
+Las consultas de lectura y las acciones locales de bajo impacto pueden ejecutarse directamente: redactar un documento de Word en Oficina, leer y resumir correo o buscar información y archivos. En el perfil de lectura, Hermes puede consultar el estado real de los proyectos usando solo comandos de Hefesto de solo lectura: `hefesto projects list`, `hefesto -C RUTA status` y `hefesto -C RUTA resume`. El perfil no debe modificar proyectos ni ejecutar comandos que cambien su estado. Las acciones con efectos externos o destructivos crean una operación pendiente que requiere `/approve ID`: enviar correo, borrar archivos, mover elementos fuera de Hefesto Oficina, instalar software o ejecutar comandos. La operación muestra su alcance antes de pedir aprobación. Las acciones sensibles, como publicar o desplegar cuando corresponda, también pueden pedir el PIN de Hefesto.
 
 Para abrir un documento de Oficina, responde con `/open_file NOMBRE`. El bot de Telegram que recibe estas órdenes es el de Hefesto. No se activa el gateway de Telegram de Hermes: habría dos bots compitiendo por el canal y se perdería el único flujo de aprobación de Hefesto.
 

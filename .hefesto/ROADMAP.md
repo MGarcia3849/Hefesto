@@ -1424,3 +1424,64 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - size: S
   - parallel: false
   - accept: el test buscaba «no detecta autom?ticamente», la forma corrupta que TASK-3406 corrigió en README.md; ahora busca «no detecta automáticamente» y la suite completa vuelve a pasar
+
+## Fase 41 — Conversación natural en Telegram
+- [x] TASK-4101: Charla libre con Hermes cuando no hay proyecto
+  - verify: `python -m unittest tests.test_hermes_telegram tests.test_telegram && python tools/dev.py lint`
+  - files: hefesto/telegram.py, tests/test_hermes_telegram.py, tests/helpers.py
+  - role: runner
+  - depends_on: TASK-4005
+  - size: S
+  - parallel: false
+  - accept: petición del usuario (2026-11-19): al escribir «hola» u otro texto que no menciona un proyecto ni pide nada concreto, en un chat privado sin proyecto activo, el bot ya no responde «Gateway en modo solo lectura»: si Hermes está instalado, la conversación va a Hermes en modo lectura y responde como asistente; si no, responde con un saludo que explica qué puede hacer y cómo conectar Hermes; el texto en un tema de proyecto y los comandos siguen igual
+- [x] TASK-4102: Preguntas sobre un proyecto sin crear planes, caducidad legible y token desde Windows
+  - verify: `python -m unittest tests.test_telegram_questions tests.test_telegram tests.test_telegram_editors tests.test_hermes_telegram && python tools/dev.py lint`
+  - files: hefesto/telegram_intent.py, hefesto/telegram.py, hefesto/telegram_ops.py, tests/test_telegram_questions.py, tests/helpers.py
+  - role: runner
+  - depends_on: TASK-4101
+  - size: S
+  - parallel: false
+  - accept: petición del usuario (2026-11-19): una pregunta que nombra un proyecto («que tienes que ver con hefesto», «¿qué es manjair?», «cómo va solgrif», «estado de hefesto») no crea un plan: se selecciona el proyecto y Hermes la responde en modo lectura con el contexto del proyecto (README y estado de Hefesto) como dato, o, sin Hermes, se devuelve el estado del proyecto; solo los encargos con verbos de trabajo (arregla, corrige, implementa, añade, cambia, crea, haz…) crean el plan aprobable; la caducidad de las operaciones se muestra como hora local y minutos restantes; si HEFESTO_TELEGRAM_TOKEN no está en el entorno del proceso, en Windows se lee de la variable de entorno del usuario (registro HKCU\Environment) sin mostrarla nunca
+
+## Fase 42 — Conversación sin comandos
+- [x] TASK-4201: Aprobar con botones o contestando «sí», y PIN por mensaje
+  - verify: `python -m unittest tests.test_telegram_buttons tests.test_telegram tests.test_telegram_ops tests.test_hermes_telegram && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, tests/test_telegram_buttons.py
+  - role: forge
+  - depends_on: TASK-4102
+  - size: M
+  - parallel: false
+  - accept: petición del usuario (2026-11-19): no tener que escribir comandos como /approve ID; cada operación propuesta se envía con un teclado en línea de Telegram con los botones «✅ Adelante» y «❌ Cancelar» (callback_data con el ID de la operación) y el gateway atiende callback_query (allowed_updates incluye callback_query, answerCallbackQuery y edición del mensaje con el resultado); pulsar un botón equivale a /approve o /reject con las mismas comprobaciones (mismo usuario autorizado, mismo chat y tema, un solo uso, caducidad, alcance sin cambios); responder en lenguaje natural «sí», «vale», «adelante», «hazlo», «ok» aprueba la única operación pendiente y vigente de ese chat y tema (si hay varias, pregunta cuál con botones) y «no», «cancela», «déjalo» la rechaza; en las operaciones que necesitan PIN, al aprobar el bot pide «Escribe tu PIN» y el siguiente mensaje del mismo usuario en ese chat (válido unos minutos) se toma como PIN, se intenta borrar ese mensaje con deleteMessage y nunca se registra; /approve y /reject siguen funcionando; el texto de las operaciones ya no muestra el comando /approve como única vía
+- [x] TASK-4202: Hermes con identidad de Hefesto, modelo del perfil principal y consultas reales de solo lectura
+  - verify: `python -m unittest tests.test_hermes_bridge tests.test_hermes_identity && python tools/dev.py lint`
+  - files: hefesto/hermes_bridge.py, tests/test_hermes_identity.py
+  - role: runner
+  - depends_on: TASK-4201
+  - size: S
+  - parallel: false
+  - accept: `hefesto hermes setup` escribe en cada perfil un SOUL.md en español que presenta al asistente como Hefesto (con Hermes como motor interno), describe su modo (lectura y borrador o acción aprobada) y le indica que, para saber el estado real de los proyectos, use solo comandos de lectura de Hefesto (`hefesto projects list`, `hefesto -C RUTA status`, `hefesto -C RUTA resume`) y nunca comandos que cambien nada; copia en los perfiles el modelo y el proveedor del perfil principal de Hermes (`hermes config get model`) para no quedarse en un proveedor de pago; no escribe secretos; los tests usan un hermes falso
+- [x] TASK-4204: Reinicio limpio del gateway sin instancias duplicadas
+  - verify: `python -m unittest tests.test_telegram_service && python tools/dev.py lint`
+  - files: hefesto/telegram_service.py, hefesto/telegram.py, hefesto/cli.py, tests/test_telegram_service.py
+  - role: runner
+  - depends_on: TASK-4202
+  - size: S
+  - parallel: false
+  - accept: detectado en el equipo del usuario (2026-11-20): parar la tarea programada con schtasks /End cierra el lanzador pero deja vivo el proceso de `telegram run`, y al volver a arrancar quedan dos gateways que chocan en Telegram; el gateway escribe un fichero de PID en el directorio de estado y se niega a arrancar si ya hay otro vivo (lock con detección de huérfanos, reutilizando hefesto.lock); `hefesto telegram autostart restart` pide la parada limpia (STOP), espera a que termine con un tiempo máximo y vuelve a lanzar la tarea; `autostart stop` hace la parada limpia; `autostart status` indica cuántos gateways hay en marcha
+- [x] TASK-4203: Guía actualizada de la conversación sin comandos
+  - verify: `python -m unittest tests.test_telegram_buttons.DocsTests tests.test_docs_encoding`
+  - files: docs/TELEGRAM.md, docs/HERMES.md, CHANGELOG.md, tests/test_telegram_buttons.py
+  - role: runner
+  - depends_on: TASK-4204
+  - size: S
+  - parallel: false
+  - kind: docs
+  - accept: la guía explica que se puede hablar con normalidad, aprobar con los botones o contestando «sí», el PIN por mensaje, las preguntas sobre proyectos y la identidad de Hefesto, manteniendo los comandos como alternativa
+- [x] TASK-4205: El reinicio cierra la tarea programada antes de relanzarla
+  - verify: `python -m unittest tests.test_telegram_service && python tools/dev.py lint`
+  - files: hefesto/telegram_service.py, tests/test_telegram_service.py
+  - role: runner
+  - depends_on: TASK-4203
+  - size: S
+  - parallel: false
+  - accept: detectado en el equipo del usuario (2026-11-20): tras la parada limpia, Windows seguía marcando la tarea como en ejecución e ignoró el /Run (política de una sola instancia), dejando 0 gateways; `autostart restart` ejecuta `schtasks /End /TN "Hefesto Telegram"` (ignorando que no estuviera en marcha) antes de `/Run`, y un test lo comprueba

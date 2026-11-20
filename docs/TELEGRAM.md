@@ -29,11 +29,21 @@ Telegram es un canal humano para consultar Hefesto y solicitar operaciones con a
 
    `add` acepta `--name` y `--read-only`; sin `--read-only` se registra con capacidades de lectura y escritura. `root` establece la raíz donde Hefesto preparará clones. `remove` quita el registro, no borra la carpeta del proyecto. La integración de Telegram no configura los proyectos: estos comandos son de la CLI normal.
 
-5. Define un PIN en una terminal interactiva con `hefesto telegram pin`. Se solicita dos veces y debe tener al menos cuatro dígitos. Guárdalo como credencial. `/push` y `/deploy` requieren ese PIN además de aprobar la operación en Telegram.
+5. Define un PIN en una terminal interactiva con `hefesto telegram pin`. Se solicita dos veces y debe tener al menos cuatro dígitos. Guárdalo como credencial. `/push` y `/deploy` requieren ese PIN además de aprobar la operación en Telegram; cuando apruebes una de ellas, Hefesto te pedirá el PIN en un mensaje aparte. El bot intenta borrar ese mensaje de Telegram después de recibirlo. Si Telegram no permite borrarlo, evita compartir el PIN en grupos.
 
 ## Grupos y temas
 
 Autoriza el ID del grupo en `allowed_chats` y crea un tema por proyecto. En cada tema, envía `/bind ID` para vincular el proyecto registrado; usa `/unbind` para desvincularlo. Reserva General para órdenes globales y consultas. En grupos, Hefesto no acepta órdenes de proyecto fuera de un tema vinculado. En privado puedes usar `/project ID` para seleccionar el proyecto.
+
+## Habla con Hefesto con normalidad
+
+No hace falta empezar con un comando. Puedes saludar («hola») y preguntar quién responde: **«¡Hola! Soy Hefesto»**. En un tema vinculado a un proyecto puedes preguntar por su estado, su código o cómo va una tarea; Hefesto consulta el contexto del proyecto y responde sin crear un plan ni cambiar archivos. Por ejemplo: «¿En qué estado está el proyecto?» o «¿Qué hace el módulo de pagos?».
+
+Cuando encargas un cambio, por ejemplo «arregla el error de inicio en el proyecto X», Hefesto propone una operación con su alcance antes de ejecutarla. Las peticiones de trabajo pueden proponer un plan; no se ejecutan hasta que las apruebes. Las preguntas informativas sobre un proyecto no se convierten en encargos.
+
+Las propuestas muestran los botones **✅ Adelante** y **❌ Cancelar**. También puedes responder «sí», «vale» o «adelante» para aprobar, y «no» o «déjalo» para cancelar. Si hay varias propuestas pendientes en ese chat y tema, Hefesto pregunta cuál quieres decidir. Las operaciones caducan a los 300 segundos; la hora de caducidad se muestra en tu hora local.
+
+Los botones y las respuestas breves son la forma directa de aprobar. Los comandos siguen disponibles como alternativa.
 
 ## Comandos
 
@@ -65,11 +75,11 @@ El texto natural reconoce peticiones de proyecto y nombres aproximados sin conve
 - `abre el proyecto manjair en android studio y haz estos cambios`
 - `abre el proyecto solgrif solution en vsc y arréglalo`
 
-Al detectar una petición de trabajo, Hefesto muestra una operación pendiente con su alcance y el comando `/approve`. Un proyecto ambiguo o desconocido requiere que lo elijas; no se aplica silenciosamente al proyecto activo. También se puede solicitar clonado desde un mensaje con una URL de GitHub; el clonado queda pendiente de aprobación.
+Al detectar una petición de trabajo, Hefesto muestra una operación pendiente con su alcance y los botones de aprobación, además del comando `/approve` como alternativa. Un proyecto ambiguo o desconocido requiere que lo elijas; no se aplica silenciosamente al proyecto activo. También se puede solicitar clonado desde un mensaje con una URL de GitHub; el clonado queda pendiente de aprobación.
 
 ## Qué se ejecuta y qué requiere aprobación
 
-Las consultas (`/start`, `/help`, `/status`, `/projects`, `/diff`, `/tasks`) y la selección o apertura de proyecto (`/project`, `/bind`, `/unbind`, `/open`, `/close`) se atienden directamente. Crear una operación no ejecuta el cambio: `/plan`, `/run`, `/trust`, `/finish`, `/push`, `/deploy`, el trabajo pedido en lenguaje natural y el clonado generan una propuesta pendiente. Para ejecutarla hay que responder `/approve ID`; push y deploy requieren `/approve ID PIN`. `/reject ID` la descarta.
+Las consultas (`/start`, `/help`, `/status`, `/projects`, `/diff`, `/tasks`) y la selección o apertura de proyecto (`/project`, `/bind`, `/unbind`, `/open`, `/close`) se atienden directamente. Crear una operación no ejecuta el cambio: `/plan`, `/run`, `/trust`, `/finish`, `/push`, `/deploy`, el trabajo pedido en lenguaje natural y el clonado generan una propuesta pendiente. Puedes aprobarla con ✅ Adelante o respondiendo «sí», «vale» o «adelante»; también puedes usar `/approve ID`. Cancélala con ❌ Cancelar, «no» o «déjalo», o usa `/reject ID`. Push y deploy piden el PIN por mensaje después de aprobar; `/approve ID PIN` sigue disponible como alternativa.
 
 Las operaciones caducan a los **300 segundos**, están ligadas al usuario, chat, tema y alcance que se mostraron, y solo se pueden aprobar y ejecutar una vez. Si caducan, recházalas o solicita una nueva operación. La aprobación no elimina las verificaciones ni requisitos de Hefesto.
 
@@ -99,8 +109,7 @@ hefesto telegram autostart status
 
 `enable` exige una terminal interactiva sin agente y vuelve a comprobar token y allowlist antes de registrar
 la tarea **Hefesto Telegram** en el Programador de tareas del usuario actual. No requiere administrador.
-`start` solicita arrancarla ahora; sin él se iniciará en el siguiente inicio de sesión. Para evitar dos gateways
-haciendo polling del mismo bot, detén antes cualquier `hefesto telegram run` que tengas abierto en una terminal.
+`start` solicita arrancarla ahora; sin él se iniciará en el siguiente inicio de sesión. Para reiniciar limpiamente el gateway y asegurarte de que no queden dos instancias, usa `hefesto telegram autostart restart`; también puedes pararlo con `hefesto telegram autostart stop`. `status` indica cuántos gateways están en marcha (0 o 1): Hefesto impide que haya dos gateways haciendo polling del mismo bot.
 
 La tarea se ejecuta oculta en tu sesión interactiva, con permisos normales, sin límite de tiempo, también con
 batería y con una sola instancia de la tarea. Al fallar se reinicia tras un minuto, hasta 999 veces. Puedes cerrar
@@ -115,7 +124,7 @@ si los mueves, vuelve a ejecutar `enable`. Windows Script Host debe estar permit
 Las rutas con comillas, expansión de variables o caracteres de control se rechazan; el comando `hefesto`
 tampoco puede contener metacaracteres de cmd (`&`, `|`, `<`, `>`, `^`, paréntesis).
 
-El token continúa llegando exclusivamente de `HEFESTO_TELEGRAM_TOKEN` en el entorno del usuario; no se copia
+El token continúa llegando exclusivamente de `HEFESTO_TELEGRAM_TOKEN` en el entorno del usuario de Windows; el servicio lo lee también desde esa variable al arrancar automáticamente, y no se copia
 al XML ni a los lanzadores. Usa la variable persistente del usuario descrita en la configuración inicial;
 tras cambiarla, cierra e inicia sesión para que Windows actualice el entorno de las tareas. La salida del gateway
 se redacta **antes** de escribir en `util.state_home()/telegram-gateway.log` (por defecto

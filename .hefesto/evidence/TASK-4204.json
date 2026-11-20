@@ -1,0 +1,73 @@
+{
+  "attempts": 1,
+  "base_commit": "d461530ee9aa26c4467b380137280fdf6cb17675",
+  "branch": "hefesto/fase-42-conversacion-sin-comandos",
+  "commit": "07c3c1f839fc14129d1ddab12af325eceef87bfc",
+  "contract": [],
+  "created_at": "2026-11-19T23:23:57+00:00",
+  "files": [
+    {
+      "path": "hefesto/cli.py",
+      "sha256": "ec5598a94aa67b791baa22b05e1e673584ee5af95a2c09b8e3296b5f8bfbddc9"
+    },
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "67a2917ae617f1cb38e74f076bf69771ea46d1eb9304bebbd7f0b287ac99c2ea"
+    },
+    {
+      "path": "hefesto/telegram_service.py",
+      "sha256": "2ce602d5ee761599380cd6ac92906b2ec27a2ab0343b427ec2b597f2493c0fef"
+    },
+    {
+      "path": "tests/test_telegram_service.py",
+      "sha256": "348c8ad779675a79431f724b5e7c74c84ad69ac81ba7cb69fec45434ec8bc286"
+    }
+  ],
+  "phase": "Fase 42 — Conversación sin comandos",
+  "prev_sha256": "e283ce70f599559a1b4950b1d07e9beda0619a8a517fbec87f28d16eb855299f",
+  "prev_task_id": "TASK-4202",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-19T23:23:51+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Instancia única del gateway y reinicio limpio",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "43d741f0445a",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "2c53d13db873",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "43d741f0445a",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 167,
+  "task_id": "TASK-4204",
+  "title": "Reinicio limpio del gateway sin instancias duplicadas",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_service && python tools/dev.py lint",
+    "duration_seconds": 2.965,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4204-a1-2026-11-19T232355+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (141 ficheros Python)\n...........Telegram: ya hay un gateway en marcha; Lock ocupado (C:\\Users\\mggcp\\AppData\\Local\\Temp\\hefesto-test-dsh0fthx\\estado con espacios\\telegram-gateway.lock) por PID 23576 en MSI-Manolo desde 2026-11-19T23:23:53+00:00.\n......\n----------------------------------------------------------------------\nRan 17 tests in 1.091s\n\nOK",
+    "sha256": "63500f4956d980a7b14f621e3253869602f3ba0259b688cbbd32c78cc83ec54e",
+    "trust": "auto"
+  }
+}

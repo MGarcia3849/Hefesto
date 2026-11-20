@@ -6,11 +6,13 @@ import hashlib
 import hmac
 import json
 import contextlib
+import math
 import re
 import secrets
 import subprocess
 import sys
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable
 
@@ -204,9 +206,15 @@ class Store:
 
     @staticmethod
     def describe(op: dict) -> str:
+        expires = (datetime(1970, 1, 1, tzinfo=timezone.utc)
+                   + timedelta(seconds=op['expires_at'])).astimezone()
+        remaining = max(0, math.ceil((op['expires_at'] - time.time()) / 60))
         text = (f"{op['id']} — {op['action']} — {op['project']}\n"
-                f"Alcance: {json.dumps(op['scope'], ensure_ascii=False)}\nCaduca: {op['expires_at']}\n"
-                f"/approve {op['id']}" + (" PIN" if needs_pin(op) else ""))
+                f"Alcance: {json.dumps(op['scope'], ensure_ascii=False)}\n"
+                f"Caduca a las {expires.strftime('%H:%M')} (en {remaining} min)\n"
+                "Pulsa ✅ Adelante o ❌ Cancelar, o responde sí/no.\n"
+                + ("Al aprobar te pediré el PIN.\n" if needs_pin(op) else "")
+                + f"Alternativa: /approve {op['id']}" + (" PIN" if needs_pin(op) else ""))
         if any(word in op["instruction"].lower() for word in ("anim", "movimiento", "vídeo", "video", "motion", "3d")):
             text += "\nEl movimiento requiere permiso expreso; esta operación no lo autoriza."
         return guard.redact(text)
@@ -235,6 +243,26 @@ class Store:
                 _digest(scope(op["action"], project, op["instruction"])) != op["scope_sha256"]):
             raise HefestoError("El alcance ha cambiado; crea otra operación.", EXIT_BLOCKED)
         return project
+
+    def check_pending(self, op_id: str, actor: int, chat: int, thread: int | None = None) -> dict:
+        """Validate a conversational decision without granting approval or bypassing the PIN."""
+        with self._lock():
+            data = self._read()
+            op = self._get(data, op_id)
+            if ((actor, chat, thread) != (op['actor'], op['chat'], op['thread'])
+                    or op['status'] != 'pending' or op_id in data['approved']):
+                raise HefestoError('Operación no permitida.', EXIT_BLOCKED)
+            if self.clock() >= op['expires_at']:
+                op['status'] = 'expired'
+                util.atomic_write_json(self.path, data)
+                raise HefestoError('Operación caducada.', EXIT_BLOCKED)
+            self._validate(op)
+            return op
+
+    def pending(self, actor: int, chat: int, thread: int | None = None) -> list[dict]:
+        return [op for op in self.list()
+                if (op['actor'], op['chat'], op['thread']) == (actor, chat, thread)
+                and op['status'] == 'pending' and self.clock() < op['expires_at']]
 
     def approve(self, op_id: str, actor: int, chat: int, thread: int | None = None,
                 pin: str | None = None) -> dict:

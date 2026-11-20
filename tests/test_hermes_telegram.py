@@ -136,6 +136,22 @@ class HermesTelegramTests(HefestoTestCase):
         self.assertEqual(self.store.list()[0]['action'], 'plan')
         self.ask.assert_not_called()
 
+    def test_small_talk_without_project_goes_to_hermes(self) -> None:
+        self.ask.return_value = bridge.Result(True, '¡Hola! ¿En qué te ayudo?', [], 0)
+        with mock.patch.object(bridge, 'find_hermes', return_value='hermes'):
+            reply = self.send('hola')
+        self.ask.assert_called_once_with('hola', mode='lectura')
+        self.assertIn('¿En qué te ayudo?', reply)
+        self.assertNotIn('solo lectura', reply)
+        self.assertEqual(self.store.list(), [])
+
+    def test_small_talk_without_hermes_gets_a_useful_greeting(self) -> None:
+        with mock.patch.object(bridge, 'find_hermes', return_value=None):
+            reply = self.send('hola')
+        self.ask.assert_not_called()
+        self.assertEqual(reply, telegram.CHAT_HINT)
+        self.assertIn('hermes auth add openai-codex', reply)
+
     def test_missing_hermes_gives_install_hint_without_pending_operation(self) -> None:
         self.ask.side_effect = HefestoError(bridge.INSTALL_HINT)
         self.assertIn(bridge.INSTALL_HINT, self.send('contesta a Ana que mañana no puedo'))

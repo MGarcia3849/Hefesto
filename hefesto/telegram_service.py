@@ -7,12 +7,14 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 import xml.etree.ElementTree as ET
 from collections import deque
 from pathlib import Path
 from typing import Callable
 
 from hefesto import telegram, util
+from hefesto.lock import Lock
 
 TASK_NAME = "Hefesto Telegram"
 NS = "http://schemas.microsoft.com/windows/2004/02/mit/task"
@@ -76,14 +78,41 @@ def run_logged(command: str, directory: str, log: str) -> int:
 
 
 def autostart(action: str, *, windows: bool | None = None,
-              run: Callable = subprocess.run, directory: Path | None = None) -> tuple[int, str]:
+              run: Callable = subprocess.run, directory: Path | None = None,
+              wait: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic,
+              stop_timeout: float = 60.0) -> tuple[int, str]:
     """Gestiona la tarea; plataforma y subprocess sustituibles en pruebas offline."""
-    if action not in ("enable", "disable", "status", "start"):
+    if action not in ("enable", "disable", "status", "start", "stop", "restart"):
         raise util.HefestoError("Acción autostart desconocida.")
     if not (util.IS_WINDOWS if windows is None else windows):
         return util.EXIT_UNAVAILABLE, "Autostart solo está implementado en Windows; usa hefesto telegram run."
     home = util.state_home().resolve()
     log = home / "telegram-gateway.log"
+    lock = Lock(home / "telegram-gateway.lock", timeout=0)
+    if action in ("stop", "restart"):
+        marker = home / "telegram-STOP"
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        marker.touch()
+        deadline = clock() + max(0.0, stop_timeout)
+        while _gateway_running(lock):
+            if clock() >= deadline:
+                return util.EXIT_UNAVAILABLE, "El gateway sigue en marcha; no se inició otra instancia."
+            wait(min(0.1, max(0.0, deadline - clock())))
+        marker.unlink(missing_ok=True)
+        if action == "stop":
+            return util.EXIT_OK, "Gateway parado."
+        # Con la política de una sola instancia, Windows ignora /Run si la tarea aún figura en ejecución
+        # (el lanzador puede tardar en salir): se cierra la tarea antes de relanzarla.
+        try:
+            run(["schtasks", "/End", "/TN", TASK_NAME], shell=False, capture_output=True, text=True,
+                errors="replace", timeout=30)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        code, message = autostart("start", windows=True, run=run, directory=directory)
+        return code, "Gateway parado. " + message
+    owner = _gateway_owner(lock) if action == "status" else None
+    running = "1" if owner is not None else "0"
+    pid = str(owner.get("pid", "desconocido")) if owner is not None else "ninguno"
     if action == "enable":
         util.require_tty("hefesto telegram autostart enable")
         if any(key in os.environ for key in AGENT_ENV):
@@ -133,6 +162,7 @@ def autostart(action: str, *, windows: bool | None = None,
         return util.EXIT_UNAVAILABLE, "No se pudo ejecutar schtasks; comprueba el Programador de tareas."
     output = telegram._safe_text((result.stdout or "") + (result.stderr or ""))
     if action == "status":
+        output = f"Gateways en marcha: {running}; PID: {pid}.\n" + output
         output = ("Tarea registrada (estado y última ejecución):\n" if result.returncode == 0 else
                   "No se pudo consultar la tarea; puede no estar registrada:\n") + output
         try:
@@ -146,3 +176,22 @@ def autostart(action: str, *, windows: bool | None = None,
                    "disable": "\nAutostart eliminado; una instancia activa puede seguir hasta telegram stop.",
                    "start": "\nArranque solicitado; comprueba autostart status."}[action]
     return (util.EXIT_OK if result.returncode == 0 else util.EXIT_INPUT), telegram._safe_text(output)
+
+
+def _gateway_owner(lock: Lock) -> dict | None:
+    """Devuelve propietario vivo y recupera huérfanos con el criterio compartido de Lock."""
+    if not lock.path.exists():
+        return None
+    orphan, owner = lock._is_orphan()
+    if orphan:
+        try:
+            lock.acquire()
+            lock.release()
+        except util.HefestoError:
+            pass
+        return None
+    return owner
+
+
+def _gateway_running(lock: Lock) -> bool:
+    return _gateway_owner(lock) is not None

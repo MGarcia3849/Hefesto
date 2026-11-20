@@ -14,6 +14,10 @@ _EFFECT = re.compile(r'\b(envi\w*|mand\w*|borr\w*|elimin\w*|muev\w*|mov\w*|insta
                      r'ejecut\w*|public\w*|compr\w*|contest\w*|respond\w*)\b')
 _PROJECT = re.compile(r'\b(proyecto|repositorio|hefesto|roadmap|commit|git|codigo|bug|fallo)\b|'
                       r'/(?:deploy|run|finish|push)\b|^(?:corrige|arregla)\b')
+_WORK = re.compile(r'\b(arregla\w*|corrige\w*|implementa\w*|anade\w*|agrega\w*|cambia\w*|'
+                    r'crea\w*|haz\w*|mejora\w*|refactoriza\w*|elimina\w*|actualiza\w*)\b', re.I)
+_QUESTION_START = re.compile(r'^(?:que|como|cual|quien|donde|estado|explica|cuentame|dime)\b')
+_QUESTION_PHRASE = re.compile(r'\b(?:que tienes que ver|que es|como va|en que estado)\b')
 
 
 def is_project_request(text: str) -> bool:
@@ -47,7 +51,14 @@ def parse(text: str, projects: list, repos: list[dict] | None = None) -> Intent:
         if len(named) > 1:
             return Intent('ambiguous', options=[p.id for p in named])
         if named:
-            return Intent('work', project_id=named[0].id, instruction=text.strip())
+            work = _WORK.search(normalized)
+            actionable = work or _GENERAL.search(normalized) or _EFFECT.search(normalized)
+            if actionable:
+                return Intent('work', project_id=named[0].id, instruction=text.strip())
+            question = (text.strip().startswith('¿') or text.strip().endswith('?')
+                        or bool(_QUESTION_START.search(normalized)) or bool(_QUESTION_PHRASE.search(normalized)))
+            return (Intent('question', project_id=named[0].id, instruction=text.strip())
+                    if question else Intent())
         if _PROJECT.search(normalized):
             return Intent()
         if _GENERAL.search(normalized) or _EFFECT.search(normalized):

@@ -54,6 +54,11 @@ class HefestoTestCase(unittest.TestCase):
             "HEFESTO_HOME": str(self.tmp / "home"),
             "HEFESTO_STATE_DIR": str(self.tmp / "state"),
             "CODEX_HOME": str(self.tmp / "codex-home"),
+            # Aislamiento: nunca encontrar herramientas instaladas en el equipo real (p. ej. Hermes en
+            # %LOCALAPPDATA%\hermes) ni su configuración; cada test usa solo los fakes que instala.
+            "LOCALAPPDATA": str(self.tmp / "localappdata"),
+            "HERMES_HOME": str(self.tmp / "hermes-home"),
+            "HEFESTO_TELEGRAM_NO_REGISTRY": "1",  # nunca leer el token real del registro de Windows
             "PYTHONPATH": str(ROOT),
             **GIT_ENV,
         })

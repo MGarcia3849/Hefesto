@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 from unittest import mock
 
 from hefesto import telegram, telegram_service as service, util
+from hefesto.lock import Lock
 from tests.helpers import HefestoTestCase, tty
 
 TOKEN = "123456:" + "S" * 35
@@ -168,9 +169,82 @@ class TelegramServiceTests(HefestoTestCase):
     def test_cli_routes_all_actions_without_gateway_check(self) -> None:
         self.init_project()
         with mock.patch.object(service, "autostart", return_value=(0, "servicio")) as handler:
-            for action in ("enable", "disable", "status", "start"):
+            for action in ("enable", "disable", "status", "start", "stop", "restart"):
                 code, out, err = self.cli("telegram", "autostart", action)
                 self.assertEqual(code, 0, out + err)
                 self.assertIn("servicio", out)
                 self.assertEqual(handler.call_args.args, (action,))
         self.check.assert_not_called()
+
+    def test_status_reports_gateway_pid_and_count(self) -> None:
+        lock = Lock(self.home / "telegram-gateway.lock", timeout=0)
+        lock.acquire()
+        try:
+            code, text = self.call("status")
+        finally:
+            lock.release()
+        self.assertEqual(code, 0)
+        self.assertIn("Gateways en marcha: 1", text)
+        self.assertIn(f"PID: {os.getpid()}", text)
+
+    def test_stop_waits_for_gateway_lock_to_be_released(self) -> None:
+        lock = Lock(self.home / "telegram-gateway.lock", timeout=0)
+        lock.acquire()
+        waits: list[float] = []
+
+        def release_after_wait(delay: float) -> None:
+            waits.append(delay)
+            lock.release()
+
+        code, text = service.autostart("stop", windows=True, run=self.runner,
+                                       wait=release_after_wait, clock=lambda: 0, stop_timeout=2)
+        self.assertEqual(code, 0)
+        self.assertIn("Gateway parado", text)
+        self.assertTrue(waits)
+        self.assertFalse((self.home / "telegram-STOP").exists())
+        self.runner.assert_not_called()
+
+    def test_restart_ends_the_task_before_running_it_again(self) -> None:
+        code, text = service.autostart("restart", windows=True, run=self.runner,
+                                       wait=lambda delay: None, clock=lambda: 0, stop_timeout=1)
+        self.assertEqual(code, 0, text)
+        calls = [c.args[0] for c in self.runner.call_args_list]
+        self.assertEqual(calls[0], ["schtasks", "/End", "/TN", service.TASK_NAME])
+        self.assertEqual(calls[1], ["schtasks", "/Run", "/TN", service.TASK_NAME])
+        for call in self.runner.call_args_list:
+            self.assertFalse(call.kwargs.get("shell", False))
+
+    def test_restart_does_not_launch_if_gateway_does_not_stop(self) -> None:
+        lock = Lock(self.home / "telegram-gateway.lock", timeout=0)
+        lock.acquire()
+        now = [0.0]
+        code, text = service.autostart("restart", windows=True, run=self.runner,
+                                       wait=lambda delay: now.__setitem__(0, now[0] + delay),
+                                       clock=lambda: now[0], stop_timeout=0.2)
+        lock.release()
+        self.assertEqual(code, util.EXIT_UNAVAILABLE)
+        self.assertIn("sigue en marcha", text)
+        self.runner.assert_not_called()
+
+    def test_run_refuses_a_second_gateway_before_telegram_access(self) -> None:
+        lock = Lock(self.home / "telegram-gateway.lock", timeout=0)
+        lock.acquire()
+        try:
+            with mock.patch.object(telegram, "get_token", side_effect=AssertionError("no debe consultar Telegram")):
+                code = telegram.run(mock.Mock())
+        finally:
+            lock.release()
+        self.assertNotEqual(code, 0)
+
+    def test_orphan_gateway_lock_is_recovered(self) -> None:
+        import socket
+
+        path = self.home / "telegram-gateway.lock"
+        path.mkdir(parents=True)
+        (path / "owner").write_text('{"pid": 99999999, "host": "' + socket.gethostname() +
+                                    '", "token": "dead"}', encoding="utf-8")
+        with mock.patch("hefesto.lock.pid_alive", return_value=False):
+            code, text = self.call("status")
+        self.assertEqual(code, 0)
+        self.assertIn("Gateways en marcha: 0", text)
+        self.assertFalse(path.exists())

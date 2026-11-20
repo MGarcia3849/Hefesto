@@ -1825,7 +1825,7 @@ def build_parser() -> argparse.ArgumentParser:
     tsub = p.add_subparsers(dest="telegram_cmd", required=True)
     c = tsub.add_parser("autostart", help="gateway automático al iniciar sesión en Windows")
     asub = c.add_subparsers(dest="autostart_cmd", required=True)
-    for action in ("enable", "disable", "status", "start"):
+    for action in ("enable", "disable", "status", "start", "stop", "restart"):
         asub.add_parser(action).set_defaults(func=cmd_telegram)
     for action in ("check", "run", "pin", "stop"):
         c = tsub.add_parser(action)
