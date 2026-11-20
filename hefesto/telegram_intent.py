@@ -8,6 +8,11 @@ import unicodedata
 from dataclasses import dataclass, field
 
 _REQUEST = re.compile(r'^\s*(abre|abrir|ábreme|abreme|arregla|cambia|haz)\s+(?:el\s+)?proyecto\s+(.+?)\s*$', re.I)
+_OPEN = re.compile(r'^\s*(abre|abrir|ábreme|abreme)\s+(?:(?:el\s+)?proyecto\s+)?(.+?)\s*$', re.I)
+_NAMED = re.compile(r'\b(?:(?:el|del)\s+proyecto|proyecto|en)\s+([\w-]+)', re.I)
+_NON_PROJECT_NAMES = frozenset(('el', 'la', 'que', 'android', 'studio', 'vscode', 'word', 'excel',
+                                'powerpoint', 'pdf', 'correo', 'gmail', 'outlook', 'telegram',
+                                'google', 'internet', 'web'))
 _GENERAL = re.compile(r'\b(redact\w*|escrib\w*|informe|word|excel|correo|email|mail|contest\w*|'
                       r'respond\w*|busc\w*|resum\w*|calendario|archivos?|carpetas?|descarg\w*)\b')
 _EFFECT = re.compile(r'\b(envi\w*|mand\w*|borr\w*|elimin\w*|muev\w*|mov\w*|instal\w*|'
@@ -36,10 +41,67 @@ def has_work_verb(text: str) -> bool:
     return bool(_WORK.search(normalized) or _EFFECT.search(normalized))
 
 
+_EDITOR_NAMES = {"android studio": "studio", "studio": "studio", "estudio": "studio", "android": "studio",
+                 "vscode": "vscode", "vs code": "vscode", "vsc": "vscode", "visual studio code": "vscode",
+                 "visual studio": "vscode", "visual": "vscode", "code": "vscode"}
+
+
+def editor_from(text: str) -> str | None:
+    """Editor pedido tolerando erratas («android stiduo», «andriod studio», «vs cdoe»); None si no lo es."""
+    wanted = normalize(text)
+    if wanted in _EDITOR_NAMES:
+        return _EDITOR_NAMES[wanted]
+    close = difflib.get_close_matches(wanted, list(_EDITOR_NAMES), n=1, cutoff=0.75)
+    return _EDITOR_NAMES[close[0]] if close else None
+
+
 def normalize(text: str) -> str:
     text = ''.join(c for c in unicodedata.normalize('NFD', text.casefold())
                    if unicodedata.category(c) != 'Mn')
     return re.sub(r'[\s_-]+', ' ', text).strip()
+
+
+def project_key(text: str) -> str:
+    return normalize(text).replace(' ', '')
+
+
+def go_command(text: str) -> tuple[str, str | None] | None:
+    """Reconoce únicamente órdenes breves de continuar; nunca preguntas ni encargos libres."""
+    if not isinstance(text, str) or any(c in text for c in '¿?'):
+        return None
+    plain = ''.join(c for c in unicodedata.normalize('NFD', text.casefold())
+                    if unicodedata.category(c) != 'Mn')
+    tasks = re.findall(r'\btask-\d+\b', plain)
+    plain = re.sub(r'\btask-\d+\b', '', plain)
+    words = re.findall(r'\w+', plain)
+    if not words or len(words) + len(tasks) > 6 or len(tasks) > 1:
+        return None
+    if set(words) & {'que', 'como', 'cual', 'quien', 'donde', 'cuando', 'hola'}:
+        return None
+    fillers = {'pues', 'venga', 'va', 'vale', 'ya', 'cono', 'cano', 'joder', 'hostia', 'tio',
+               'porfa', 'ahora'}
+    while len(words) > 1:
+        if words[:2] == ['por', 'favor']:
+            words = words[2:]
+        elif words[-2:] == ['por', 'favor']:
+            words = words[:-2]
+        elif words[-1] in fillers:
+            words = words[:-1]
+        elif words[0] in fillers:
+            words = words[1:]
+        else:
+            break
+    commands = ('dale', 'enga', 'venga', 'adelante', 'hazlo', 'sigue', 'sigue con ello', 'continua',
+                'empieza', 'arranca', 'ponte', 'ponte con ello', 'termina', 'terminalo', 'acaba',
+                'acabalo', 'termina la tarea', 'termina las tareas', 'ejecuta', 'ejecutalo', 'lanzalo',
+                'tira', 'a por ello')
+    for command in commands:
+        expected = command.split()
+        if len(words) == len(expected) and all(
+                a == b or bool(difflib.get_close_matches(a, [b], n=1, cutoff=0.8))
+                for a, b in zip(words, expected)):
+            return 'go', tasks[0].upper() if tasks else None
+    return None
 
 
 @dataclass(frozen=True)
@@ -50,12 +112,37 @@ class Intent:
     editor: str | None = None
     instruction: str = ''
     options: list[str] = field(default_factory=list)
+    requested_name: str | None = None
 
 
-def parse(text: str, projects: list, repos: list[dict] | None = None) -> Intent:
+def parse(text: str, projects: list, repos: list[dict] | None = None, folders: list | None = None,
+          *, strict: bool = False) -> Intent:
     if not isinstance(text, str):
         return Intent()
-    match = _REQUEST.match(text)
+    match = _REQUEST.match(text) or _OPEN.match(text)
+    if not match:
+        known = {project_key(n) for p in projects for n in (p.id, p.name)}
+        known.update(project_key(p.name) for p in folders or [])
+        known.update(project_key(r['name']) for r in repos or [])
+        reference = next((ref for ref in _NAMED.finditer(text)
+                          if not ref[0].lower().startswith('en ') or (
+                              normalize(ref[1]) not in _NON_PROJECT_NAMES
+                              and project_key(ref[1]) in known)), None)
+        if reference:
+            found = parse('haz el proyecto ' + reference[1], projects, repos, folders, strict=strict)
+            # Los registrados conservan la clasificación de encargo/pregunta de abajo.
+            if not found.project_id:
+                return Intent(found.kind, found.project_id, found.repo_url, found.editor, text.strip(),
+                              found.options, found.requested_name)
+        # Un nombre local/remoto presente en la frase tiene prioridad sobre el proyecto activo.
+        registered = {project_key(n) for p in projects for n in (p.id, p.name)}
+        for name in [*(p.name for p in folders or []), *(r['name'] for r in repos or [])]:
+            if project_key(name) in registered:
+                continue
+            if any(project_key(word) == project_key(name) for word in re.findall(r'[\w-]+', text)):
+                found = parse('haz el proyecto ' + name, projects, repos, folders, strict=strict)
+                return Intent(found.kind, found.project_id, found.repo_url, found.editor, text.strip(),
+                              found.options, found.requested_name)
     if not match:
         normalized = normalize(text)
         named = [p for p in projects if any(re.search(r'(?<!\w)' + re.escape(normalize(n)) + r'(?!\w)',
@@ -79,27 +166,46 @@ def parse(text: str, projects: list, repos: list[dict] | None = None) -> Intent:
         return Intent()
     verb, rest = match.groups()
     opening = normalize(verb) in ('abre', 'abrir', 'abreme')
-    parts = re.split(r'\s+y\s+(?=(?:haz|arr[eé]gla\w*|cambia\w*|que)\b)', rest, maxsplit=1, flags=re.I)
+    # «abre X [en EDITOR] y ENCARGO»: el encargo empieza en el primer « y », aunque su verbo tenga erratas.
+    parts = re.split(r'\s+y\s+', rest, maxsplit=1, flags=re.I)
     name = parts[0]
     instruction = parts[1].strip() if len(parts) == 2 else ('' if opening else text.strip())
     editor = None
-    editor_match = re.search(r'\s+en\s+(android\s+studio|studio|visual\s+studio\s+code|vs\s*code|vsc)\s*$',
-                             name, re.I)
+    editor_match = re.search(r'\s+en\s+(.+?)\s*$', name, re.I)
     if editor_match:
-        editor = 'studio' if normalize(editor_match[1]) in ('android studio', 'studio') else 'vscode'
-        name = name[:editor_match.start()]
+        guessed = editor_from(editor_match[1])
+        if guessed:
+            editor = guessed
+            name = name[:editor_match.start()]
     wanted = normalize(name)
     if not wanted:
         return Intent()
 
+    key = project_key
+    exact_projects = [p for p in projects if key(name) in (key(p.id), key(p.name))]
+    local_folders = [p for p in folders or [] if key(name) == key(p.name)]
+    exact_repos = [r for r in repos or [] if key(name) == key(r['name'])]
+    if not exact_projects and local_folders:
+        if len(local_folders) > 1:
+            return Intent('ambiguous', options=[p.name for p in local_folders])
+        return Intent('unregistered', editor=editor or ('vscode' if opening else None),
+                      instruction=instruction, requested_name=name.strip())
+    if not exact_projects and exact_repos:
+        if len(exact_repos) > 1:
+            return Intent('ambiguous', options=[r['name'] for r in exact_repos])
+        return Intent('clone_and_work' if instruction else 'clone', repo_url=exact_repos[0]['url'],
+                      editor=editor or ('vscode' if opening else None), instruction=instruction,
+                      requested_name=name.strip())
+
     def candidates(rows: list, local: bool) -> list:
         def names(row: object) -> list[str]:
             return [normalize(row.id), normalize(row.name)] if local else [normalize(row['name'])]
-        exact = [row for row in rows if wanted in names(row)]
+        exact = [row for row in rows if key(name) in [key(n) for n in names(row)]]
         if exact:
             return exact
-        return [row for row in rows if any(n.startswith(wanted + ' ') or
-                difflib.SequenceMatcher(None, wanted, n).ratio() >= .86 for n in names(row))]
+        similar = [row for row in rows if any(n.startswith(wanted + ' ') or
+                   difflib.SequenceMatcher(None, wanted, n).ratio() >= .86 for n in names(row))]
+        return similar if not strict or len(similar) > 1 else []
 
     for rows, local in ((projects, True), (repos or [], False)):
         found = candidates(rows, local)
@@ -111,4 +217,6 @@ def parse(text: str, projects: list, repos: list[dict] | None = None) -> Intent:
                 'clone_and_work' if instruction else 'clone')
             return Intent(kind, row.id if local else None, None if local else row['url'],
                           editor or ('vscode' if opening else None), instruction)
-    return Intent()
+    return Intent('unregistered' if strict else 'unknown', requested_name=name.strip(),
+                  editor=editor or ('vscode' if opening else None),
+                  instruction=instruction)

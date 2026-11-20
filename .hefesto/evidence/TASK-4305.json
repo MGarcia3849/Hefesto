@@ -1,0 +1,73 @@
+{
+  "attempts": 1,
+  "base_commit": "a29774a5240c73c31c859f8f5de49552ab09996f",
+  "branch": "hefesto/fase-43-ajustes-de-la-conversacion",
+  "commit": "2bb6700fe308c9df4e310d82a70d8ca4dc6c70f9",
+  "contract": [],
+  "created_at": "2026-11-20T07:49:26+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "4b03761dc8fdb6ac98c1bcabf256546bc6c99baabd54fe00320cc6be07668077"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "132d6837466c8542c607bd77f16a414cc2463f33b9eef37d22c90b158f519540"
+    },
+    {
+      "path": "hefesto/telegram_progress.py",
+      "sha256": "b02ead62ae27d30efa5a39a5f47b3e855539da10a758f3aa1ab7bbf2bf0394c2"
+    },
+    {
+      "path": "tests/test_telegram_progress.py",
+      "sha256": "0055067dc069f41c58934cf00331f953852dcd1026363e7b26efcf2f84bdfa5a"
+    }
+  ],
+  "phase": "Fase 43 — Ajustes de la conversación",
+  "prev_sha256": "f7bf68dfe42604ea1fd9d52b1517b50d07e1a2730ab0685332ade508818be1d2",
+  "prev_task_id": "TASK-4304",
+  "providers": [
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T07:48:37+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Progreso en directo",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "5a9862fa712a",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "f6d9aaead586",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "5a9862fa712a",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 174,
+  "task_id": "TASK-4305",
+  "title": "Progreso en directo de todo lo que hace Hefesto",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_progress tests.test_telegram_background tests.test_telegram tests.test_telegram_ops && python tools/dev.py lint",
+    "duration_seconds": 46.369,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4305-a1-2026-11-20T074924+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (147 ficheros Python)\n...............................................................................\n----------------------------------------------------------------------\nRan 79 tests in 44.457s\n\nOK",
+    "sha256": "9a9ac59374a8f57efce8b0c2c9041b11b7a48396c180c9a3cad45c446c03824b",
+    "trust": "auto"
+  }
+}

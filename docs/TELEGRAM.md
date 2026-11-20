@@ -155,3 +155,30 @@ con `hefesto telegram run` sigue disponible.
 - **Decisiones del usuario (2026-11-19):** un tema por proyecto y General para órdenes globales; permitir aprobar `trust`, `finish`, `push` y `deploy` desde Telegram (push/deploy protegidos además por PIN); las consultas y la apertura se ejecutan directamente.
 
 La decisión de arquitectura completa está en [ADR sobre Hermes Agent](../.hefesto/DECISIONS.md).
+
+## Usuarios, grupos e incidencias
+
+Sigue estos pasos para preparar un grupo y decidir quién puede usar cada proyecto:
+
+1. **Crea el grupo del proyecto.** Puedes usar un grupo normal o un supergrupo con temas. Si usas temas, crea uno para cada proyecto y deja General para avisos generales. También puedes dedicar un grupo entero a un proyecto.
+2. **Añade el bot y dale permiso de administrador.** En la configuración de Telegram del grupo, añade tu bot y hazlo administrador para que pueda leer y responder en el grupo. Ser administrador de Telegram solo permite gestionar el grupo: no concede permisos dentro de Hefesto.
+3. **Autoriza el grupo.** Añade el ID numérico del grupo a `allowed_chats` en `~/hefesto/telegram.toml`. El ID de un supergrupo suele empezar por `-100`, por ejemplo `allowed_chats = [-1001234567890]`. El bot solo atiende grupos autorizados.
+4. **Vincula el proyecto.** En el tema del proyecto, escribe `/bind ID`, usando el ID del proyecto tal como aparece en `hefesto projects list`. Si todo el grupo se dedicará a ese proyecto, vincúlalo desde General. Para limitar un tema a una parte del proyecto, escribe `/bind ID --path RUTA`, por ejemplo `/bind tienda --path src/pagos`. Se pueden indicar varias rutas con `--path`.
+5. **Invita a los informadores.** Basta con invitarles al grupo: no hace falta registrarlos uno por uno. El bot identifica a cada persona por su ID numérico; el nombre visible de Telegram no concede acceso.
+6. **Da de alta a los colaboradores desde una terminal interactiva** del equipo donde corre Hefesto. Usa `hefesto telegram users add ID --role colaborador --project ID` y, si quieres limitar su acceso, añade `--path RUTA` (puedes indicar más de una). Para consultar los registros usa `hefesto telegram users list`; para retirar uno, `hefesto telegram users remove ID` (se puede añadir `--project ID`). Estos comandos usan el ID numérico de Telegram de la persona.
+
+### Cómo se tramita una incidencia
+
+Un informador cuenta el fallo en el grupo vinculado y puede adjuntar capturas de pantalla. Hefesto responde enseguida **«📝 Incidencia #N recibida. La reviso.»**, guarda el informe y revisa el problema en modo de lectura. Después envía el diagnóstico y una propuesta al chat privado del propietario, con los botones **✅ Adelante** y **❌ Rechazar**. El informador no recibe botones de aprobación.
+
+Si el propietario acepta, Hefesto ejecuta la propuesta con el piloto automático, informa del progreso en el grupo y puede autocorregir el trabajo tras las comprobaciones. Al terminar, **«🚀 ¿Despliego?»** se pregunta solo al propietario por privado; el grupo no puede aprobar el despliegue. Si el propietario rechaza, el grupo recibe el aviso y el motivo opcional. En el tema del proyecto, `/incidencias` muestra sus informes; el propietario también puede consultar `/incidencias ID` por privado.
+
+### Qué puede ver y hacer cada rol
+
+| Rol | Qué ve | Qué puede hacer |
+|---|---|---|
+| Propietario | Proyectos, estado y propuestas de incidencias; recibe en privado las solicitudes de aprobación y despliegue. | Vincular grupos y temas, gestionar el trabajo, aceptar o rechazar propuestas y decidir sobre el despliegue. |
+| Colaborador | Solo el proyecto asignado y las rutas permitidas, junto con su estado y progreso. | Solicitar y aprobar cambios dentro de ese alcance. El despliegue y la vinculación del grupo son acciones del propietario. |
+| Informador | El estado del proyecto y los avisos de la incidencia en el grupo donde participa; no ve información de otros proyectos ni propuestas privadas. | Contar incidencias con texto y capturas, y consultar `/status`. No puede aprobar cambios ni despliegues. |
+
+Los permisos dependen del ID numérico de Telegram y de las asignaciones configuradas. El nombre visible y el hecho de ser administrador del grupo no sustituyen esa autorización.

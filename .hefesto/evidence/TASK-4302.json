@@ -1,0 +1,83 @@
+{
+  "attempts": 1,
+  "base_commit": "324d16fee616faefd7e1ca73feb6bc3f2fa33c5c",
+  "branch": "hefesto/fase-43-ajustes-de-la-conversacion",
+  "commit": "7b0932849e54c3cc2b9a6f5337a5e701e1643c2c",
+  "contract": [],
+  "created_at": "2026-11-20T02:00:21+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "c5bbe782a353c7d698326934d710599e9c09cca225cf9ff7b57915318a561276"
+    },
+    {
+      "path": "hefesto/telegram_intent.py",
+      "sha256": "2052579f58b195afadb911ce2faa148a868f1fe324b884a8e8709886ee780409"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "b8d396b7564aa6242d6c3544d07d1140ea08a40c0ad3a3622888c78241112327"
+    },
+    {
+      "path": "hefesto/workspaces.py",
+      "sha256": "3deaa2592c16bf7622b731c852c102be54e54fb34307b90f672ed04bb8a30ced"
+    },
+    {
+      "path": "tests/test_telegram_projects.py",
+      "sha256": "eb5f00ec56194b043e200f9ef3d3603a483251641db0630f464e3b886851ba12"
+    }
+  ],
+  "phase": "Fase 43 — Ajustes de la conversación",
+  "prev_sha256": "a24b8165383d3a199ebb1468d95f81125d2a664babd8b972c7e963923214bcbf",
+  "prev_task_id": "TASK-4301",
+  "providers": [
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T01:59:29+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Proyectos nombrados no registrados, registro aprobable, adopt seguro y plan sin rama hefesto",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "b9047e6d8177",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "297164dc3e8e",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "6a8045c5cc21",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "b9047e6d8177",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 171,
+  "task_id": "TASK-4302",
+  "title": "Proyectos nombrados que no están registrados y proyectos que aún no usan Hefesto",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_projects tests.test_telegram tests.test_telegram_ops tests.test_telegram_editors tests.test_telegram_e2e tests.test_telegram_chat && python tools/dev.py lint",
+    "duration_seconds": 49.997,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4302-a1-2026-11-20T020019+0000.log",
+    "output_summary": "Telegram: operaciones interrumpidas: OP-1\nTelegram: operaciones interrumpidas: OP-1\nTelegram: detenido.\nTelegram: operaciones interrumpidas: OP-1\nTelegram: detenido.\nTelegram: operaciones interrumpidas: OP-1\nTelegram: detenido.\nlint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (143 ficheros Python)\n.................................................................................................................Telegram: se alcanz� el m�ximo de fallos de red.\n.........\n----------------------------------------------------------------------\nRan 122 tests in 48.078s\n\nOK",
+    "sha256": "df353de3d4f7b236fcca8bf2982a601cddb13e0e6e9c9cf04ef5bca509337c38",
+    "trust": "auto"
+  }
+}

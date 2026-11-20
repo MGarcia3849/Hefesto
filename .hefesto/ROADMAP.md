@@ -1495,3 +1495,112 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - size: S
   - parallel: false
   - accept: detectado por el usuario (2026-11-20): con el proyecto hefesto seleccionado en su chat privado, «Hola» creó un plan; el texto libre con proyecto activo solo crea un plan si contiene un verbo de trabajo (arregla, corrige, implementa, añade, cambia, crea, haz, mejora…); los saludos, preguntas y charla se responden con Hermes en modo lectura con el contexto del proyecto activo (o con el estado del proyecto si no hay Hermes) y nunca crean operaciones
+- [x] TASK-4302: Proyectos nombrados que no están registrados y proyectos que aún no usan Hefesto
+  - verify: `python -m unittest tests.test_telegram_projects tests.test_telegram tests.test_telegram_ops tests.test_telegram_editors tests.test_telegram_e2e tests.test_telegram_chat && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_intent.py, hefesto/telegram_ops.py, hefesto/workspaces.py, tests/test_telegram_projects.py
+  - role: forge
+  - depends_on: TASK-4301
+  - size: M
+  - parallel: false
+  - accept: detectado por el usuario (2026-11-20): «Abre q-ases en android studio y mejóramelo gráficamente» se aplicó al proyecto activo hefesto porque q-ases no estaba registrado; una orden que nombra un proyecto («abre X», «en X», «el proyecto X», o una palabra que coincide con una carpeta de la raíz de proyectos o un repositorio del propietario) nunca se aplica al proyecto activo: si X es una carpeta existente dentro de la raíz configurada (sin distinguir mayúsculas) se propone registrarla con una operación aprobable «register» (con botones) que la añade al registro sin TTY solo tras aprobarse y luego abre el editor y propone el encargo; si solo existe en GitHub, se propone clonarla como hoy; si no aparece, se pregunta; para un proyecto registrado sin `.hefesto/`, el plan aprobable avisa de que al aprobar se preparará Hefesto en el proyecto (`hefesto adopt` en modo compartido) y, si el repositorio tiene cambios sin confirmar, no hace nada y explica que hay que guardarlos antes; el ejecutor de plan y run ya no exige que la rama actual sea hefesto/* (el ciclo de Hefesto crea sus propias ramas); finish, push y deploy conservan sus comprobaciones
+- [x] TASK-4303: Erratas en el editor y en el encargo al abrir un proyecto
+  - verify: `python -m unittest tests.test_telegram_typos tests.test_telegram_projects tests.test_telegram_editors tests.test_hermes_telegram tests.test_telegram_questions && python tools/dev.py lint`
+  - files: hefesto/telegram_intent.py, tests/test_telegram_typos.py
+  - role: runner
+  - depends_on: TASK-4302
+  - size: S
+  - parallel: false
+  - accept: detectado por el usuario (2026-11-20): «abre q-ases en android stiduo y majoramelo gráficamente…» tomó toda la frase como nombre del proyecto porque el editor tenía una errata y el verbo del encargo no estaba en la lista; el nombre termina en « en EDITOR» o en el primer « y »; el editor se reconoce con tolerancia a erratas (android stiduo, andriod studio, estudio, vsc, vs cdoe, visual) y el resto tras « y » es el encargo, sea cual sea su verbo
+- [x] TASK-4304: Operaciones en segundo plano con aviso inmediato y resultado al terminar
+  - verify: `python -m unittest tests.test_telegram_background tests.test_telegram tests.test_telegram_buttons tests.test_telegram_ops tests.test_telegram_e2e tests.test_telegram_projects && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, tests/test_telegram_background.py
+  - role: forge
+  - depends_on: TASK-4303
+  - size: M
+  - parallel: false
+  - accept: detectado por el usuario (2026-11-20): al pulsar Adelante en un plan de Q-ASES el bot no respondió durante minutos mientras el Core planificaba; al aprobar (botón, «sí» o /approve) el bot responde al instante «⏳ En marcha: <acción> en <proyecto>…», ejecuta la operación en un hilo de trabajo (una cola por proyecto, respetando write_slot) y sigue atendiendo mensajes; al terminar envía un mensaje nuevo al mismo chat y tema con el resultado (y edita el mensaje original si existía); el estado queda en el almacén (running/done/failed) y, si el gateway se reinicia a mitad, la operación queda fallida o recuperable como hoy, nunca como hecha; /status o «¿cómo va?» informan de las operaciones en curso; el texto del registro dice «registrado» y no «clonado» cuando la operación es register
+- [x] TASK-4305: Progreso en directo de todo lo que hace Hefesto
+  - verify: `python -m unittest tests.test_telegram_progress tests.test_telegram_background tests.test_telegram tests.test_telegram_ops && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, hefesto/telegram_progress.py, tests/test_telegram_progress.py
+  - role: forge
+  - depends_on: TASK-4304
+  - size: M
+  - parallel: false
+  - accept: petición del usuario (2026-11-20): ver en Telegram todo lo que está haciendo Hefesto; mientras una operación corre en segundo plano, el bot mantiene un único mensaje de progreso por operación que edita como mucho cada pocos segundos (sin inundar el chat ni pasar de 4096 caracteres, conservando las últimas líneas) con el tiempo transcurrido y los pasos leídos de lo que Hefesto ya registra en el proyecto: preparación (adopt), rama creada, cada delegación de logs/delegations.jsonl (inicio y fin con rol, proveedor/modelo y éxito o fallo con su clase de error), cambios de marcadores de tareas del ROADMAP (en curso, hecha, bloqueada), resultado de verify y commits nuevos; en las operaciones con Hermes, los eventos de herramientas del stream-json (tool_use) como líneas legibles; todo pasa por guard.redact y nunca muestra secretos; al terminar se deja el mensaje de progreso con el resumen y se envía el mensaje final con el resultado (incluido el texto final del agente, por ejemplo las preguntas del Core); los tests usan ficheros de log simulados y un reloj inyectable
+
+## Fase 44 — Piloto automático por Telegram
+- [x] TASK-4401: El gate de movimiento no se rinde con dependencias, salidas de build ni enlaces no versionados
+  - verify: `python -m unittest tests.test_motion_gate_robust tests.test_addon_approval && python tools/dev.py lint`
+  - files: hefesto/approval.py, tests/test_motion_gate_robust.py
+  - role: forge
+  - depends_on: TASK-4305
+  - size: S
+  - parallel: false
+  - accept: detectado en Q-ASES (2026-11-20): con unos 20.000 ficheros no versionados (functions/node_modules, build/, .dart_tool) y enlaces simbólicos en .claude/skills, el gate abortaba con «No se puede verificar el movimiento (git o registro)»; los ficheros no versionados que git ignora dentro de directorios de dependencias o de build (node_modules, build, dist, .dart_tool, .gradle, Pods, .venv, __pycache__, .next, coverage) se omiten; los enlaces no versionados se omiten sin abortar (no son contenido que el gate pueda verificar) y se informa de ellos; un fichero de texto que no es UTF-8 se lee con reemplazo en vez de abortar; los cambios versionados y los no versionados de código propio se siguen revisando igual y el movimiento sin aprobación sigue bloqueando; el test de contrato de approval sigue pasando
+- [x] TASK-4402: Piloto automático: aprobar el plan una vez y Hefesto hace todo el ROADMAP, y al final propone desplegar
+  - verify: `python -m unittest tests.test_telegram_autopilot tests.test_telegram_background tests.test_telegram_ops && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, hefesto/telegram_progress.py, tests/test_telegram_autopilot.py, tests/test_telegram_e2e.py, tests/test_telegram_chat.py, tests/test_hermes_telegram.py, tests/test_telegram_editors.py, tests/test_telegram_projects.py
+  - role: forge
+  - depends_on: TASK-4401
+  - size: M
+  - parallel: false
+  - accept: petición del usuario (2026-11-20): no tener que escribir /run ni palabras clave; un encargo aprobado en un proyecto se convierte en una operación «auto» que planifica (si hace falta), pide con botones lo que solo puede decidir el usuario (trust de los verify nuevos, aprobaciones de movimiento, preguntas abiertas del Core) y después ejecuta el ciclo de Hefesto tarea tras tarea (loop) hasta completar el ROADMAP o una tarea bloqueada por el circuit breaker, respetando STOP y write_slot; las aprobaciones que pide en medio caducan y son de un solo uso como hoy; al terminar envía «✅ Todo terminado en <proyecto>» con resumen y botones «🚀 Desplegar» (operación deploy con PIN) y «Ahora no»; nunca despliega sin esa aprobación
+- [x] TASK-4403: Contar cada paso: editor, carga del proyecto, orquestador, skills, sistema de diseño y herramientas de los agentes
+  - verify: `python -m unittest tests.test_telegram_narration tests.test_telegram_progress && python tools/dev.py lint`
+  - files: hefesto/telegram_progress.py, hefesto/telegram.py, tests/test_telegram_narration.py
+  - role: runner
+  - depends_on: TASK-4402
+  - size: S
+  - parallel: false
+  - accept: petición del usuario (2026-11-20): el progreso narra también «Abriendo Android Studio/VS Code…», «Cargando proyecto X», «Llamando al orquestador de Hefesto», qué skills y documentos de diseño se cargan en el paquete de cada delegación (leyendo .hefesto/logs/packets: skills, DESIGN.md/PRODUCT.md, tokens), qué rol trabaja y cuándo termina («El diseñador (Visual) está terminando TASK-005»), y las acciones de herramientas de los agentes leídas de los logs de ejecución stream-json (leyendo X, editando Y, ejecutando pruebas), resumidas y sin secretos ni contenido de ficheros; además, respuesta inmediata siempre (petición del usuario 2026-11-20): al pulsar un botón, answerCallbackQuery con un texto corto y edición instantánea del mensaje con lo que empieza («⏳ Lanzando el orquestador de Hefesto…», «⏳ Registrando…», «⏳ Abriendo Android Studio…»); al recibir un mensaje que va a tardar, sendChatAction «typing» y un primer mensaje según el caso («💭 Consultando a Hermes…», «🔎 Buscando el proyecto…», «📋 Preparando la propuesta…») antes del resultado; las conversaciones con Hermes se atienden también en segundo plano para que el gateway nunca se quede bloqueado; https_transport admite sendChatAction
+- [x] TASK-4404: Error detectado, lo corrijo: reintento automático con escalado y resultados legibles
+  - verify: `python -m unittest tests.test_telegram_selfheal tests.test_telegram_autopilot && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, hefesto/telegram_progress.py, tests/test_telegram_selfheal.py
+  - role: forge
+  - depends_on: TASK-4403
+  - size: M
+  - parallel: false
+  - accept: petición del usuario (2026-11-20): cuando falla un paso del piloto automático, el bot no se limita a informar: envía «⚠️ Error detectado: <explicación breve y legible>. Lo corrijo (intento n de 3)» y reintenta dentro del alcance ya aprobado usando el escalado de Hefesto (Runner con el error previo, luego Forge) o, si el fallo es del entorno (gate, verify, dependencias), delegando en el Core un diagnóstico y una corrección acotada; tras el circuit breaker pregunta al usuario con botones; nunca reintenta acciones irreversibles ni despliegues; los resultados de operaciones se muestran siempre como texto legible (nada de JSON en crudo)
+
+## Fase 45 — Usuarios, grupos e incidencias
+- [x] TASK-4501: Roles por grupo y por usuario con acceso a un proyecto o a una parte
+  - verify: `python -m unittest tests.test_telegram_roles tests.test_telegram tests.test_telegram_ops tests.test_workspaces && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, hefesto/workspaces.py, hefesto/cli.py, tests/test_telegram_roles.py
+  - role: forge
+  - depends_on: TASK-4404
+  - size: M
+  - parallel: false
+  - accept: decisión del usuario (2026-11-20): el propietario es quien figura en allowed_users (identificado por su ID numérico, nunca por ser administrador del grupo); un grupo autorizado (allowed_chats) puede vincularse a un proyecto entero o a una parte con `/bind ID [--path RUTA…]` dicho por el propietario, y cualquier miembro del grupo que no sea propietario ni colaborador es «informador» de ese proyecto: solo puede contar incidencias en texto o con capturas y ver el progreso; no aprueba, no usa comandos de trabajo, no accede a otros proyectos ni a Hermes para tareas generales, y lo demás recibe una explicación educada; los colaboradores se dan de alta solo desde la terminal con `hefesto telegram users add ID --role colaborador --project ID [--path RUTA…]` (y list/remove) y pueden pedir cambios y aprobarlos solo en su proyecto; las operaciones creadas para un proyecto vinculado a una parte limitan su alcance a esas rutas y, tras ejecutarse, si el diff toca ficheros fuera de ellas la operación falla y se informa; todas las comprobaciones se hacen por ID y quedan en la auditoría
+- [x] TASK-4502: Flujo de incidencias: el informador reporta, Hefesto revisa y propone, el propietario aprueba por privado
+  - verify: `python -m unittest tests.test_telegram_incidents tests.test_telegram_roles tests.test_telegram_autopilot && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, hefesto/telegram_incidents.py, tests/test_telegram_incidents.py
+  - role: forge
+  - depends_on: TASK-4501
+  - size: M
+  - parallel: false
+  - accept: un mensaje de un informador en el grupo del proyecto crea la incidencia #N guardada en <proyecto>/.hefesto/incidents/ (texto redactado, autor por ID y nombre visible, fecha y capturas: solo imágenes, máximo 5 MB, descargadas con getFile y guardadas en la incidencia); el bot responde al momento en el grupo «📝 Incidencia #N recibida. La reviso.»; Hefesto la revisa en modo lectura con Hermes y el contexto del proyecto y redacta diagnóstico y propuesta; la propuesta se envía al chat privado del propietario con los botones «✅ Adelante» (crea y ejecuta la operación auto sobre ese proyecto y su parte, con piloto automático, narración y autocorrección) y «❌ Rechazar» (se avisa al grupo con el motivo opcional); el grupo recibe el progreso en modo lectura (recibida, en revisión, propuesta enviada al responsable, aprobada o rechazada, desarrollando, pruebas, terminado) y al final la consulta «🚀 ¿Despliego?» va solo al propietario por privado; el informador nunca ve botones de aprobación ni datos de otros proyectos
+- [x] TASK-4503: Guía de usuarios, grupos e incidencias
+  - verify: `python -m unittest tests.test_telegram_incidents.DocsTests tests.test_docs_encoding`
+  - files: docs/TELEGRAM.md, CHANGELOG.md, tests/test_telegram_incidents.py
+  - role: runner
+  - depends_on: TASK-4502
+  - size: S
+  - parallel: false
+  - kind: docs
+  - accept: explica cómo crear un grupo por proyecto, vincularlo (entero o una parte), invitar a informadores, dar de alta colaboradores desde la terminal, el flujo de incidencias con capturas y aprobación del propietario por privado, y qué ve cada rol
+- [x] TASK-4504: El gate de movimiento vuelve a revisar las salidas publicables ignoradas
+  - verify: `python -m unittest tests.test_addon_visual_bypass tests.test_motion_gate_robust tests.test_addon_approval && python tools/dev.py lint`
+  - files: hefesto/approval.py, tests/test_motion_gate_robust.py
+  - role: runner
+  - depends_on: TASK-4503
+  - size: S
+  - parallel: false
+  - accept: detectado en finish (2026-11-20): TASK-4401 saltaba también build/, dist/, .next y coverage ignorados y rompía el contrato test_ignored_bundle_is_checked_at_every_stage (.gitignore no es barrera de publicación); solo se omiten las cachés de dependencias y herramientas que nunca se publican (node_modules, .dart_tool, .gradle, Pods, .venv, venv, __pycache__, .pub-cache); build, dist, .next y coverage se revisan; se mantienen la omisión de enlaces no versionados, la lectura con reemplazo y el límite de tamaño; test_motion_gate_robust se ajusta a esta regla con un caso de dist/ ignorado que bloquea
+- [x] TASK-4505: «Dale», «sigue», «termina»: las órdenes cortas ponen en marcha el trabajo al momento y Hermes nunca pide comandos
+  - verify: `python -m unittest tests.test_telegram_go tests.test_telegram_chat tests.test_hermes_identity tests.test_telegram_autopilot && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_intent.py, hefesto/hermes_bridge.py, tests/test_telegram_go.py
+  - role: forge
+  - depends_on: TASK-4504
+  - size: M
+  - parallel: false
+  - accept: petición del usuario (2026-11-20): con un proyecto activo (tema o selección), las órdenes cortas de continuar o ejecutar, con erratas y tacos (dale, venga, enga, adelante, hazlo, sigue, continúa, empieza, arranca, termina, acaba, termina la tarea, ponte, pues dale, dale coño…) no pasan por Hermes: se resuelven al instante de forma determinista; si hay una operación pendiente en ese chat y tema se aprueba (como «sí»), y si no la hay se crea la operación auto «continuar el ROADMAP de <proyecto> hasta terminarlo» con su botón ✅ Adelante; «termina TASK-NNN» crea la auto limitada a esa tarea; los saludos, preguntas y verbos de trabajo siguen como hoy; el SOUL.md de los perfiles de Hermes y el prompt de conversación dicen que Hefesto ejecuta el trabajo por sí mismo cuando el usuario lo pide y que nunca debe indicar comandos como /run, /project o /approve al usuario, sino decir «dime "dale" y lo pongo en marcha»; tras actualizar, apply_profile reescribe SOUL.md; las respuestas de Hermes que aún contengan /run, /project o /approve se reescriben a esa frase

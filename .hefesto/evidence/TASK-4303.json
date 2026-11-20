@@ -1,0 +1,57 @@
+{
+  "attempts": 1,
+  "base_commit": "7e3d26c2ba7113da4d42d0919b1b25de9e78dade",
+  "branch": "hefesto/fase-43-ajustes-de-la-conversacion",
+  "commit": "56a83d272bc98fc290413892eb40f6592aa1165e",
+  "contract": [],
+  "created_at": "2026-11-20T02:33:23+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram_intent.py",
+      "sha256": "fa14a78978f59a6e4759c1c179c3fe35e487c56bc0f0b90b6fee232adfb133a9"
+    },
+    {
+      "path": "tests/test_telegram_typos.py",
+      "sha256": "868826f2fd4f2305049da6bdc1cead05b47c04a19e2819986efb2af5c43abcf4"
+    }
+  ],
+  "phase": "Fase 43 — Ajustes de la conversación",
+  "prev_sha256": "cc3251270b740c59d259584c2187ff1006903487f6acd036104f1d0cff10d9c5",
+  "prev_task_id": "TASK-4302",
+  "providers": [
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T02:33:11+00:00",
+    "attempt": 0,
+    "authors": [
+      "claude:opus"
+    ],
+    "exception": null,
+    "notes": "Erratas en el editor y en el encargo al abrir",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "6690227a4d1c",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "6690227a4d1c",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 172,
+  "task_id": "TASK-4303",
+  "title": "Erratas en el editor y en el encargo al abrir un proyecto",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_typos tests.test_telegram_projects tests.test_telegram_editors tests.test_hermes_telegram tests.test_telegram_questions && python tools/dev.py lint",
+    "duration_seconds": 10.516,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4303-a1-2026-11-20T023322+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (144 ficheros Python)\n.............................................................................\n----------------------------------------------------------------------\nRan 77 tests in 8.658s\n\nOK",
+    "sha256": "c263e5f89aaf3ab11c40d73aead86bb9ff11e8ec1fd5f8aeb146a2ad5a857425",
+    "trust": "auto"
+  }
+}

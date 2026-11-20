@@ -216,7 +216,7 @@ class CloneTests(CloneCase):
             done = self.store.execute(op, mock.Mock())
         self.assertEqual(done['status'], 'done')
         opened.assert_called_once()
-        plans = [o for o in self.store.list() if o['action'] == 'plan']
+        plans = [o for o in self.store.list() if o['action'] == 'auto']
         self.assertEqual((len(plans), plans[0]['status'], plans[0]['instruction']), (1, 'pending', 'arregla el tema'))
         self.assertIn('/approve', done['result']['summary'])
 
@@ -253,9 +253,13 @@ class GatewayTests(CloneCase):
         self.assertIn('/approve', reply)
         self.executor.assert_not_called()
         op = self.store.list()[0]
+        self.assertEqual((op['action'], op['status']), ('auto', 'pending'))
         self.assertEqual(op['instruction'], 'haz estos cambios')
         self.send('/approve ' + op['id'])
-        self.executor.assert_called_once()
+        self.assertEqual([call.args[0]['action'] for call in self.executor.call_args_list],
+                         ['prepare', 'plan'])
+        self.assertTrue(all(call.args[0]['status'] == 'running'
+                            for call in self.executor.call_args_list))
 
     def test_second_example_and_plain_open(self) -> None:
         with mock.patch.object(ws, 'open_in_editor', return_value=(True, 'Abierto')) as opened:

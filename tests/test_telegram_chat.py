@@ -48,8 +48,12 @@ class ActiveProjectChatTests(HefestoTestCase):
     def test_work_requests_still_propose_a_plan(self) -> None:
         reply = self.send("añade al README una línea con la fecha de hoy")
         operations = self.store.list()
-        self.assertEqual([o["action"] for o in operations], ["plan"])
+        self.assertEqual([o["action"] for o in operations], ["auto"])
+        self.assertEqual(operations[0]['status'], 'pending')
         self.assertIn("Adelante", reply)
+        buttons = self.gateway.transport.calls[-1][1]['reply_markup']['inline_keyboard'][0]
+        self.assertEqual([b['callback_data'] for b in buttons],
+                         ['ok:' + operations[0]['id'], 'no:' + operations[0]['id']])
 
     def test_work_verb_detection(self) -> None:
         for text in ("arregla el calendario", "Añade un botón", "implementa el login", "haz una prueba"):

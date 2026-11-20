@@ -19,6 +19,7 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 - Añade la guía de configuración, allowlist, comandos, aprobaciones, PIN, operación y recuperación del gateway de Telegram.
 - Mantiene un único bot de Hefesto y documenta las operaciones directas y las que requieren aprobación.
 - Actualiza la guía para conversar en lenguaje natural, aprobar o cancelar con botones o respuestas breves, introducir el PIN por mensaje y reiniciar el gateway sin duplicarlo; aclara la identidad de Hefesto y los perfiles Hermes de solo lectura.
+- Añade el piloto automático con narración, respuesta inmediata y autocorrección, además de roles de propietario, colaborador e informador y el flujo de incidencias con capturas y aprobación privada (fases 44 y 45).
 
 ### Fase 30 — Especificación de tareas
 - Añade campos opcionales `scope`, `out_of_scope`, `risks` y `requires_approval` al ROADMAP y al paquete; `hefesto doctor` comprueba la coherencia de instrucciones entre CLIs.

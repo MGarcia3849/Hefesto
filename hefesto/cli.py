@@ -131,6 +131,17 @@ def cmd_hermes(args: argparse.Namespace) -> int:
 def cmd_telegram(args: argparse.Namespace) -> int:
     from hefesto import status, telegram, telegram_ops
 
+    if args.telegram_cmd == 'users':
+        from hefesto import workspaces
+        util.require_tty('hefesto telegram users')
+        if args.users_cmd == 'add':
+            workspaces.add_user(args.id, args.project, args.paths, args.name, args.role)
+        elif args.users_cmd == 'remove':
+            workspaces.remove_user(args.id, args.project)
+        else:
+            print(json.dumps(workspaces.list_users(), ensure_ascii=False, indent=2))
+        return 0
+
     if args.telegram_cmd == "autostart":
         from hefesto import telegram_service
 
@@ -1823,6 +1834,18 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("telegram", help="gateway de Telegram con operaciones aprobables (long polling)")
     tsub = p.add_subparsers(dest="telegram_cmd", required=True)
+    c = tsub.add_parser('users', help='colaboradores por ID, solo desde terminal')
+    usub = c.add_subparsers(dest='users_cmd', required=True)
+    for action in ('add', 'list', 'remove'):
+        u = usub.add_parser(action)
+        u.set_defaults(func=cmd_telegram)
+        if action != 'list':
+            u.add_argument('id', type=int)
+            u.add_argument('--project', required=action == 'add')
+        if action == 'add':
+            u.add_argument('--role', required=True, choices=['colaborador'])
+            u.add_argument('--name', default='')
+            u.add_argument('--path', dest='paths', nargs='+', action='extend', default=[])
     c = tsub.add_parser("autostart", help="gateway automático al iniciar sesión en Windows")
     asub = c.add_subparsers(dest="autostart_cmd", required=True)
     for action in ("enable", "disable", "status", "start", "stop", "restart"):

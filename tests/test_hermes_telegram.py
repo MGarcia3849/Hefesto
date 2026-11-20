@@ -133,7 +133,7 @@ class HermesTelegramTests(HefestoTestCase):
             reply = self.send('redacta un informe del proyecto demo')
         bind.assert_called_once_with(OWNER, None, 'demo')
         self.assertIn('/approve', reply)
-        self.assertEqual(self.store.list()[0]['action'], 'plan')
+        self.assertEqual(self.store.list()[0]['action'], 'auto')
         self.ask.assert_not_called()
 
     def test_small_talk_without_project_goes_to_hermes(self) -> None:

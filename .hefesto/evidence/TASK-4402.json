@@ -1,0 +1,99 @@
+{
+  "attempts": 1,
+  "base_commit": "98836a2f8bada4cd57d1acad910cb5bcdc2108ee",
+  "branch": "hefesto/fase-44-piloto-automatico-por-telegram",
+  "commit": "b90930662ece7bc85b0b307b73dda4e5252ced22",
+  "contract": [],
+  "created_at": "2026-11-20T08:27:21+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "59429f2b68c8e6ac1cdae3dbc5ea95f6a0d4b541f626c3607a739d511d7187be"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "783a715936cff86762430961d80f1938bee3bab869b704aa7322979c91cda891"
+    },
+    {
+      "path": "hefesto/telegram_progress.py",
+      "sha256": "84f17f596e828747f76d276f48cb5e4f6327f31453a806f3fa130738e28aaff0"
+    },
+    {
+      "path": "tests/test_hermes_telegram.py",
+      "sha256": "7b72f7b3e177a603c5c46f046dde8595d389fd0b8f65b1ee79a965c65d7cf028"
+    },
+    {
+      "path": "tests/test_telegram_autopilot.py",
+      "sha256": "4ba3ab1a35b5d6b3400fe16f2b50bf11fedb92a70af73cde46f8e7b000ba40e6"
+    },
+    {
+      "path": "tests/test_telegram_chat.py",
+      "sha256": "60902bc78e51bd04accc38678e84d76efdf7e6ab68f5f2fd3eb0e891f682c45b"
+    },
+    {
+      "path": "tests/test_telegram_e2e.py",
+      "sha256": "e4c6e83663a2eb008d7ffecc5505e6b4399712ff9e8010156d2584ab235c93e5"
+    },
+    {
+      "path": "tests/test_telegram_editors.py",
+      "sha256": "b780e53ea80bdabd9c476731f82c83b626ce5911115464214a0fc78288b662ad"
+    },
+    {
+      "path": "tests/test_telegram_projects.py",
+      "sha256": "0c7c93f47eb7c6ecf0fee6f1bd1eaf2028d8e3ad708b22c418597de9dd264dfd"
+    }
+  ],
+  "phase": "Fase 44 — Piloto automático por Telegram",
+  "prev_sha256": "7f82ec5dc06f670204a284455b8571a8dd32a811507f89aa063291f8c5cfbb86",
+  "prev_task_id": "TASK-4401",
+  "providers": [
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T08:26:06+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Piloto automático con aprobaciones intermedias y despliegue final con PIN",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "6e0e90dfa935",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "8e2af18e46fd",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "fceed56d22c5",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "6e0e90dfa935",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 176,
+  "task_id": "TASK-4402",
+  "title": "Piloto automático: aprobar el plan una vez y Hefesto hace todo el ROADMAP, y al final propone desplegar",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_autopilot tests.test_telegram_background tests.test_telegram_ops && python tools/dev.py lint",
+    "duration_seconds": 72.96,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4402-a1-2026-11-20T082719+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (149 ficheros Python)\n....................................................................\n----------------------------------------------------------------------\nRan 68 tests in 71.040s\n\nOK",
+    "sha256": "697158b9c7534f702eedacb6aba78f049664c63444e010ee8e8bb9cb7fd5ea6b",
+    "trust": "auto"
+  }
+}

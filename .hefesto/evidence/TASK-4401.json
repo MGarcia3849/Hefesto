@@ -1,0 +1,65 @@
+{
+  "attempts": 1,
+  "base_commit": "3e27ff0a29933cd78478d53cefa05b3429eb20d0",
+  "branch": "hefesto/fase-44-piloto-automatico-por-telegram",
+  "commit": "2e5d943cb925a9f460fcf4eeea76e81f99135d7e",
+  "contract": [],
+  "created_at": "2026-11-20T08:00:35+00:00",
+  "files": [
+    {
+      "path": "hefesto/approval.py",
+      "sha256": "3fd368d246222a7d5f587e02c7a743cb9166079b7ff29958b52f3211784887de"
+    },
+    {
+      "path": "tests/test_motion_gate_robust.py",
+      "sha256": "a7e518fa16c9ce5c5c3beec24d8004ff398cd25a724533f8652e3c0ec5fbecc9"
+    }
+  ],
+  "phase": "Fase 44 — Piloto automático por Telegram",
+  "prev_sha256": "e1b57685efdfe8f93fb2742543cfa44e050f2109e5e416f1622c631c28389a34",
+  "prev_task_id": "TASK-4305",
+  "providers": [
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T07:59:46+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Gate de movimiento robusto ante dependencias, build y enlaces",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "b130cb46fc29",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "61881ea6ea24",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "b130cb46fc29",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 175,
+  "task_id": "TASK-4401",
+  "title": "El gate de movimiento no se rinde con dependencias, salidas de build ni enlaces no versionados",
+  "verify": {
+    "command": "python -m unittest tests.test_motion_gate_robust tests.test_addon_approval && python tools/dev.py lint",
+    "duration_seconds": 46.025,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4401-a1-2026-11-20T080033+0000.log",
+    "output_summary": "  kind: web\n  effect: animation\n  id: PROP-9C2866262277\n  sha256: 7768eeb675f8b763daa61b33ced675e31ac6e6b83270f372e393f014614ba940\n  description: Movimiento animation en web/index.html\n�mbito exacto de aprobaci�n:\n  project: proyecto-1813c5946a96\n  page: web/index.html\n  kind: web\n  effect: animation\n  id: PROP-4D5843C0045E\n  sha256: b4f7557bfc302c697fdf56335d07729a7a33e751f69c71face7f20fe74859edd\n  description: Movimiento animation en web/index.html\nlint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (148 ficheros Python)\n.................................................................\n----------------------------------------------------------------------\nRan 65 tests in 44.061s\n\nOK",
+    "sha256": "1eaea14c67f94ff1abd253f03c88787fb92994b9c678b6389116e868cb165537",
+    "trust": "auto"
+  }
+}

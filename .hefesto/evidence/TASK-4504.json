@@ -1,0 +1,65 @@
+{
+  "attempts": 1,
+  "base_commit": "a99cc65e33dd62040a0cda27f845e91323be2ce4",
+  "branch": "hefesto/fase-45-usuarios-grupos-e-incidencias",
+  "commit": "fa70d31041925861664ed1fb2837d776708a9560",
+  "contract": [],
+  "created_at": "2026-11-20T15:10:32+00:00",
+  "files": [
+    {
+      "path": "hefesto/approval.py",
+      "sha256": "e3b6bc53cf0fa39d871c58df958671e42ad0a6aee15c34dc6b9dab0ec2e409fb"
+    },
+    {
+      "path": "tests/test_motion_gate_robust.py",
+      "sha256": "c242c7504b3aa30fe8c9c9140012f850433fec3618cf7377274ee6abe80bb8d5"
+    }
+  ],
+  "phase": "Fase 45 — Usuarios, grupos e incidencias",
+  "prev_sha256": "1008ebf7661c83f025cdc41d0ea5ad4028b638b558ffa80a581b6fc02f9a4a27",
+  "prev_task_id": "TASK-4503",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T15:09:36+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Gate revisa salidas publicables ignoradas",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "6454a056c1d3",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "b2f37e451ea4",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "6454a056c1d3",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 182,
+  "task_id": "TASK-4504",
+  "title": "El gate de movimiento vuelve a revisar las salidas publicables ignoradas",
+  "verify": {
+    "command": "python -m unittest tests.test_addon_visual_bypass tests.test_motion_gate_robust tests.test_addon_approval && python tools/dev.py lint",
+    "duration_seconds": 54.375,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4504-a1-2026-11-20T151031+0000.log",
+    "output_summary": "  kind: web\n  effect: animation\n  id: PROP-D0B7CEC6344C\n  sha256: 968c8650be8ab718ee9748ebf0eeab8a06e802fa1c015b52d5cd11e693820de1\n  description: Movimiento animation en web/index.html\n�mbito exacto de aprobaci�n:\n  project: proyecto-609ff2e3bc4a\n  page: web/index.html\n  kind: web\n  effect: animation\n  id: PROP-235DB06D194C\n  sha256: 1cd21752d85cb0a290a7a247fc5341f8439010cb58a0c6fee4edb162afabd4fe\n  description: Movimiento animation en web/index.html\nlint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (154 ficheros Python)\n..............................................................................\n----------------------------------------------------------------------\nRan 78 tests in 52.421s\n\nOK",
+    "sha256": "f5027b4caddb922ae76a1024f8981fac7ba25cf748e77b96d530fae05dcba539",
+    "trust": "auto"
+  }
+}

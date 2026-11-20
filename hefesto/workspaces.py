@@ -28,6 +28,76 @@ class Project:
     name: str
     path: Path
     capabilities: tuple[str, ...] = CAPABILITIES
+    paths: tuple[str, ...] = ()
+
+
+def validate_paths(project: Project, paths) -> tuple[str, ...]:
+    if not isinstance(paths, (list, tuple)) or any(not isinstance(p, str) or not p for p in paths):
+        raise HefestoError('Rutas no válidas.', EXIT_INPUT)
+    return tuple(dict.fromkeys(inside(project, p).relative_to(project.path.resolve()).as_posix() for p in paths))
+
+
+def path_allowed(project: Project, path: str, paths: tuple[str, ...]) -> bool:
+    target = inside(project, path)
+    return not paths or any(target.is_relative_to(inside(project, p)) for p in paths)
+
+
+def restrict(project: Project, paths) -> Project:
+    limits = validate_paths(project, paths)
+    if project.paths and limits:
+        limits = tuple(p for p in (*project.paths, *limits)
+                       if path_allowed(project, p, project.paths) and path_allowed(project, p, tuple(paths)))
+        if not limits:
+            raise HefestoError('No hay rutas compartidas autorizadas.', EXIT_BLOCKED)
+    return Project(project.id, project.name, project.path, project.capabilities, limits or project.paths)
+
+
+def users_path() -> Path:
+    return util.hefesto_home() / 'telegram-users.json'
+
+
+def list_users() -> list[dict]:
+    try:
+        rows = json.loads(users_path().read_text(encoding='utf-8'))
+        if not isinstance(rows, list):
+            raise ValueError
+        for row in rows:
+            if (not isinstance(row, dict) or type(row.get('id')) is not int or row['id'] <= 0
+                    or row.get('role') != 'colaborador' or not isinstance(row.get('name'), str)):
+                raise ValueError
+            _validate_id(row['project'])
+            if not isinstance(row.get('paths'), list) or any(not isinstance(p, str) for p in row['paths']):
+                raise ValueError
+        return rows
+    except FileNotFoundError:
+        return []
+    except (OSError, ValueError, KeyError, TypeError):
+        raise HefestoError('Registro de colaboradores ilegible.', EXIT_BLOCKED) from None
+
+
+def add_user(user_id: int, project_id: str, paths=(), name: str = '', role: str = 'colaborador') -> None:
+    util.require_tty('hefesto telegram users add')
+    if type(user_id) is not int or user_id <= 0 or role != 'colaborador':
+        raise HefestoError('ID o rol inválido.', EXIT_INPUT)
+    project = resolve(project_id)
+    limits = validate_paths(project, paths)
+    with Lock(users_path().with_suffix('.lock')):
+        rows = [r for r in list_users() if (r['id'], r['project']) != (user_id, project_id)]
+        rows.append(dict(id=user_id, name=name, role=role, project=project_id, paths=list(limits)))
+        util.atomic_write_json(users_path(), rows)
+        util.append_jsonl(util.state_home() / 'telegram-audit.jsonl', {
+            'at': util.now_iso(), 'command': 'users add', 'actor': 'tty', 'user': user_id,
+            'role': role, 'project': project_id, 'paths': list(limits), 'result': 'ok'})
+
+
+def remove_user(user_id: int, project_id: str | None = None) -> None:
+    util.require_tty('hefesto telegram users remove')
+    with Lock(users_path().with_suffix('.lock')):
+        util.atomic_write_json(users_path(), [r for r in list_users() if not (
+            r['id'] == user_id and (project_id is None or r['project'] == project_id))])
+        util.append_jsonl(util.state_home() / 'telegram-audit.jsonl', {
+            'at': util.now_iso(), 'command': 'users remove', 'actor': 'tty', 'user': user_id,
+            'role': 'colaborador', 'project': project_id, 'result': 'ok'})
 
 
 def registry_path() -> Path:
@@ -46,7 +116,8 @@ def _validate_id(project_id: str) -> None:
 def _directory(path: Path) -> Path:
     try:
         # Comprobar antes de resolve: también se rechazan ancestros enlazados.
-        if any(part.is_symlink() for part in (path, *path.parents)):
+        if any(part.is_symlink() or (hasattr(part, 'is_junction') and part.is_junction())
+               for part in (path, *path.parents)):
             raise ValueError
         resolved = path.resolve(strict=True)
         if not resolved.is_dir():
@@ -146,10 +217,12 @@ def inside(project: Project, rel: str) -> Path:
         raise HefestoError("Ruta fuera del proyecto o no permitida.", EXIT_BLOCKED) from None
 
 
-def _bindings() -> dict[str, str]:
+def _bindings() -> dict:
     try:
         data = json.loads(bindings_path().read_text(encoding="utf-8"))
-        if not isinstance(data, dict) or any(not isinstance(v, str) for v in data.values()):
+        if not isinstance(data, dict) or any(not (isinstance(v, str) or (
+                isinstance(v, dict) and isinstance(v.get('project'), str)
+                and isinstance(v.get('paths'), list))) for v in data.values()):
             raise ValueError
         return data
     except FileNotFoundError:
@@ -164,12 +237,13 @@ def _key(chat_id: int, thread_id: int | None) -> str:
     return f"{chat_id}:{thread_id if thread_id is not None else 'general'}"
 
 
-def bind(chat_id: int, thread_id: int | None, project_id: str) -> None:
+def bind(chat_id: int, thread_id: int | None, project_id: str, paths=()) -> None:
     project = resolve(project_id)
+    limits = validate_paths(project, paths)
     key = _key(chat_id, thread_id)
     with Lock(bindings_path().with_suffix(".lock")):
         data = _bindings()
-        data[key] = project.id
+        data[key] = {'project': project.id, 'paths': list(limits)} if limits else project.id
         util.atomic_write_json(bindings_path(), data)
 
 
@@ -186,8 +260,12 @@ def select(chat_id: int, project_id: str) -> None:
 
 
 def active(chat_id: int, thread_id: int | None) -> Project | None:
-    project_id = _bindings().get(_key(chat_id, thread_id))
-    return resolve(project_id) if project_id is not None else None
+    binding = _bindings().get(_key(chat_id, thread_id))
+    if binding is None:
+        return None
+    if isinstance(binding, str):
+        return resolve(binding)
+    return restrict(resolve(binding['project']), binding['paths'])
 
 
 def close(chat_id: int, thread_id: int | None) -> None:
@@ -270,6 +348,47 @@ def projects_root() -> Path:
     if not value or not Path(value).is_absolute():
         raise HefestoError('Configura la raíz desde terminal: hefesto projects root RUTA.', EXIT_INPUT)
     return _directory(Path(value))
+
+
+def local_projects() -> list[Path]:
+    """Subcarpetas candidatas; una raíz aún no configurada no impide conversar."""
+    if not _settings().get('root'):
+        return []
+    return [p for p in projects_root().iterdir() if p.is_dir() and not p.is_symlink()
+            and not (hasattr(p, 'is_junction') and p.is_junction())]
+
+
+def register_target(path: Path) -> Project:
+    from hefesto import telegram_intent
+
+    root = projects_root()
+    folder = _directory(path)
+    if folder.parent != root or (hasattr(path, 'is_junction') and path.is_junction()):
+        raise HefestoError('El proyecto debe estar dentro de la raíz y sin enlaces.', EXIT_BLOCKED)
+    project_id = re.sub(r'[^a-z0-9]+', '-', telegram_intent.normalize(folder.name)).strip('-')[:32].rstrip('-')
+    _validate_id(project_id)
+    if any(p.id == project_id or p.path.resolve() == folder for p in list_projects()):
+        raise HefestoError('El proyecto ya está registrado.', EXIT_INPUT)
+    return Project(project_id, folder.name, folder)
+
+
+def _register_folder(project: Project, operation: dict, store) -> Project:
+    """Registro sin TTY únicamente durante la operación aprobada correspondiente."""
+    from hefesto import telegram_ops
+
+    saved = store.get(operation['id'])
+    target = register_target(project.path)
+    if (saved != operation or saved['status'] != 'running' or saved['action'] != 'register'
+            or store.clock() >= saved['expires_at']
+            or telegram_ops._digest(saved['scope']) != saved['scope_sha256']
+            or saved['scope'] != {'destination': str(target.path), 'instruction': saved['instruction'],
+                                  'editor': saved['scope'].get('editor')}
+            or target != project or saved['project'] != target.id):
+        raise HefestoError('No hay operación de registro aprobada en ejecución.', EXIT_BLOCKED)
+    with Lock(registry_path().with_suffix('.lock')):
+        target = register_target(project.path)
+        _save_projects([*list_projects(), target])
+    return target
 
 
 def set_github_owner(owner: str) -> None:

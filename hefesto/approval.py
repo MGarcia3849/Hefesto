@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import os
 import re
 import uuid
@@ -217,6 +218,9 @@ _MEDIA = {".mp4": "video", ".webm": "video", ".mov": "video", ".avi": "video",
           ".glb": "3d", ".gltf": "3d", ".gif": "motion-graphic", ".webp": "motion-graphic",
           ".lottie": "motion-graphic", ".riv": "motion-graphic"}
 _DOCUMENTS = {".md", ".rst", ".py", ".pyc"}
+_DEPENDENCY_CACHES = {"node_modules", ".dart_tool", ".gradle", "Pods", ".venv", "venv",
+                      "__pycache__", ".pub-cache"}
+_MAX_UNTRACKED_TEXT = 5 * 1024 * 1024
 
 
 def detect_motion(diff_text: str) -> list[dict[str, Any]]:
@@ -325,13 +329,19 @@ def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume
         changed = gitops.git(workdir, "diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", base, "--")
         staged = gitops.git(workdir, "diff", "--no-ext-diff", "--no-renames", "--cached",
                             "--name-only", "-z", base, "--")
-        # Incluye salidas ignoradas: .gitignore no es una barrera de publicación.
+        # Solo se eximen cachés de dependencias/herramientas que git realmente ignora.
         others = gitops.git(workdir, "ls-files", "--others", "-z")
+        ignored_result = gitops.git(workdir, "ls-files", "--others", "--ignored", "--exclude-standard", "-z")
+        ignored = set(filter(None, ignored_result.stdout.split("\0")))
         untracked = set(filter(None, others.stdout.split("\0")))
-        paths = set(filter(None, changed.stdout.split("\0"))) | set(filter(None, staged.stdout.split("\0"))) | untracked
+        tracked = set(filter(None, changed.stdout.split("\0"))) | set(filter(None, staged.stdout.split("\0")))
+        untracked -= tracked
+        paths = tracked | untracked
         findings = []
+        skipped_links = []
         for path in sorted(paths):
-            if path in untracked and any(path == rel or path.startswith(rel + "/") for rel in managed_links):
+            parts = PurePosixPath(path).parts
+            if path in untracked and path in ignored and _DEPENDENCY_CACHES.intersection(parts[:-1]):
                 continue
             if (PurePosixPath(path).suffix.lower() in _DOCUMENTS
                     or path.startswith(".hefesto/")
@@ -339,10 +349,18 @@ def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume
                     or any(part.startswith((".env", "id_")) for part in PurePosixPath(path).parts)):
                 continue
             target = workdir / path
+            # Comprobar enlaces antes de resolver: un enlace no versionado puede
+            # apuntar fuera del checkout, estar roto o formar un ciclo.
+            linked = gitops._is_link(target) or gitops._has_link_ancestor(target, workdir)
+            if path in untracked and (linked or any(
+                    path == rel or path.startswith(rel + "/") for rel in managed_links)):
+                skipped_links.append(path)
+                logging.getLogger(__name__).warning("Movimiento: enlace no versionado omitido: %s", guard.redact(path))
+                continue
             resolved = target.resolve()
             if not resolved.is_relative_to(workdir.resolve()):
                 raise ValueError(f"ruta fuera del checkout: {path}")
-            if (gitops._is_link(target) or gitops._has_link_ancestor(target, workdir)
+            if (linked
                     or guard.is_protected(resolved.relative_to(workdir.resolve()).as_posix())):
                 raise ValueError(f"recurso enlazado o protegido: {path}")
             if path in untracked:
@@ -351,11 +369,11 @@ def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume
                 before, after = json.dumps("a/" + path), json.dumps("b/" + path)
                 header = (f"diff --git {before} {after}\nnew file mode 100644\n"
                           f"index {'0' * 40}..{blob}\n+++ {after}\n")
-                if target.suffix.lower() in _MEDIA or b"\0" in raw:
+                if target.suffix.lower() in _MEDIA or len(raw) > _MAX_UNTRACKED_TEXT or b"\0" in raw:
                     diff = header + f"Binary files /dev/null and b/{path} differ\n"
                 else:
                     diff = header + "@@ -0,0 +1 @@\n" + "\n".join(
-                        "+" + line for line in raw.decode("utf-8").splitlines())
+                        "+" + line for line in raw.decode("utf-8", errors="replace").splitlines())
             else:
                 diff = gitops.git(workdir, "diff", "--no-ext-diff", "--no-textconv", "--no-renames",
                                   "--no-color", "--full-index", "-U1000000", base, "--", path).stdout

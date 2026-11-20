@@ -1,0 +1,69 @@
+{
+  "attempts": 1,
+  "base_commit": "88d08f7aad10da962cf36ee9132c3b2bb9ce288f",
+  "branch": "hefesto/fase-44-piloto-automatico-por-telegram",
+  "commit": "86d0b6f72095222760b9ef1a90d6d8869ba6558e",
+  "contract": [],
+  "created_at": "2026-11-20T08:45:48+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "04d71926c40d3cd93afcec139b3fb5ee040139b2f5bf1a0fd7aa08c081a3ee39"
+    },
+    {
+      "path": "hefesto/telegram_progress.py",
+      "sha256": "cc10d86055934296df550ca4d313b40e9fe3be4df34fbfa9a84918772502fbaa"
+    },
+    {
+      "path": "tests/test_telegram_narration.py",
+      "sha256": "9f7ceb6f44f1ed2018d045ad39529626e16c66dfe2483f24ca56a9b1af702ae0"
+    }
+  ],
+  "phase": "Fase 44 — Piloto automático por Telegram",
+  "prev_sha256": "48379f83c03dd62bf5b0f0ac833808aabed607e9f867fec04f8f6356111ab3cc",
+  "prev_task_id": "TASK-4402",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T08:45:32+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Narración de cada paso y respuestas inmediatas",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "6992801d972d",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "2cb35c242329",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "6992801d972d",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 177,
+  "task_id": "TASK-4403",
+  "title": "Contar cada paso: editor, carga del proyecto, orquestador, skills, sistema de diseño y herramientas de los agentes",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_narration tests.test_telegram_progress && python tools/dev.py lint",
+    "duration_seconds": 13.158,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4403-a1-2026-11-20T084546+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (150 ficheros Python)\n...................\n----------------------------------------------------------------------\nRan 19 tests in 11.161s\n\nOK",
+    "sha256": "0b07d907e073b2d29b177f8fe6e8060b81dfa2a902709a3c42301f6c2d634295",
+    "trust": "auto"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "attempts": 1,
+  "base_commit": "bd8388c3adccbef668038fe948e878a29db7ed0f",
+  "branch": "hefesto/fase-43-ajustes-de-la-conversacion",
+  "commit": "eb1670b2a35876cde7116576569d05532afe4749",
+  "contract": [],
+  "created_at": "2026-11-20T03:28:48+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "653dc4e456c790207a222981983bc9fe159f304210897551638d5035a8111dfa"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "e9c0617fe090626f9a14413de9e6d56dfcb12c49107934a739d459e3cdf40b3c"
+    },
+    {
+      "path": "tests/test_telegram_background.py",
+      "sha256": "b014388866ce7887e9a9ca502ce2da1ea2be3535b731eb9aa6003b505e4e0e42"
+    }
+  ],
+  "phase": "Fase 43 — Ajustes de la conversación",
+  "prev_sha256": "972dcc50ea6e54338ffc705c13745fa4f684e3211aa762bf9d387705a0a1a10a",
+  "prev_task_id": "TASK-4303",
+  "providers": [
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T03:27:21+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Operaciones en segundo plano con aviso inmediato",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "bf744242d05b",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "7517dfb3d4e3",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "bf744242d05b",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 173,
+  "task_id": "TASK-4304",
+  "title": "Operaciones en segundo plano con aviso inmediato y resultado al terminar",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_background tests.test_telegram tests.test_telegram_buttons tests.test_telegram_ops tests.test_telegram_e2e tests.test_telegram_projects && python tools/dev.py lint",
+    "duration_seconds": 85.447,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4304-a1-2026-11-20T032847+0000.log",
+    "output_summary": "Telegram: operaciones interrumpidas: OP-1\nTelegram: operaciones interrumpidas: OP-1\nTelegram: detenido.\nTelegram: operaciones interrumpidas: OP-1\nTelegram: detenido.\nTelegram: operaciones interrumpidas: OP-1\nTelegram: detenido.\nlint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (145 ficheros Python)\n..............................................................................................................Telegram: se alcanz� el m�ximo de fallos de red.\n....................\n----------------------------------------------------------------------\nRan 130 tests in 83.437s\n\nOK",
+    "sha256": "2d66c2867d9f21462eb92f70277144e5468dfd4c8f529b6fb8bab313ae734829",
+    "trust": "auto"
+  }
+}
