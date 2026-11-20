@@ -1485,3 +1485,13 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - size: S
   - parallel: false
   - accept: detectado en el equipo del usuario (2026-11-20): tras la parada limpia, Windows seguía marcando la tarea como en ejecución e ignoró el /Run (política de una sola instancia), dejando 0 gateways; `autostart restart` ejecuta `schtasks /End /TN "Hefesto Telegram"` (ignorando que no estuviera en marcha) antes de `/Run`, y un test lo comprueba
+
+## Fase 43 — Ajustes de la conversación
+- [x] TASK-4301: Con un proyecto activo, solo los encargos crean un plan
+  - verify: `python -m unittest tests.test_telegram_chat tests.test_telegram tests.test_telegram_ops tests.test_telegram_buttons tests.test_hermes_telegram tests.test_telegram_questions && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_intent.py, tests/test_telegram_chat.py
+  - role: runner
+  - depends_on: TASK-4205
+  - size: S
+  - parallel: false
+  - accept: detectado por el usuario (2026-11-20): con el proyecto hefesto seleccionado en su chat privado, «Hola» creó un plan; el texto libre con proyecto activo solo crea un plan si contiene un verbo de trabajo (arregla, corrige, implementa, añade, cambia, crea, haz, mejora…); los saludos, preguntas y charla se responden con Hermes en modo lectura con el contexto del proyecto activo (o con el estado del proyecto si no hay Hermes) y nunca crean operaciones

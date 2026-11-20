@@ -1,0 +1,67 @@
+{
+  "attempts": 2,
+  "base_commit": "9263158a2b7be1522866ff560a9e5a9e4f2dfd82",
+  "branch": "hefesto/fase-43-ajustes-de-la-conversacion",
+  "commit": "f049fc4141db10ae0e707b58d2f23fefb53284cc",
+  "contract": [],
+  "created_at": "2026-11-20T00:21:13+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "1ad0458afaec4a5aa529e090253162e23eeb28c959b98b397e3e768dea1fd02e"
+    },
+    {
+      "path": "hefesto/telegram_intent.py",
+      "sha256": "c788edb196886cf1b82c301e368da95c285502cabdf7795fd5275b9bf24baff7"
+    },
+    {
+      "path": "tests/test_telegram_chat.py",
+      "sha256": "c051d73eb9513df55cad239e24b25c9598b9b1ce893fcc5abbb6f92c3817702f"
+    }
+  ],
+  "phase": "Fase 43 — Ajustes de la conversación",
+  "prev_sha256": "3337cbefe42af7004b073629bdf3d4a023b5edfb54bcc22737a9b4f8c34a3eb8",
+  "prev_task_id": "TASK-4205",
+  "providers": [
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T00:20:15+00:00",
+    "attempt": 1,
+    "authors": [
+      "claude:opus"
+    ],
+    "exception": null,
+    "notes": "Con proyecto activo solo los encargos crean plan (cambios movidos al worktree de la fase)",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "3eec1b5e43a5",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "e0b3c32d9ec0",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "3eec1b5e43a5",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 170,
+  "task_id": "TASK-4301",
+  "title": "Con un proyecto activo, solo los encargos crean un plan",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_chat tests.test_telegram tests.test_telegram_ops tests.test_telegram_buttons tests.test_hermes_telegram tests.test_telegram_questions && python tools/dev.py lint",
+    "duration_seconds": 53.702,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4301-a2-2026-11-20T002109+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (142 ficheros Python)\n..............................................................................................................\n----------------------------------------------------------------------\nRan 110 tests in 49.675s\n\nOK",
+    "sha256": "ef841d286aea0e75d52afc52838fc5967815b9ecf646cc8688d4a76508b865dc",
+    "trust": "auto"
+  }
+}

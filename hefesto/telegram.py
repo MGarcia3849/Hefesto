@@ -276,6 +276,9 @@ class Gateway:
             workspaces.inside(project, ".hefesto/STOP")
             loop.request_stop(project.path)
             return "STOP creado. El loop se detendrá antes de la siguiente iteración."
+        if command == "texto" and not telegram_intent.has_work_verb(text):
+            # Saludos, preguntas y charla con un proyecto activo: se responden, nunca crean un plan (TASK-4301).
+            return self._project_question(project, text, actor, session, thread)
         action = "plan" if command == "texto" else command
         instruction = text if command == "texto" else argument
         return self._describe(self.ops.create(action, project, actor, session, thread, instruction))

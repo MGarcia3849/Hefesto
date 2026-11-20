@@ -24,6 +24,18 @@ def is_project_request(text: str) -> bool:
     return isinstance(text, str) and _REQUEST.match(text) is not None
 
 
+def has_work_verb(text: str) -> bool:
+    """True si el texto pide trabajo o efectos (arregla, añade, implementa, envía, ejecuta…).
+
+    Los saludos y las preguntas no lo hacen. Los verbos de efecto cuentan como encargo para que nunca se
+    respondan sin más: acaban en una operación que exige aprobación.
+    """
+    if not isinstance(text, str):
+        return False
+    normalized = normalize(text)
+    return bool(_WORK.search(normalized) or _EFFECT.search(normalized))
+
+
 def normalize(text: str) -> str:
     text = ''.join(c for c in unicodedata.normalize('NFD', text.casefold())
                    if unicodedata.category(c) != 'Mn')
