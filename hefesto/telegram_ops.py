@@ -1329,6 +1329,12 @@ class Store:
                         if task.id not in deferred and any(dep in deferred for dep in task.depends_on):
                             defer(task.id, 'depende de una tarea pendiente de aprobación')
                             changed = True
+                active = state.load(root).get('current_task_id')
+                if active in deferred:
+                    for task in pending:
+                        if task.id not in deferred:
+                            defer(task.id, 'espera liberar la tarea en curso ' + active)
+                    return finish_deferred(tasks)
                 if not any(t.id not in deferred for t in pending):
                     return finish_deferred(tasks)
             before = _auto_fingerprint(root)
@@ -1342,6 +1348,20 @@ class Store:
                 r'(?i)movimiento.*(?:sin aprobar|requiere)|hefesto approval|preguntas? (?:abiertas?|pendientes?)',
                 result['summary'])
             motion_blocked = re.search(r'(?i)movimiento|hefesto approval', result['summary'])
+            if result.get('ok') is True and motion_blocked:
+                from hefesto import approval
+
+                current = state.load(root)
+                task = roadmap.load_valid(root).get(current.get('current_task_id'))
+                findings = (approval.motion_findings(
+                    root, Path(current.get('workdir') or root), current.get('task_base') or 'HEAD',
+                    'checkpoint', preexisting=approval.load_motion_baseline(root, task.id))
+                    if task is not None and task.kind in approval.KINDS else [])
+                if not findings:
+                    # A successful summary can quote old resume notes mentioning movement;
+                    # only live findings should defer a task.
+                    permission_needed = None
+                    motion_blocked = None
             if motion_blocked and (not environment_gate or permission_needed):
                 if approve_motion():
                     continue

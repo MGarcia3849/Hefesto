@@ -26,6 +26,33 @@ class TelegramQuestionTests(TestCase):
                 self.assertEqual(intent.kind, "question")
                 self.assertIsNotNone(intent.project_id)
 
+    def test_past_participles_in_questions_do_not_create_work(self) -> None:
+        from hefesto import telegram_intent
+
+        questions = (
+            "Vale pero me has modificado y mejorado los gráficos de q-ases?",
+            "¿Ya has arreglado el calendario de q-ases?",
+            "¿Se han actualizado los tests de q-ases?",
+        )
+        project = SimpleNamespace(id="q-ases", name="Q-ASES")
+        for question in questions:
+            with self.subTest(question=question):
+                self.assertFalse(telegram_intent.has_work_verb(question))
+                intent = telegram_intent.parse(question, [project])
+                self.assertEqual(intent.kind, "question")
+                self.assertEqual(intent.project_id, project.id)
+
+    def test_requests_with_question_marks_remain_work(self) -> None:
+        from hefesto import telegram_intent
+
+        project = SimpleNamespace(id="q-ases", name="Q-ASES")
+        for request in ("¿Puedes mejorar los gráficos de q-ases?", "¿Me arreglas el calendario de q-ases?"):
+            with self.subTest(request=request):
+                self.assertTrue(telegram_intent.has_work_verb(request))
+                intent = telegram_intent.parse(request, [project])
+                self.assertEqual(intent.kind, "work")
+                self.assertEqual(intent.project_id, project.id)
+
     def test_named_project_work_verbs_create_work_intent(self) -> None:
         for request in ("arregla hefesto", "corrige el bug de hefesto", "implementa algo en hefesto",
                         "añade una opción a hefesto", "cambia la configuración de hefesto",

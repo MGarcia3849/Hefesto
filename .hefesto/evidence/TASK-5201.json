@@ -1,0 +1,72 @@
+{
+  "attempts": 1,
+  "base_commit": "eb9b31888fd04ae6b98c8364cb26bb5d7341150b",
+  "branch": "hefesto/fase-52-consultas-sin-falsos-encargos-y-piloto-sin-falsos-bloqueos-de-movimiento",
+  "commit": "0bf2373a41c689f75135c7a62b383a48064201ad",
+  "contract": [],
+  "created_at": "2026-11-23T20:36:37+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram_intent.py",
+      "sha256": "bf9841f2388cefc35b49bffc708c7dba2772b1120182ea0d34717ae7e2b0ef32"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "7601ce980fe8dd09b7928b4335f7bb432e1ead493fa3a1faa284a1cca8d8efbf"
+    },
+    {
+      "path": "tests/test_telegram_autoapprove.py",
+      "sha256": "60209e1fda57166a454917ae62dd92c3c30f0d3dbd383c9fb5ce71a16186c133"
+    },
+    {
+      "path": "tests/test_telegram_questions.py",
+      "sha256": "9fc4011b56adbe617c32060d8c47d168e9494ce2bff232f82ba4f7684f8e3c54"
+    }
+  ],
+  "phase": "Fase 52 — Consultas sin falsos encargos y piloto sin falsos bloqueos de movimiento",
+  "prev_sha256": "bec03df1c1ef175ff73425fc5ed9c2ecb644f97c05d17a3cffb978f97a924d96",
+  "prev_task_id": "TASK-5004",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-23T20:35:23+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini OK: participios pasados en preguntas, verificacion real de motion_findings y salida inmediata si la tarea activa esta diferida",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "f358e321c79a",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "27a76c90c7de",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "f358e321c79a",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 211,
+  "task_id": "TASK-5201",
+  "title": "No lanzar encargos ante preguntas en pasado ni aplazar tareas por menciones en prosa sin hallazgos reales de movimiento",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_questions tests.test_telegram_autoapprove tests.test_telegram_autopilot tests.test_telegram_chat tests.test_telegram_rejected tests.test_telegram_editors tests.test_hermes_telegram && python tools/dev.py lint",
+    "duration_seconds": 70.947,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5201-a1-2026-11-23T203635+0000.log",
+    "output_summary": "Aviso: confianza de Claude no actualizada: Confianza rechazada para HOME, raíz o carpeta padre.\n.Aviso: confianza de Claude no actualizada: La carpeta no es un proyecto registrado ni un worktree de Hefesto autorizado.\nAviso: confianza de Claude no actualizada: Confianza rechazada para HOME, raíz o carpeta padre.\n.Aviso: confianza de Claude no actualizada: La carpeta no es un proyecto registrado ni un worktree de Hefesto autorizado.\nAviso: confianza de Claude no actualizada: Confianza rechazada para HOME, raíz o carpeta padre.\n.Aviso: confianza de Claude no actualizada: La carpeta no es un proyecto registrado ni un worktree de Hefesto autorizado.\nAviso: confianza de Claude no actualizada: Confianza rechazada para HOME, raíz o carpeta padre.\n.Aviso: confianza de Claude no actualizada: La carpeta no es un proyecto registrado ni un worktree de Hefesto autorizado.\nAviso: confianza de Claude no actualizada: Confianza rechazada para HOME, raíz o carpeta padre.\n.Aviso: confianza de Claude no actualizada: La carpeta no es un proyecto registrado ni un worktree de Hefesto autorizado.\nAviso: confianza de Claude no actualizada: Confianza rechazada para HOME, raíz o carpeta padre.\nAviso: confianza de Claude no actualizada: Confianza rechazada para HOME, raíz o carpeta padre.\nAviso: confianza de Claude no actualizada: Confianza rechazada para HOME, raíz o carpeta padre.\n.Aviso: confianza de Claude no actualizada: La carpeta no es un proyecto registrado ni un worktree de Hefesto autorizado.\nAviso: confianza de Claude no actualizada: Confianza rechazada para HOME, raíz o carpeta padre.\n...............................\n----------------------------------------------------------------------\nRan 108 tests in 68.723s\n\nOK",
+    "sha256": "f1f064b4fb5353abea8bbfb2914573df7a1195fdc20d4531b85e319d9da903ba",
+    "trust": "auto"
+  }
+}

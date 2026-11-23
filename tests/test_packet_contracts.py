@@ -135,3 +135,21 @@ class PacketContractTests(HefestoTestCase):
         task = rm.get("TASK-003")
         self.assertEqual(packet._relevant_contracts(rm, task), ["tests/test_own.py"])
         self.assertEqual(rm.contract_paths(task), ["tests/test_old_contract.py"])
+
+    def test_memory_entries_tolerate_non_utf8_bytes(self) -> None:
+        rm = _roadmap("""# ROADMAP
+## Fase 1 — X
+- [ ] TASK-004: Memoria packet
+  - verify: `true`
+  - files: hefesto/packet.py
+  - role: runner
+""", self.tmp)
+        memory_dir = self.project / ".hefesto"
+        (memory_dir / "DECISIONS.md").write_bytes(
+            b"# Decisiones\n\n## Decision packet\nTexto de decision \x97 cp1252.\n")
+        (memory_dir / "LEARNINGS.md").write_bytes(
+            b"# Lecciones\n\n- TASK-004 packet.py: aprendizaje \x97 cp1252.\n")
+        built = packet.build(self.project, config.load(None), "runner", "implementa", rm.get("TASK-004"),
+                             rm, None, "codex:default", self.project)
+        self.assertIn("Texto de decision", built.text)
+        self.assertIn("aprendizaje", built.text)

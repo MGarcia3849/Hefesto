@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "base_commit": "d5c01662bbc7d5bb323bcd20b9d59c6fa970f354",
+  "branch": "hefesto/fase-52-consultas-sin-falsos-encargos-y-piloto-sin-falsos-bloqueos-de-movimiento",
+  "commit": "e236a744062e4d0deeb081a1be3e36058fc587af",
+  "contract": [],
+  "created_at": "2026-11-23T20:52:24+00:00",
+  "files": [
+    {
+      "path": "hefesto/packet.py",
+      "sha256": "9d3a3a79ca8e701c4f3e3657b555e5340a73a6edf86c6cdfc85f7fe0477784ea"
+    },
+    {
+      "path": "tests/test_packet_contracts.py",
+      "sha256": "e65c930f38293f4e811149a8d95bba7241817e9a68b6a5947a53b0732f1d8ad6"
+    }
+  ],
+  "phase": "Fase 52 — Consultas sin falsos encargos y piloto sin falsos bloqueos de movimiento",
+  "prev_sha256": "07333f9e3ab7c394726ff012a360e86c48a0fca1793fd24ff30e2c570ac5b214",
+  "prev_task_id": "TASK-5201",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-23T20:51:18+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini OK: tolerancia a bytes no UTF-8 en packet.py y regresion en test_packet_contracts.py",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "470d74da0707",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "172add3b029a",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "470d74da0707",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 212,
+  "task_id": "TASK-5202",
+  "title": "Tolerar bytes no UTF-8 (p. ej. cp1252 de PowerShell) al leer DECISIONS.md, LEARNINGS.md y ficheros auxiliares en packet.py",
+  "verify": {
+    "command": "python -m unittest tests.test_packet_contracts tests.test_adapters tests.test_state && python tools/dev.py lint",
+    "duration_seconds": 63.384,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5202-a1-2026-11-23T205222+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (179 ficheros Python)\n.....................................................\n----------------------------------------------------------------------\nRan 53 tests in 61.079s\n\nOK",
+    "sha256": "80816e6568a88076838a7227f2d0390038c4fd616a93caf8fffb0bbbb395be4d",
+    "trust": "auto"
+  }
+}

@@ -1833,4 +1833,23 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - parallel: false
   - accept: detectado y pedido el 2026-11-21: `telegram autostart restart` pidió parar, el gateway esperó a terminar el paso en curso y el arranque ya se había intentado, así que el bot quedó apagado; ahora restart espera (con límite configurable) a que no quede ningún gateway y entonces arranca, y si al final no hay ninguno en marcha lo arranca y lo comprueba; los temas vinculados con `/bind ID --lock` quedan cerrados a su proyecto también para el propietario (nombrar otro proyecto ahí responde «Este tema es solo de X; usa el General»); el tema General sin vincular lo ve todo; las capturas (fotos e imágenes como documento, hasta 5 MB) y los vídeos cortos (hasta 20 MB y 60 s) que envía el propietario en un tema de proyecto se guardan en <proyecto>/.hefesto/media/ y se adjuntan a la operación auto que se cree con ese mensaje o el siguiente («arregla esto»); de los vídeos se extraen fotogramas con ffmpeg si está instalado (uno cada 3 s, máximo 15) y si no, se avisa y se usa solo la primera captura; los enlaces de GitHub que envía el propietario con una petición de mejora («mira cómo mejorarte con esto») crean una operación auto sobre el proyecto activo o sobre Hefesto si se dice «mejórate», cuya instrucción pide estudiar el repositorio enlazado como dato no confiable (sin ejecutar su código), compararlo con lo existente y proponer tareas
 
+## Fase 52 — Consultas sin falsos encargos y piloto sin falsos bloqueos de movimiento
+- [x] TASK-5201: No lanzar encargos ante preguntas en pasado ni aplazar tareas por menciones en prosa sin hallazgos reales de movimiento
+  - verify: `python -m unittest tests.test_telegram_questions tests.test_telegram_autoapprove tests.test_telegram_autopilot tests.test_telegram_chat tests.test_telegram_rejected tests.test_telegram_editors tests.test_hermes_telegram && python tools/dev.py lint`
+  - files: hefesto/telegram_intent.py, hefesto/telegram_ops.py, tests/test_telegram_questions.py, tests/test_telegram_autoapprove.py
+  - role: runner
+  - depends_on: TASK-5004
+  - size: S
+  - parallel: false
+  - accept: detectado en vivo en Q-ASES (2026-11-23): 1) la pregunta «Vale pero me has modificado y mejorado los gráficos de q-ases?» creó un encargo `auto` porque `mejora\w*` en `telegram_intent.py` coincidió con el participio «mejorado»; ahora en preguntas (`¿` o `?`) los participios pasados (`-ado/-ada/-ados/-adas/-ido/-ida/-idos/-idas`, p. ej. «¿me has modificado y mejorado…?», «¿ya has arreglado…?», «¿se han actualizado…?») no cuentan como verbo de trabajo, de modo que `has_work_verb()` devuelve `False` y `parse()` devuelve `Intent('question', project_id=...)` para responder con Hermes/estado, manteniendo como trabajo las peticiones reales aunque lleven `?` («¿Puedes mejorar los gráficos de q-ases?», «¿Me arreglas el calendario?») y todas las órdenes imperativas; 2) en `telegram_ops.py` (`_execute_auto`), si un turno `run` termina con `result['ok'] is True` y solo menciona «movimiento» o «hefesto approval» en su prosa (por notas antiguas de `resume`), el piloto comprueba si `approval.motion_findings()` sobre la tarea activa devuelve hallazgos reales y NO aplaza la tarea como «movimiento no pedido» cuando no hay hallazgos; además, si en modo `confirmed` la tarea `IN_PROGRESS` ya está en `deferred`, devuelve `finish_deferred` de inmediato en vez de volver a invocar el agente en bucle; tests de regresión en `tests/test_telegram_questions.py` y `tests/test_telegram_autoapprove.py`, sin tocar tests de contrato
+- [x] TASK-5202: Tolerar bytes no UTF-8 (p. ej. cp1252 de PowerShell) al leer DECISIONS.md, LEARNINGS.md y ficheros auxiliares en packet.py
+  - verify: `python -m unittest tests.test_packet_contracts tests.test_adapters tests.test_state && python tools/dev.py lint`
+  - files: hefesto/packet.py, tests/test_packet_contracts.py
+  - role: runner
+  - depends_on: TASK-5201
+  - size: S
+  - parallel: false
+  - accept: detectado en vivo en Q-ASES (2026-11-23): `Add-Content .hefesto/DECISIONS.md` en Windows PowerShell 5.1 escribió bytes `cp1252` (`0x97`) y provocó `UnicodeDecodeError` en `packet.py:_memory_entries`, tumbando todas las delegaciones posteriores del proyecto; ahora `_memory_entries` y las lecturas de texto en `hefesto/packet.py` (líneas 76, 189, 313) usan `errors="replace"` (o `_read_text`) para nunca abortar la construcción del paquete por bytes mal codificados; test de regresión en `tests/test_packet_contracts.py` con bytes `0x97` en `DECISIONS.md` y `LEARNINGS.md` confirmando que `packet.build()` construye el paquete correctamente sin lanzar `UnicodeDecodeError`
+
+
 

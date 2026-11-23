@@ -15,6 +15,7 @@ _NON_PROJECT_NAMES = frozenset(('el', 'la', 'que', 'android', 'studio', 'vscode'
                                 'google', 'internet', 'web'))
 _GENERAL = re.compile(r'\b(redact\w*|escrib\w*|informe|word|excel|correo|email|mail|contest\w*|'
                       r'respond\w*|busc\w*|resum\w*|calendario|archivos?|carpetas?|descarg\w*)\b')
+_GENERAL_VERB = re.compile(r'\b(redact\w*|escrib\w*|contest\w*|respond\w*|busc\w*|resum\w*|descarg\w*)\b')
 _EFFECT = re.compile(r'\b(envi\w*|mand\w*|borr\w*|elimin\w*|muev\w*|mov\w*|instal\w*|'
                      r'ejecut\w*|public\w*|compr\w*|contest\w*|respond\w*)\b')
 _PROJECT = re.compile(r'\b(proyecto|repositorio|hefesto|roadmap|commit|git|codigo|bug|fallo)\b|'
@@ -31,6 +32,14 @@ _WORK = re.compile(r'\b(arregla\w*|corrige\w*|implementa\w*|anade\w*|agrega\w*|c
                     r'compru[e]b(?:a|e|es|en)(?:lo|la|los|las)?|comprobar(?:lo|la)?)\b', re.I)
 _QUESTION_START = re.compile(r'^(?:que|como|cual|quien|donde|estado|explica|cuentame|dime)\b')
 _QUESTION_PHRASE = re.compile(r'\b(?:que tienes que ver|que es|como va|en que estado)\b')
+_PAST_PARTICIPLE = re.compile(r'\b\w+(?:ad[oa]s?|id[oa]s?)\b', re.I)
+
+
+def _actionable_text(text: str) -> str:
+    normalized = normalize(text)
+    if '?' in text or '¿' in text:
+        normalized = _PAST_PARTICIPLE.sub('', normalized)
+    return normalized
 
 
 def is_project_request(text: str) -> bool:
@@ -45,7 +54,7 @@ def has_work_verb(text: str) -> bool:
     """
     if not isinstance(text, str):
         return False
-    normalized = normalize(text)
+    normalized = _actionable_text(text)
     return bool(_WORK.search(normalized) or _EFFECT.search(normalized))
 
 
@@ -158,12 +167,13 @@ def parse(text: str, projects: list, repos: list[dict] | None = None, folders: l
         if len(named) > 1:
             return Intent('ambiguous', options=[p.id for p in named])
         if named:
-            work = _WORK.search(normalized)
-            actionable = work or _GENERAL.search(normalized) or _EFFECT.search(normalized)
-            if actionable:
-                return Intent('work', project_id=named[0].id, instruction=text.strip())
+            action_text = _actionable_text(text)
             question = (text.strip().startswith('¿') or text.strip().endswith('?')
                         or bool(_QUESTION_START.search(normalized)) or bool(_QUESTION_PHRASE.search(normalized)))
+            actionable = (_WORK.search(action_text) or _EFFECT.search(action_text)
+                          or (_GENERAL_VERB.search(action_text) if question else _GENERAL.search(normalized)))
+            if actionable:
+                return Intent('work', project_id=named[0].id, instruction=text.strip())
             return (Intent('question', project_id=named[0].id, instruction=text.strip())
                     if question else Intent())
         if _PROJECT.search(normalized):

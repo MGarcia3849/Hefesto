@@ -222,6 +222,45 @@ class AutoApprovalTests(OpsCase):
         audit = util.read_jsonl(util.state_home() / 'telegram-audit.jsonl')
         self.assertTrue(any(r.get('fingerprint') == findings[0]['fingerprint'] for r in audit))
 
+    def test_success_summary_mentioning_old_motion_notes_needs_live_findings(self):
+        self.prepare_motion()
+        current = state.load(self.project)
+        (Path(current.get('workdir') or self.project) / 'web/hero.css').unlink()
+
+        def run(op):
+            self.calls.append(op)
+            roadmap.set_marker(self.project / '.hefesto/ROADMAP.md', 'TASK-001', 'x')
+            return ok_result(summary='Resume anterior citaba movimiento y hefesto approval; pruebas correctas.')
+
+        self.executor.side_effect = run
+        reply = self.approve(self.request())
+        self.assertIn('Todo terminado', reply)
+        self.assertNotIn('movimiento no pedido', reply)
+        self.assertEqual(roadmap.load_valid(self.project).tasks[0].marker, 'x')
+        self.assertEqual(approval.records(self.project), [])
+
+    def test_active_deferred_task_finishes_without_invoking_run_again(self):
+        self.prepare_motion()
+        self.understand.return_value = 'Corrige el calendario'
+        path = self.project / '.hefesto/ROADMAP.md'
+        path.write_text(path.read_text(encoding='utf-8') + '''
+- [ ] TASK-002: Comprobar otra página
+  - verify: `python -m unittest`
+  - files: other.py
+  - role: runner
+  - size: S
+''', encoding='utf-8')
+
+        def run(op):
+            self.calls.append(op['action'])
+            return ok_result(summary='Movimiento requiere aprobación; el piloto lo deja pendiente.')
+
+        self.executor.side_effect = run
+        reply = self.approve(self.request())
+        self.assertIn('espera liberar la tarea en curso TASK-001', reply)
+        self.assertEqual(self.calls, ['run'])
+        self.assertEqual([t.marker for t in roadmap.load_valid(self.project).tasks], ['~', ' '])
+
     def test_brief_without_motion_defers_it_until_final_summary(self):
         self.prepare_motion()
         self.understand.return_value = 'Corrige el calendario'

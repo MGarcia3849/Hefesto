@@ -73,7 +73,7 @@ def max_tokens_for(cfg: config.Config, model_id: str) -> int:
 
 def role_rules(role: str) -> str:
     path = PROMPTS_DIR / f"{role}.md"
-    rules = path.read_text(encoding="utf-8").strip() if path.exists() else f"Rol: {role}."
+    rules = path.read_text(encoding="utf-8", errors="replace").strip() if path.exists() else f"Rol: {role}."
     if role in EDIT_ROLES:
         rules += ("\n\nPara leer ficheros usa las herramientas Read, Grep y Glob. "
                   "En la terminal, un comando por llamada, sin cd encadenado ni tuberías cuando no hagan falta.")
@@ -87,10 +87,7 @@ def _read_text(path: Path) -> str | None:
         return None
     if len(raw) > MAX_FILE_BYTES or b"\0" in raw[:8000]:
         return None
-    try:
-        return raw.decode("utf-8")
-    except UnicodeDecodeError:
-        return None
+    return raw.decode("utf-8", errors="replace")
 
 
 def _expand(workdir: Path, rels: list[str], protected: list[str]) -> tuple[list[tuple[str, str]], list[str]]:
@@ -186,7 +183,7 @@ def _memory_entries(project: Path, task: roadmap.Task) -> list[tuple[str, str]]:
         path = project / ".hefesto" / name
         if not path.exists():
             continue
-        text = re.sub(r"<!--.*?-->", "", path.read_text(encoding="utf-8"), flags=re.S)
+        text = re.sub(r"<!--.*?-->", "", path.read_text(encoding="utf-8", errors="replace"), flags=re.S)
         blocks = re.split(r"\n(?=## )|\n(?=- )", text)
         for block in blocks:
             stripped = block.strip()
@@ -310,7 +307,7 @@ def _detected_rule_folders(project: Path) -> list[str]:
     pkg_path = project / "package.json"
     if pkg_path.is_file() and not pkg_path.is_symlink():
         try:
-            data = json.loads(pkg_path.read_text(encoding="utf-8"))
+            data = json.loads(pkg_path.read_text(encoding="utf-8", errors="replace"))
         except Exception:
             data = {}
         if isinstance(data, dict):
