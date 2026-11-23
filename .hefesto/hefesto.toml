@@ -22,7 +22,7 @@ use = ["codex:gpt-6.1-sol", "claude:sonnet", "gemini:gemini-3.8-flash-high"]
 # Revisión (solo lectura, otro proveedor que el autor): Flash con cuota propia; Sonnet si Flash no está.
 # Claude (el orquestador) escribe los contratos como Core: lo revisa otro proveedor.
 [roles.reviewer]
-use = ["gemini:gemini-3.8-flash-medium", "claude:sonnet", "codex:gpt-6.1-sol"]
+use = ["gemini:gemini-3.8-flash-medium", "codex:gpt-6.1-sol", "claude:sonnet"]
 
 # Interfaz: Sonnet es el mejor en código y diseño; Sol de respaldo.
 [roles.visual]

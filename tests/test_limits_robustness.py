@@ -6,6 +6,7 @@ Verifica que:
 3. _parse_window rechaza used_percent no finito o fuera de [0, 100] y resets_at no finito, negativo o mayor que el año 2100.
 4. near_limit nunca lanza excepción y claude_limits/update_claude_cache toleran una caché corrupta.
 5. activity.list_active ignora y borra entradas JSON corruptas, y register/finish no fallan por carreras de ficheros.
+6. codex_limits elige el evento con timestamp más reciente aunque su st_mtime sea más antiguo, desempatando por st_mtime y line_idx dentro del mismo rollout.
 """
 
 from __future__ import annotations
@@ -77,6 +78,102 @@ class LimitsRobustnessTests(LimitsCase):
         data = limits.codex_limits()
         self.assertEqual(data["five_hour"], "unknown")
         self.assertEqual(data["weekly"], "unknown")
+
+    def test_codex_prefers_newer_event_timestamp_over_newer_file_mtime(self) -> None:
+        """Un rollout con st_mtime antiguo pero timestamp de evento posterior gana sobre otro con st_mtime nuevo."""
+        now = time.time()
+        # Rollout 1: sesión en VS Code con st_mtime antiguo (hace 1 hora), pero evento más reciente (99%)
+        old_mtime = now - 3600
+        recent_ts = "2026-11-23T10:00:00Z"
+        self.write_session(
+            "vscode_stale_mtime",
+            codex_event(99.0, 45.0, resets_in=3600, ts=recent_ts),
+            mtime=old_mtime,
+        )
+
+        # Rollout 2: fichero con st_mtime nuevo (hace 10s), pero evento anterior (91%)
+        newer_mtime = now - 10
+        older_ts = "2026-11-23T09:00:00Z"
+        self.write_session(
+            "otro_rollout_nuevo_mtime",
+            codex_event(91.0, 30.0, resets_in=3600, ts=older_ts),
+            mtime=newer_mtime,
+        )
+
+        data = limits.codex_limits()
+        self.assertEqual(data["provider"], "codex")
+        self.assertEqual(data["five_hour"]["used_percent"], 99.0)
+        self.assertEqual(data["weekly"]["used_percent"], 45.0)
+        self.assertEqual(data["observed_at"], recent_ts)
+
+    def test_codex_breaks_timestamp_tie_with_newer_file_mtime(self) -> None:
+        """Con el mismo timestamp de evento, desempata el rollout con st_mtime más reciente."""
+        now = time.time()
+        same_ts = "2026-11-23T10:00:00Z"
+        # Rollout antiguo
+        self.write_session(
+            "mtime_antiguo",
+            codex_event(50.0, 20.0, resets_in=3600, ts=same_ts),
+            mtime=now - 500,
+        )
+        # Rollout nuevo
+        self.write_session(
+            "mtime_nuevo",
+            codex_event(80.0, 35.0, resets_in=3600, ts=same_ts),
+            mtime=now - 5,
+        )
+
+        data = limits.codex_limits()
+        self.assertEqual(data["provider"], "codex")
+        self.assertEqual(data["five_hour"]["used_percent"], 80.0)
+        self.assertEqual(data["weekly"]["used_percent"], 35.0)
+        self.assertEqual(data["observed_at"], same_ts)
+
+    def test_codex_prefers_newer_timestamp_within_same_rollout(self) -> None:
+        """Dentro del mismo rollout, un evento 10:00 seguido de evento 09:00 selecciona el de 10:00."""
+        newer_ts = "2026-11-23T10:00:00Z"
+        older_ts = "2026-11-23T09:00:00Z"
+        self.write_session(
+            "mismo_rollout_orden_ts",
+            codex_event(95.0, 40.0, resets_in=3600, ts=newer_ts),
+            codex_event(70.0, 20.0, resets_in=3600, ts=older_ts),
+        )
+
+        data = limits.codex_limits()
+        self.assertEqual(data["provider"], "codex")
+        self.assertEqual(data["five_hour"]["used_percent"], 95.0)
+        self.assertEqual(data["weekly"]["used_percent"], 40.0)
+        self.assertEqual(data["observed_at"], newer_ts)
+
+    def test_codex_prefers_valid_timestamp_over_invalid_within_same_rollout(self) -> None:
+        """Dentro del mismo rollout, un evento 10:00 seguido de evento con timestamp inválido selecciona el de 10:00."""
+        valid_ts = "2026-11-23T10:00:00Z"
+        self.write_session(
+            "mismo_rollout_ts_invalido",
+            codex_event(95.0, 40.0, resets_in=3600, ts=valid_ts),
+            codex_event(70.0, 20.0, resets_in=3600, ts="no-es-fecha"),
+        )
+
+        data = limits.codex_limits()
+        self.assertEqual(data["provider"], "codex")
+        self.assertEqual(data["five_hour"]["used_percent"], 95.0)
+        self.assertEqual(data["weekly"]["used_percent"], 40.0)
+        self.assertEqual(data["observed_at"], valid_ts)
+
+    def test_codex_breaks_same_timestamp_tie_with_later_line_within_same_rollout(self) -> None:
+        """Con el mismo timestamp dentro del mismo rollout, gana el último evento del fichero (mayor line_idx)."""
+        same_ts = "2026-11-23T10:00:00Z"
+        self.write_session(
+            "mismo_rollout_mismo_ts",
+            codex_event(50.0, 20.0, resets_in=3600, ts=same_ts),
+            codex_event(85.0, 35.0, resets_in=3600, ts=same_ts),
+        )
+
+        data = limits.codex_limits()
+        self.assertEqual(data["provider"], "codex")
+        self.assertEqual(data["five_hour"]["used_percent"], 85.0)
+        self.assertEqual(data["weekly"]["used_percent"], 35.0)
+        self.assertEqual(data["observed_at"], same_ts)
 
     def test_parse_window_rejects_non_finite_or_out_of_range_used_percent(self) -> None:
         """_parse_window rechaza used_percent no finito, inf, nan, <0, >100 o tipos inválidos."""

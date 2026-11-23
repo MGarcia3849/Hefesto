@@ -5,6 +5,8 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import secrets
+import shutil
 import subprocess
 import sys
 import time
@@ -18,7 +20,7 @@ from hefesto.telegram_progress import readable
 from hefesto.util import EXIT_BLOCKED, HefestoError
 
 MAX_IMAGE = 5 * 1024 * 1024
-APPROVAL_TTL = 24 * 60 * 60
+MAX_VIDEO = 20 * 1024 * 1024
 STATES = ('recibida', 'en_revision', 'propuesta', 'aprobada', 'rechazada',
           'desarrollando', 'terminada', 'fallida')
 LABELS = dict(zip(STATES, ('recibida', 'en revisión', 'propuesta enviada al responsable',
@@ -39,6 +41,81 @@ def file_path(value: str) -> str:
 
 def directory(project: workspaces.Project) -> Path:
     return workspaces.inside(project, '.hefesto/incidents')
+
+
+def capture_media(project: workspaces.Project, message: dict, transport) -> tuple[list[str], str]:
+    """Save owner attachments with generated names; remote names remain untrusted data."""
+    video = message.get('video')
+    item, ext, limit = None, 'jpg', MAX_IMAGE
+    if isinstance(video, dict):
+        item, ext, limit = video, 'mp4', MAX_VIDEO
+        duration = video.get('duration')
+        if type(duration) not in (int, float) or not 0 < duration <= 60:
+            raise HefestoError('Solo admito vídeos de hasta 20 MB y 60 s.')
+    elif message.get('photo'):
+        candidates = [p for p in message['photo'] if isinstance(p, dict)
+                      and type(p.get('file_size')) is int and 0 < p['file_size'] <= MAX_IMAGE]
+        if candidates:
+            item = max(candidates, key=lambda p: p['file_size'])
+    elif isinstance(message.get('document'), dict):
+        item = message['document']
+        ext = IMAGE_TYPES.get(item.get('mime_type'), '')
+    if (not ext or not isinstance(item, dict) or type(item.get('file_size')) is not int
+            or not 0 < item['file_size'] <= limit):
+        raise HefestoError('Solo admito imágenes de hasta 5 MB y vídeos de hasta 20 MB y 60 s.')
+    folder = workspaces.inside(project, '.hefesto/media')
+    folder.mkdir(parents=True, exist_ok=True)
+    prefix = secrets.token_hex(16)
+
+    def save(source: dict, suffix: str, maximum: int) -> str:
+        result = transport('getFile', {'file_id': source['file_id']})['result']
+        remote = file_path(result['file_path'])
+        size = result.get('file_size', source.get('file_size'))
+        if type(size) is not int or not 0 < size <= maximum:
+            raise HefestoError('El adjunto supera el tamaño permitido.')
+        download = (getattr(transport, 'download_video', transport.download_file)
+                    if maximum == MAX_VIDEO else transport.download_file)
+        content = download(remote)
+        if not isinstance(content, bytes) or not 0 < len(content) <= maximum:
+            raise HefestoError('El adjunto supera el tamaño permitido o está vacío.')
+        name = f'.hefesto/media/{prefix}{suffix}'
+        with workspaces.inside(project, name).open('xb') as stream:
+            stream.write(content)
+        return name
+
+    try:
+        files = [save(item, '.' + ext, limit)]
+        if not video:
+            return files, ''
+        ffmpeg = shutil.which('ffmpeg')
+        # Never pass untrusted text to a Windows batch launcher.
+        if ffmpeg and Path(ffmpeg).suffix.lower() not in ('.cmd', '.bat'):
+            output = folder / (prefix + '-%02d.jpg')
+            try:
+                result = subprocess.run([ffmpeg, '-nostdin', '-v', 'error', '-protocol_whitelist', 'file',
+                                         '-f', 'mov', '-i', str(workspaces.inside(project, files[0])),
+                                         '-t', '60', '-vf', 'fps=1/3', '-frames:v', '15', '-n', str(output)],
+                                        shell=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                                        timeout=90)
+            except (OSError, subprocess.SubprocessError):
+                result = None
+            frames = [p for p in sorted(folder.glob(prefix + '-*.jpg'))
+                      if re.fullmatch(prefix + r'-\d{2}\.jpg', p.name) and not p.is_symlink()
+                      and p.is_file() and 0 < p.stat().st_size <= MAX_IMAGE][:15]
+            if result is not None and result.returncode == 0 and frames:
+                return files + ['.hefesto/media/' + p.name for p in frames], ''
+            warning = 'No pude extraer fotogramas; usaré solo la primera captura/miniatura.'
+        else:
+            warning = 'ffmpeg no está instalado; usaré solo la primera captura/miniatura.'
+        thumbnail = video.get('thumbnail') or video.get('thumb')
+        if isinstance(thumbnail, dict):
+            files.append(save(thumbnail, '-01.jpg', MAX_IMAGE))
+        else:
+            warning += ' El vídeo no incluye miniatura.'
+        return files, warning
+    except (HefestoError, OSError, KeyError, TypeError, AttributeError, subprocess.SubprocessError):
+        # Transport exceptions can contain a bot URL; never propagate their text.
+        raise HefestoError('No pude guardar el adjunto de Telegram.') from None
 
 
 class Store:

@@ -1,0 +1,95 @@
+{
+  "attempts": 1,
+  "base_commit": "c9318ae12c941fd35eaf911b9f02a83b15a4c054",
+  "branch": "hefesto/fase-47-diagnostico-claro-del-entorno-y-mensajes-limpios-en-telegram",
+  "commit": "829a33c321a0a1951c06a1defdbcd07fd4f31dbb",
+  "contract": [],
+  "created_at": "2026-11-20T18:58:15+00:00",
+  "files": [
+    {
+      "path": "hefesto/adapters/base.py",
+      "sha256": "2dc2cf8d6a7d6cd613b9bd785f00455df30b44e563b73c890bab6b0c2e2b12fa"
+    },
+    {
+      "path": "hefesto/adapters/claude.py",
+      "sha256": "d53912b4a31acc31282b9278971d9951d04833c95a10e287bed24cfdcbdd6552"
+    },
+    {
+      "path": "hefesto/cli.py",
+      "sha256": "af15b3a1e18416c69c1470e963cc87cf86680d29c97c42bfbef7bfd7ac5456f9"
+    },
+    {
+      "path": "hefesto/loop.py",
+      "sha256": "cfe5b8dce599b7dbf2a277520077c021246bc181acf1cf309ee5067aec74a1c0"
+    },
+    {
+      "path": "hefesto/router.py",
+      "sha256": "0b137fcdb9d68d5b3a3a011e6094424d7335339cf1b1db5ff8345a1fb5f7abe9"
+    },
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "ae22d2f17300bee6d7a06012cb2f9971bbfa56af6a5715da838ebfda894d4675"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "908231ac7b2716a39cd1e6968cf68dd61813ff372ed14a7f7a5d4e13a33c392d"
+    },
+    {
+      "path": "tests/test_environment_blocks.py",
+      "sha256": "8396e4a5bb3ca49c175c9d31cccf569aff9234702d66fbb34d9a03ac9f55c712"
+    }
+  ],
+  "phase": "Fase 47 — Diagnóstico claro del entorno y mensajes limpios en Telegram",
+  "prev_sha256": "d3bf07cfc38b503ffe804e1023863de77b51738cf56959a5c658771250fce4a2",
+  "prev_task_id": "TASK-4601",
+  "providers": [
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T18:57:01+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Clase setup para carpeta sin confianza; loop y piloto se paran con texto accionable",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "d09c9e6379d4",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "4a05fd550ed6",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "2b07addd1097",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "d09c9e6379d4",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 185,
+  "task_id": "TASK-4701",
+  "title": "Detectar la carpeta sin confianza de Claude y los bloqueos del entorno, y parar en vez de dar vueltas",
+  "verify": {
+    "command": "python -m unittest tests.test_environment_blocks tests.test_telegram_selfheal tests.test_adapters && python tools/dev.py lint",
+    "duration_seconds": 71.34,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4701-a1-2026-11-20T185813+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (157 ficheros Python)\n................................................\n----------------------------------------------------------------------\nRan 48 tests in 69.290s\n\nOK",
+    "sha256": "c4610747c689732110f8c1f6d5d3a37584737ee17b993e34370a30e9ab35ac44",
+    "trust": "auto"
+  }
+}

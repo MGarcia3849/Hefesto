@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from hefesto import config, distribution, guard, packs, roadmap, skill_catalog, skill_select, skills
+from hefesto.adapters.claude_permissions import EDIT_ROLES
 from hefesto.project import design_context
 from hefesto.util import FRAMEWORK_ROOT, HefestoError
 
@@ -72,7 +73,11 @@ def max_tokens_for(cfg: config.Config, model_id: str) -> int:
 
 def role_rules(role: str) -> str:
     path = PROMPTS_DIR / f"{role}.md"
-    return path.read_text(encoding="utf-8").strip() if path.exists() else f"Rol: {role}."
+    rules = path.read_text(encoding="utf-8").strip() if path.exists() else f"Rol: {role}."
+    if role in EDIT_ROLES:
+        rules += ("\n\nPara leer ficheros usa las herramientas Read, Grep y Glob. "
+                  "En la terminal, un comando por llamada, sin cd encadenado ni tuberías cuando no hagan falta.")
+    return rules
 
 
 def _read_text(path: Path) -> str | None:
@@ -110,6 +115,38 @@ def _expand(workdir: Path, rels: list[str], protected: list[str]) -> tuple[list[
                 continue
             found.append((name, guard.redact(text)))
     return found, skipped
+
+
+def _normalized_contract_path(value: str) -> str:
+    """Normalize roadmap paths for explicit contract references."""
+    return value.strip().replace("\\", "/").removeprefix("./").rstrip("/").casefold()
+
+
+def _relevant_contracts(rm: roadmap.Roadmap, task: roadmap.Task) -> list[str]:
+    """Return this task's contracts and transitives it explicitly needs to inspect."""
+    transitives = set(rm.contract_paths(task))
+    relevant = set(task.contract)
+    index = rm.by_id()
+    for dep_id in task.depends_on:
+        dep = index.get(dep_id)
+        if dep is not None:
+            relevant.update(dep.contract)
+
+    by_normalized = {_normalized_contract_path(path): path for path in transitives}
+    file_refs = {_normalized_contract_path(path) for path in task.files}
+    relevant.update(path for normalized, path in by_normalized.items() if normalized in file_refs)
+
+    verify = _normalized_contract_path(task.verify)
+    for normalized, path in by_normalized.items():
+        escaped = re.escape(normalized)
+        if re.search(rf"(?<![\w/.-]){escaped}(?![\w/.-])", verify):
+            relevant.add(path)
+            continue
+        if Path(normalized).suffix:
+            stem = re.escape(Path(normalized).stem)
+            if re.search(rf"(?<![\w]){stem}(?![\w])", verify):
+                relevant.add(path)
+    return sorted(relevant)
 
 
 def _memory_entries(project: Path, task: roadmap.Task) -> list[tuple[str, str]]:
@@ -545,7 +582,7 @@ def build(project: Path, cfg: config.Config, role: str, instruction: str, task: 
         sections.append(Section("Intentos anteriores (no repitas el mismo enfoque)", P_RETRY,
                                 [("", guard.redact("\n".join(lines) or str(data.get("last_error"))))]))
     if task is not None and rm is not None:
-        contract = sorted(set(rm.contract_paths(task)) | set(task.contract))
+        contract = _relevant_contracts(rm, task)
         if contract:
             files, skip = _expand(workdir, contract, protected)
             skipped += skip

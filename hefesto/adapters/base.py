@@ -25,7 +25,7 @@ from hefesto.util import filtered_env
 ORCHESTRATOR_SHELL = ("hefesto", "graphify", "git status", "git diff", "git log")
 
 ERROR_TYPES = ("missing_binary", "auth", "quota", "rate_limit", "timeout", "invalid_output", "denied_by_policy")
-ERROR_CLASSES = ("transient", "deterministic", "auth", "quota", "security", "approval")
+ERROR_CLASSES = ("transient", "deterministic", "auth", "quota", "security", "approval", "environment", "setup", "internal")
 READ_ONLY_ROLES = ("reviewer", "challenge")
 SUMMARY_CHARS = 1500
 
@@ -53,6 +53,11 @@ class AdapterResult:
     reset_hint: str = ""
     duration: float = 0.0
     text: str = ""
+    error_class: str | None = None
+
+    def __post_init__(self) -> None:
+        if not self.success and self.error_class is None:
+            self.error_class = classify_error(self.error_type)
 
     def to_dict(self) -> dict[str, Any]:
         data = asdict(self)

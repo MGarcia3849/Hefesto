@@ -1,0 +1,99 @@
+{
+  "attempts": 1,
+  "base_commit": "13ea3c07838d5a285f531b1de66915993d20e572",
+  "branch": "hefesto/fase-46-gate-de-movimiento-en-proyectos-android-y-flutter-reales",
+  "commit": "09da158624d65d2ede677381ccd88ea447b8ca22",
+  "contract": [],
+  "created_at": "2026-11-20T17:31:14+00:00",
+  "files": [
+    {
+      "path": "hefesto/acceptance.py",
+      "sha256": "09b81d2e9625763e24119667a1f034515858b431a67bf83fa1a6c997f94d5071"
+    },
+    {
+      "path": "hefesto/approval.py",
+      "sha256": "ba2a09053ba3de65e9702fca993be5bb800147f6681822e8b16fecb1e5849065"
+    },
+    {
+      "path": "hefesto/gitops.py",
+      "sha256": "9d848aa6d8b790192487d0a4838a70ef70147c5282f6c1f77ce3544c3d0a4667"
+    },
+    {
+      "path": "hefesto/router.py",
+      "sha256": "cf5d3857eb46703244777d0bdc00025506a14305949f2e71ddec12a71874212d"
+    },
+    {
+      "path": "hefesto/workflow.py",
+      "sha256": "572d88469ee163154321013599f6009ac92b4ad5fdff869c15cdfb2b5f31a3e3"
+    },
+    {
+      "path": "tests/test_motion_gate_android.py",
+      "sha256": "595f1e802433b912a6419f5dc513747476ac9765a90463f8adcbe3ea0b37cfd5"
+    }
+  ],
+  "phase": "Fase 46 — Gate de movimiento en proyectos Android y Flutter reales",
+  "prev_sha256": "e3570669ead7a89d4284d27862282a3e40283f02ccf41fe40a6c6772a350e922",
+  "prev_task_id": "TASK-4505",
+  "providers": [
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T17:29:52+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Gate robusto en Android/Flutter: rutas largas, internos de compilación, baseline por tarea",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "58db3f90cc26",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "0c5d961db6cc",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "eb9ed6205a4b",
+      "success": false
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "2049b4767080",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "4a2521442c3e",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "58db3f90cc26",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 184,
+  "task_id": "TASK-4601",
+  "title": "Rutas largas, ficheros que desaparecen e internos de compilación no rompen el gate",
+  "verify": {
+    "command": "python -m unittest tests.test_motion_gate_android tests.test_motion_gate_robust tests.test_addon_visual_bypass tests.test_addon_approval && python tools/dev.py lint",
+    "duration_seconds": 79.266,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4601-a1-2026-11-20T173112+0000.log",
+    "output_summary": "  kind: web\n  effect: animation\n  id: PROP-DCA5238E40AC\n  sha256: fb2cbc27a3513ab25591fe54874356f0c61638d29314a44a644ada6c7dae85c7\n  description: Movimiento animation en web/index.html\n�mbito exacto de aprobaci�n:\n  project: proyecto-6c7e628860f6\n  page: web/index.html\n  kind: web\n  effect: animation\n  id: PROP-47841BDE9EA4\n  sha256: 5a33405c88e139d0fb93e12bfe9c37f0dd7a9373faabb9340a683b7dba66c973\n  description: Movimiento animation en web/index.html\nlint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (156 ficheros Python)\n.................................................................................................\n----------------------------------------------------------------------\nRan 97 tests in 77.319s\n\nOK",
+    "sha256": "6844e1483ffc7f62c77bc14f6057f8fbd36d443bc1dcd8e0e0d699a5b8566ff5",
+    "trust": "auto"
+  }
+}

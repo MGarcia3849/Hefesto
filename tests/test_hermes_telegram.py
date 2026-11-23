@@ -131,8 +131,10 @@ class HermesTelegramTests(HefestoTestCase):
                 mock.patch.object(workspaces, 'resolve', return_value=project), \
                 mock.patch.object(workspaces, 'bind') as bind:
             reply = self.send('redacta un informe del proyecto demo')
+            self.assertIn('/approve', self.send('/detalles'))
         bind.assert_called_once_with(OWNER, None, 'demo')
-        self.assertIn('/approve', reply)
+        self.assertIn('Adelante', reply)
+        self.assertNotIn('/approve', reply)
         self.assertEqual(self.store.list()[0]['action'], 'auto')
         self.ask.assert_not_called()
 

@@ -7,6 +7,7 @@ de la CLI `hefesto`, así que si se queda sin cuota a mitad, la siguiente iterac
 
 from __future__ import annotations
 
+import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,6 +32,7 @@ AUTONOMY = """
 ---
 **Modo autónomo (`hefesto loop`).** No hay ningún humano en esta sesión:
 - Completa el ciclo de **una sola tarea** y termina. No empieces otra.
+- Para leer ficheros usa las herramientas Read, Grep y Glob. En la terminal, un comando por llamada, sin cd encadenado ni tuberías cuando no hagan falta.
 - No ejecutes `hefesto trust`, `unblock`, `finish` ni nada que pida confirmación; si hace falta, deja una nota y termina.
 - Si `hefesto run` sale con 3 (sin cuota en el rol), `hefesto note "pausa: sin cuota"` y termina.
 """
@@ -190,7 +192,7 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
             if iterations > max_iterations:
                 return LoopResult(EXIT_INPUT, "Tope de iteraciones alcanzado sin completar las tareas.",
                                   completed, iterations)
-            before_done, before = _done_count(project), _fingerprint(project)
+            before_done = _done_count(project)
             run_id = new_run_id()
             call = Call(role="core", prompt=prompt, task_id=None, run_id=run_id,
                         model=providers.split_entry(entry)[1],
@@ -202,7 +204,16 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
             quota.record_call(name)
             log.record(project, "loop", {"loop_id": loop_id, "iteration": iterations, "orchestrator": name,
                                          "run_id": run_id, "success": result.success, "error_type": result.error_type,
-                                         "summary": result.summary[:300]})
+                                         "error_class": result.error_class, "summary": result.summary[:300]})
+            untrusted = re.search(r"(?i)Claude no confía en la carpeta|this workspace has not been trusted",
+                                  result.summary)
+            if result.error_class == "setup" or untrusted:
+                from hefesto.adapters.claude import trust_instructions
+
+                message = (trust_instructions(project) if untrusted and '/exit' not in result.summary
+                           else result.summary)
+                progress.note(project, message, orchestrator=name)
+                return LoopResult(EXIT_BLOCKED, message, completed, iterations)
             if result.error_type in ("quota", "rate_limit", "auth"):
                 if result.error_type == "auth":
                     quota.mark_auth_error(name, result.summary)
@@ -219,15 +230,19 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
                 continue
             if result.success:
                 quota.mark_ok(name, model=providers.entry_model(cfg, entry))
-            completed += max(0, _done_count(project) - before_done)
-            after = _fingerprint(project)
+            advanced = max(0, _done_count(project) - before_done)
+            completed += advanced
+            from hefesto.telegram_ops import decision_request
+
+            if decision_request(result.summary):
+                return LoopResult(EXIT_OK, result.summary, completed, iterations)
             if state.load(project)["status"] == "BLOCKED_NEED_ARCHITECT_REVIEW":
                 return LoopResult(EXIT_BLOCKED, "Circuit breaker: tarea bloqueada; se necesita intervención humana.",
                                   completed, iterations)
-            stalls = stalls + 1 if after == before else 0
+            stalls = stalls + 1 if not advanced else 0
             if stalls >= STALL_LIMIT:
-                return LoopResult(EXIT_INPUT, f"El orquestador {name} no avanza ({stalls} iteraciones sin cambios). "
-                                  f"Última respuesta: {result.summary[:200]}", completed, iterations)
+                return LoopResult(EXIT_OK, f"El orquestador {name} no avanza ({stalls} iteraciones sin completar tareas). "
+                                  f"Última respuesta: {result.summary}", completed, iterations)
         return LoopResult(EXIT_OK, f"Tope de {max_tasks} tareas alcanzado.", completed, iterations)
     except HefestoError as exc:
         return LoopResult(exc.code, str(exc), completed, iterations)

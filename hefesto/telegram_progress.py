@@ -10,10 +10,50 @@ from collections import deque
 from pathlib import Path
 from typing import Callable
 
-from hefesto import guard
+from hefesto import activity, config, guard, lock
 
 
-def readable(value: object) -> str:
+_ABSOLUTE_PATH = re.compile(r"(?<![\w])(?:[A-Za-z]:[\\/]|/)(?:[^\s<>\"']+[\\/]?)+")
+
+_ROLES = {'core': 'planificador', 'runner': 'desarrollador', 'forge': 'especialista',
+          'visual': 'diseñador gráfico', 'reviewer': 'revisor', 'orchestrator': 'jefe de proyecto',
+          'hermes': 'asistente'}
+
+
+def _model_name(provider: str, model: str) -> str:
+    value = model.casefold()
+    if ':' in value:
+        value = value.split(':', 1)[1]
+    if provider == 'claude':
+        tier = next((name for name in ('opus', 'sonnet', 'haiku') if name in value), '')
+        return 'Claude ' + tier.title() if tier else 'Claude'
+    if provider == 'gemini':
+        return 'Gemini Flash' if 'flash' in value else 'Gemini'
+    if provider == 'codex':
+        tier = next((name for name in ('luna', 'sol') if name in value), '')
+        return 'Codex ' + tier.title() if tier else 'Codex'
+    return provider.title() if provider else 'modelo desconocido'
+
+
+def _readable_paths(text: str, project: Path | None) -> str:
+    def replace(match: re.Match[str]) -> str:
+        raw = match.group(0).rstrip('.,;:)')
+        path = Path(raw)
+        normalized = raw.replace('\\', '/').casefold()
+        if '/.claude/projects/' in normalized and '/memory' in normalized:
+            value = 'memoria de Claude'
+        elif project is not None:
+            try:
+                value = path.resolve().relative_to(project.resolve()).as_posix()
+            except (OSError, ValueError):
+                value = path.name or raw
+        else:
+            value = path.name or raw
+        return value + match.group(0)[len(raw):]
+    return _ABSOLUTE_PATH.sub(replace, text)
+
+
+def readable(value: object, project: Path | None = None) -> str:
     """Turn CLI JSON envelopes into prose, redacting before any clipping."""
     text = guard.redact(str(value))
     try:
@@ -26,11 +66,11 @@ def readable(value: object) -> str:
             except ValueError:
                 continue
             start = match.start() + len(text[match.start():]) - len(text[match.start():].lstrip())
-            return (text[:start] + readable(json.dumps(data, ensure_ascii=False))
-                    + readable(text[start + end:]))
+            return (text[:start] + readable(json.dumps(data, ensure_ascii=False), project)
+                    + readable(text[start + end:], project))
         return text
     if isinstance(data, list):
-        return '\n'.join(readable(json.dumps(item, ensure_ascii=False)) for item in data)
+        return '\n'.join(readable(json.dumps(item, ensure_ascii=False), project) for item in data)
     if not isinstance(data, dict):
         return str(data)
     lines = []
@@ -38,8 +78,8 @@ def readable(value: object) -> str:
         lines.append('Ejecución completada.' if data['success'] is True else 'La ejecución falló.')
     detail = data.get('summary') or data.get('error') or data.get('response') or data.get('text')
     if detail:
-        lines.append(readable(json.dumps(detail, ensure_ascii=False)) if isinstance(detail, (dict, list))
-                     else readable(detail))
+        lines.append(readable(json.dumps(detail, ensure_ascii=False), project) if isinstance(detail, (dict, list))
+                     else readable(detail, project))
     actor = ' / '.join(str(data[k]) for k in ('provider', 'model') if data.get(k))
     if actor:
         lines.append('Agente: ' + actor + '.')
@@ -73,6 +113,15 @@ class Tracker:
         self.packet_seen: set[Path] = set()
         self.run_tools: dict[Path, int] = {}
         self.last_tool: dict[Path, str] = {}
+        self.tool_reads: dict[Path, dict[str, int]] = {}
+        self.active_seen: dict[str, float] = {}
+        self.last_activity: dict[Path, float] = {}
+        self.active_log_stamp: dict[str, tuple[int, int]] = {}
+        self.active_state: dict[str, object] = {}
+        self.completed = False
+        self.staff: dict[str, str] = {}
+        self.staff_providers: dict[str, str] = {}
+        self.op_worker = 'Hefesto'
         try:
             self.packet_seen.update(p for p in (self.home / 'logs/packets').glob('*.md')
                                     if p.is_file() and not p.is_symlink())
@@ -162,10 +211,30 @@ class Tracker:
                     if provider and ':' not in model:
                         model = f'{provider}:{model}'
                     actor = f'{role} ({model})'
+                    role_key = str(event.get('role') or '')
+                    provider_key, _, model_key = model.partition(':')
+                    self.staff[role_key] = f'{_ROLES.get(role_key, "agente")} ({_model_name(provider_key, model_key or model)})'
+                    self.staff_providers[role_key] = provider_key
                     task = str(event.get('task_id') or event.get('task') or '')
                     task_suffix = f' {task}' if re.fullmatch(r'TASK-[\w-]+', task) else ''
                     if event.get('event') == 'start':
                         lines.append(f'⏳ {actor} trabajando…')
+                        lines.append(f'📨 Hefesto pasa {task or "el encargo"} al {_ROLES.get(role_key, "agente")} ({_model_name(provider_key, model_key or model)})')
+                        distribution = ', '.join(sorted(set(self.staff.values())))
+                        if distribution:
+                            lines.append('👥 Reparto entre puestos: ' + distribution)
+                        if role_key == 'reviewer':
+                            try:
+                                cfg = config.load(self.project)
+                                authors = {provider for role_name, provider in self.staff_providers.items()
+                                           if role_name != 'reviewer'}
+                                choices = [item for item in cfg.role_chain('reviewer')
+                                           if item.split(':', 1)[0] not in authors
+                                           and item.split(':', 1)[0] in cfg.approved_providers()]
+                                if not choices:
+                                    lines.append('⚠️ No hay revisor autorizado de otro proveedor; ejecuta `hefesto providers add gemini` (o `codex`) y reanuda.')
+                            except Exception:
+                                pass
                     elif event.get('event') == 'end':
                         if event.get('success') is True:
                             lines.append(f'✓ {actor} terminó')
@@ -182,6 +251,65 @@ class Tracker:
         return {'core': 'El planificador', 'runner': 'El desarrollador', 'forge': 'El especialista',
                 'visual': 'El diseñador', 'reviewer': 'El revisor'}.get(role, 'El agente')
 
+    def active(self) -> dict[str, object] | None:
+        """Lee únicamente metadatos del registro active y comprueba el PID con el lock portable."""
+        folder = activity.active_dir(self.project)
+        try:
+            entries = sorted(folder.glob('*.json'), key=lambda item: item.stat().st_mtime, reverse=True)
+        except OSError:
+            return None
+        for path in entries:
+            try:
+                if path.is_symlink() or not path.resolve().is_relative_to(folder.resolve()):
+                    continue
+                data = json.loads(path.read_text(encoding='utf-8'))
+                if not isinstance(data, dict):
+                    continue
+                pid = data.get('pid')
+                if not isinstance(pid, int) or isinstance(pid, bool):
+                    continue
+                key = str(data.get('run_id') or path.stem)
+                self.active_seen.setdefault(key, self.clock())
+                log_path = activity.resolve_log_path(self.project, data.get('log_path', ''))
+                try:
+                    stat = log_path.stat()
+                    stamp = (stat.st_mtime_ns, stat.st_size)
+                except OSError:
+                    stamp = (0, 0)
+                if self.active_log_stamp.get(key) != stamp:
+                    self.active_log_stamp[key] = stamp
+                    self.last_activity[key] = self.clock()
+                else:
+                    self.last_activity.setdefault(key, self.active_seen[key])
+                result = dict(data)
+                result['_alive'] = lock.pid_alive(pid)
+                result['_key'] = key
+                result['_last_activity'] = self.last_activity[key]
+                return result
+            except (OSError, ValueError, TypeError, json.JSONDecodeError):
+                continue
+        return None
+
+    def company_status(self, now: float, elapsed: float, task: str) -> str:
+        if self.completed:
+            return f'✅ Terminado en {int(elapsed // 60)} min'
+        active = self.active()
+        if active:
+            role = str(active.get('role') or '')
+            provider = str(active.get('provider') or '')
+            model = str(active.get('model_id') or '')
+            if ':' in model:
+                provider, model = model.split(':', 1)
+            who = f"el {_ROLES.get(role, 'agente')} ({_model_name(provider, model)})"
+            self.active_state = active
+            if not active.get('_alive'):
+                return f'🔴 El agente se ha detenido · {task} · agent_stopped'
+            idle = max(0, now - float(active.get('_last_activity', now)))
+            if idle >= 300:
+                return f'🟡 Sin actividad desde hace {int(idle // 60)} min (el agente sigue vivo) · {who} · {task}'
+            return f'🟢 Trabajando · {who} · {task} · {int(elapsed // 60)} min · última acción hace {int(idle)} s'
+        return f'🟢 trabajando · {self.op_worker} · {task} · {int(max(0, elapsed))} s'
+
     def _packets(self) -> list[str]:
         lines: list[str] = []
         folder = self.home / 'logs/packets'
@@ -195,21 +323,25 @@ class Tracker:
                 content = self._text(path)
                 role_match = re.search(r'-(core|runner|forge|visual|reviewer)-', path.name)
                 role = self._natural_role(role_match.group(1) if role_match else '')
-                task_match = re.search(r'TASK-[\w-]+', path.name)
+                task_match = re.search(r'TASK-\d+', path.name)
                 task = f" {task_match.group(0)}" if task_match else ''
                 lines.append(f'📦 {role} prepara{task}')
                 skills: list[str] = []
                 in_skills = False
                 for raw in content.splitlines():
-                    heading = re.match(r'^#{1,4}\s+(.+)', raw)
+                    heading = re.match(r'^#{1,2}\s+(.+)', raw)
                     if heading:
                         in_skills = 'skill' in heading.group(1).casefold()
                         continue
                     if in_skills:
-                        for name in re.findall(r'(?:`([^`]+)`|(?:^|[-*]\s+)([\w.-]+))', raw):
-                            candidate = name[0] or name[1]
-                            if candidate and candidate not in skills:
-                                skills.append(candidate[:100])
+                        named = re.match(r'^###\s+([\w.-]+)(?:\s+\(|$)', raw)
+                        listed = re.match(r'^\s*[-*]\s+(?:`([\w.-]+)`|([\w.-]+))\s*$', raw)
+                        candidate = named.group(1) if named else (
+                            (listed.group(1) or listed.group(2)) if listed else '')
+                        if (candidate and candidate.casefold() not in {
+                                'sigue', 'criterio', 'motivo', 'diagramas', 'product.md', 'design.md'}
+                                and candidate not in skills):
+                            skills.append(candidate[:100])
                 if skills:
                     lines.append('🧩 Skills cargadas: ' + ', '.join(skills[:12]))
                 design = []
@@ -278,10 +410,32 @@ class Tracker:
                                 label = '🧪 Ejecutando pruebas' if category == 'bash-test' else '⚙️ Ejecutando un comando'
                             else:
                                 continue
+                            if key in ('read', 'grep', 'glob', 'edit', 'write') and route:
+                                route = _readable_paths(route, self.project)
+                            if key in ('read', 'grep', 'glob') and route:
+                                folder_name = Path(route.replace('\\', '/')).parent.as_posix()
+                                counts = self.tool_reads.setdefault(path, {})
+                                counts[folder_name] = counts.get(folder_name, 0) + 1
+                                if counts[folder_name] == 2:
+                                    lines.append(f'🔎 El diseñador lee 2 ficheros de {folder_name}')
+                                    continue
+                                if counts[folder_name] > 2:
+                                    continue
                             if self.last_tool.get(path) == category:
                                 continue
                             self.last_tool[path] = category
-                            lines.append((label + (' ' + route if route and key != 'bash' else ''))[:240])
+                            action = {'read': 'lee', 'grep': 'busca', 'glob': 'busca', 'edit': 'edita',
+                                      'write': 'crea'}.get(key)
+                            if action and route:
+                                emoji = '🔎' if key in ('read', 'grep', 'glob') else '✏️'
+                                verb = 'busca' if key in ('grep', 'glob') else action
+                                lines.append((f'{emoji} {label.removeprefix("🔎 ").removeprefix("✏️ ")} {route} · El diseñador {verb} {route}')[:300])
+                            elif key == 'bash':
+                                command = str(data.get('command', '')) if isinstance(data, dict) else ''
+                                tool = next((name for name in ('git', 'flutter', 'npm') if re.search(rf'\b{name}\b', command)), 'comando')
+                                lines.append(f'{label}: {tool}')
+                            else:
+                                lines.append((label + (' ' + route if route else ''))[:240])
                 except OSError:
                     continue
         except OSError:
@@ -332,6 +486,9 @@ class Message:
         self.last_sent = float('-inf')
         self.message_id: int | None = None
         self.lines: deque[str] = deque(maxlen=100)
+        self._last_text = ''
+        self._retry_count = 1
+        self._worker = 'Hefesto'
         root = op['scope'].get('project_path') or op['scope'].get('destination')
         self.tracker = Tracker(Path(root), self.started, clock) if root else None
         self.lines.append('⏳ Hermes trabajando…' if op['action'] == 'assist' else '⏳ Preparando operación…')
@@ -347,11 +504,25 @@ class Message:
 
     def update(self, result: dict | None = None) -> None:
         if self.tracker:
-            self.lines.extend(self.tracker.poll())
+            updates = self.tracker.poll()
+            for line in updates:
+                actor = re.match(r'⏳\s+(Core|Runner|Forge|Revisor|Visual)\s+\(', line)
+                if actor:
+                    self._worker = actor.group(1)
+                if line not in self.lines:
+                    if 'falló' in line and self._retry_count < 3:
+                        self._retry_count += 1
+                        self.lines.append(f'🔁 Reintento {self._retry_count}/3 con el especialista')
+                    self.lines.append(line)
         if result is not None:
+            if self.tracker:
+                self.tracker.completed = bool(result.get('ok'))
             self.lines.append(f"⏸ {self.op['action']} pausado" if result.get('paused') else
                               f"{'✓' if result['ok'] else '✗'} {self.op['action']} terminado")
-            self.lines.append(readable(result['summary']))
+            if result.get('ok'):
+                self.lines.append(f'✅ Terminado en {int(max(0, self.clock() - self.started) // 60)} min')
+            if self.op['action'] != 'auto':
+                self.lines.append(readable(result['summary']))
         now = self.clock()
         if now - self.last_sent < (5 if self.message_id is not None else 20):
             if result is None or self.message_id is None:
@@ -359,6 +530,24 @@ class Message:
         # The channel sanitizer also removes the exact bot token, before any truncation.
         text = render([self.sanitize(line) for line in self.lines], now - self.started,
                       self.sanitize(self.op['project'] or 'asistencia general'), self.op['action'])
+        who = self.sanitize(self.op.get('worker') or self._worker)
+        task = self.op.get('task_id') or self.op.get('scope', {}).get('task')
+        if not task and self.tracker:
+            try:
+                task = json.loads(self.tracker._text(self.tracker.home / 'state.json')).get('current_task_id')
+            except (ValueError, TypeError, AttributeError):
+                task = None
+        task = self.sanitize(task or self.op.get('action') or 'encargo')
+        if self.tracker:
+            self.tracker.op_worker = who
+            status = self.tracker.company_status(now, now - self.started, task)
+            if not isinstance(status, str):
+                status = f'🟢 trabajando · {who} · {task} · {int(max(0, now - self.started))} s'
+        else:
+            status = f'🟢 trabajando · {who} · {task} · {int(max(0, now - self.started))} s'
+        text = text.split('\n', 1)[0] + '\n' + status + '\n' + text.split('\n', 1)[1]
+        if text == self._last_text:
+            return
         params = {'chat_id': self.op['chat'], 'text': text}
         method = 'sendMessage'
         if self.message_id is not None:
@@ -370,6 +559,7 @@ class Message:
         self.last_sent = now
         try:
             response = self.transport(method, params)
+            self._last_text = text
             data = response.get('result', response) if isinstance(response, dict) else {}
             if isinstance(data, dict) and type(data.get('message_id')) is int:
                 self.message_id = data['message_id']

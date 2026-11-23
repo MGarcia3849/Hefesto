@@ -1,0 +1,95 @@
+{
+  "attempts": 1,
+  "base_commit": "68f830bbe52948089a3dfab6a2a48a0a373d924a",
+  "branch": "hefesto/fase-49-autonomia-sin-caducidad-y-hefesto-se-repara-solo",
+  "commit": "ed7980cd89a610728940576e17a83ba36fa8d1b1",
+  "contract": [],
+  "created_at": "2026-11-20T22:20:37+00:00",
+  "files": [
+    {
+      "path": "hefesto/config.py",
+      "sha256": "5636866ffb4a0162f06c642148de944494316efbef6d9b23fa73422b1d1aa18c"
+    },
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "1ab5732130ec92ba44cb30bca42c666f148327af0fac1663b44f3b845764b485"
+    },
+    {
+      "path": "hefesto/telegram_incidents.py",
+      "sha256": "f6a2688b6e30a4cc531b40e6da47c32ae590d3579b0c9be7d628509cd744a650"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "337f86db719de8410e2e7a1599a9419498f275c656bf4dba764ab0ba338531c3"
+    },
+    {
+      "path": "hefesto/workspaces.py",
+      "sha256": "a1a0a46209661fccd023c615e5f2f21d82a8a7f87f28509b3db0aaa15c55bb7d"
+    },
+    {
+      "path": "tests/test_telegram_buttons.py",
+      "sha256": "9411c9df8fcd4b982cc9ef410080e1b519f55875e1d4e3a8699a6695cdd5de2a"
+    },
+    {
+      "path": "tests/test_telegram_incidents.py",
+      "sha256": "6119948fd1183311c2e69b8675b2863f5c819159876bb96ec16ba66c14c39b86"
+    },
+    {
+      "path": "tests/test_telegram_noexpiry.py",
+      "sha256": "c18a51f9fb43e7170e0065434214c0cf94e3eae9ecb1e0f070d866271f837e15"
+    }
+  ],
+  "phase": "Fase 49 — Autonomía: sin caducidad y Hefesto se repara solo",
+  "prev_sha256": "bebc07f61da257226c51d9b2815c303f8913096aab2e86fedaf4cad0cd8b55d9",
+  "prev_task_id": "TASK-4801",
+  "providers": [
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T22:18:58+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Aprobaciones sin caducidad salvo push/deploy con PIN",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "aaab4c95a4d3",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "967cd665a445",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "97f44a8d3644",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "aaab4c95a4d3",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 189,
+  "task_id": "TASK-4901",
+  "title": "Las preguntas y aprobaciones del bot no caducan",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_noexpiry tests.test_telegram_ops tests.test_telegram_autopilot tests.test_telegram_decisions && python tools/dev.py lint",
+    "duration_seconds": 87.325,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4901-a1-2026-11-20T222026+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.\n----------------------------------------------------------------------\nRan 84 tests in 85.199s\n\nOK",
+    "sha256": "bf7210d98402749b3b9c567eb9f6466f989102530323dc2d6e5aa316b2f7b684",
+    "trust": "auto"
+  }
+}

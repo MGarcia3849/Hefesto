@@ -1604,3 +1604,233 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - size: M
   - parallel: false
   - accept: petición del usuario (2026-11-20): con un proyecto activo (tema o selección), las órdenes cortas de continuar o ejecutar, con erratas y tacos (dale, venga, enga, adelante, hazlo, sigue, continúa, empieza, arranca, termina, acaba, termina la tarea, ponte, pues dale, dale coño…) no pasan por Hermes: se resuelven al instante de forma determinista; si hay una operación pendiente en ese chat y tema se aprueba (como «sí»), y si no la hay se crea la operación auto «continuar el ROADMAP de <proyecto> hasta terminarlo» con su botón ✅ Adelante; «termina TASK-NNN» crea la auto limitada a esa tarea; los saludos, preguntas y verbos de trabajo siguen como hoy; el SOUL.md de los perfiles de Hermes y el prompt de conversación dicen que Hefesto ejecuta el trabajo por sí mismo cuando el usuario lo pide y que nunca debe indicar comandos como /run, /project o /approve al usuario, sino decir «dime "dale" y lo pongo en marcha»; tras actualizar, apply_profile reescribe SOUL.md; las respuestas de Hermes que aún contengan /run, /project o /approve se reescriben a esa frase
+
+## Fase 46 — Gate de movimiento en proyectos Android y Flutter reales
+- [x] TASK-4601: Rutas largas, ficheros que desaparecen e internos de compilación no rompen el gate
+  - verify: `python -m unittest tests.test_motion_gate_android tests.test_motion_gate_robust tests.test_addon_visual_bypass tests.test_addon_approval && python tools/dev.py lint`
+  - files: hefesto/approval.py, hefesto/router.py, hefesto/workflow.py, hefesto/acceptance.py, hefesto/gitops.py, tests/test_motion_gate_android.py
+  - role: forge
+  - depends_on: TASK-4505
+  - size: M
+  - parallel: false
+  - accept: detectado en Q-ASES (2026-11-20) con una sonda: el gate abortaba con «No se puede verificar el movimiento» por FileNotFoundError al abrir un .dex de más de 260 caracteres en build/shared_preferences_android/.transforms/…; en Windows los ficheros se leen con el prefijo de ruta extendida cuando la ruta es larga; un fichero no versionado que desaparece entre el listado y la lectura se omite (ya no existe, no se publica); los internos de herramientas de compilación ignorados por git (componentes intermediates, .transforms, .cxx, kotlin, tmp, .cache, .angular, .turbo, .parcel-cache además de las cachés de dependencias) se omiten; build/web, dist y outputs siguen revisándose (contrato test_ignored_bundle_is_checked_at_every_stage); en la etapa delegation, las salidas no versionadas e ignoradas que ya existían antes de la delegación y no cambiaron (misma ruta, tamaño y mtime, instantánea tomada por router antes de ejecutar el adaptador) no hacen fallar la delegación, porque se vuelven a revisar en checkpoint, finish y deploy; el mensaje de bloqueo nombra la ruta y la causa concreta en vez del genérico; tests con un repo temporal: ruta de más de 260 caracteres legible, fichero borrado durante el gate omitido, intermediates ignorado con binarios omitido, dist ignorado con animación bloquea en todas las etapas, salida preexistente sin cambios no bloquea la delegación pero sí el finish
+
+## Fase 47 — Diagnóstico claro del entorno y mensajes limpios en Telegram
+- [x] TASK-4701: Detectar la carpeta sin confianza de Claude y los bloqueos del entorno, y parar en vez de dar vueltas
+  - verify: `python -m unittest tests.test_environment_blocks tests.test_telegram_selfheal tests.test_adapters && python tools/dev.py lint`
+  - files: hefesto/adapters/base.py, hefesto/adapters/claude.py, hefesto/cli.py, hefesto/loop.py, hefesto/router.py, hefesto/telegram.py, hefesto/telegram_ops.py, tests/test_environment_blocks.py
+  - role: forge
+  - depends_on: TASK-4601
+  - size: M
+  - parallel: false
+  - accept: detectado en Q-ASES (2026-11-20): Claude Code en modo headless ignoraba los permisos porque la carpeta no estaba marcada como de confianza («this workspace has not been trusted»), todas las órdenes Bash pedían aprobación y hefesto loop dio 9 vueltas sin avanzar mientras la autocorrección reintentaba; el adaptador de Claude reconoce ese aviso (y «requires approval» repetido en herramientas Bash) como clase de error nueva «environment» con un texto accionable («Claude no confía en la carpeta X: abre una terminal en X, ejecuta claude, acepta la confianza y sal con /exit»); hefesto loop se detiene a la primera con ese error en vez de seguir iterando; la autocorrección del piloto automático no reintenta errores de clase environment, auth ni quota: pausa y envía al usuario el texto accionable con un botón «Ya lo he hecho, sigue»; hefesto doctor (o el comprobador más cercano existente) avisa si un proyecto registrado no está marcado como de confianza leyendo ~/.claude.json solo en lectura; nunca se modifica la confianza ni los permisos automáticamente
+- [x] TASK-4702: Mensajes limpios: sin avisos internos, sin /approve y sin campos vacíos
+  - verify: `python -m unittest tests.test_telegram_clean tests.test_telegram_buttons tests.test_telegram_progress tests.test_telegram && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, hefesto/telegram_progress.py, hefesto/approval.py, templates/project/.claude/settings.json, .claude/settings.json, tests/test_telegram_clean.py, tests/test_telegram_editors.py
+  - role: runner
+  - depends_on: TASK-4701
+  - size: S
+  - parallel: false
+  - accept: petición del usuario (2026-11-20): los avisos internos del gate de movimiento («Movimiento: enlace no versionado omitido: …») no llegan a Telegram: van al log del proyecto y como mucho se resumen en una línea («Omitidos 46 enlaces no versionados»); la alternativa en texto «/approve ID» se conserva porque la exigen los contratos de aceptación de Telegram (respaldo si no se ven los botones), pero como última línea corta y discreta «(o escribe /approve ID)»; los resultados omiten las líneas vacías (Rama, Ficheros, Diff, Pruebas sin valor) y no repiten el mismo bloque dos veces; las rutas absolutas del progreso se muestran relativas al proyecto cuando están dentro de él y las de fuera se abrevian (por ejemplo «memoria de Claude»); además, Claude Code avisa al arrancar «Deny rule Write(./.hefesto/state.json) never matches · use Edit(...)»: se quitan las reglas Write(./.hefesto/state.json) y Write(./.hefesto/trust.json) de la plantilla templates/project/.claude/settings.json y de .claude/settings.json del repositorio, porque Edit(...) ya las cubre (la protección real sigue en el hook PreToolUse y en las reglas Edit), con un test que comprueba que la plantilla no contiene reglas Write sobre .hefesto y conserva las Edit
+- [x] TASK-4703: Confianza de Claude automática al aprobar un proyecto
+  - verify: `python -m unittest tests.test_claude_trust tests.test_environment_blocks tests.test_telegram_projects && python tools/dev.py lint`
+  - files: hefesto/claude_trust.py, hefesto/workspaces.py, hefesto/telegram_ops.py, hefesto/telegram.py, hefesto/cli.py, hefesto/gitops.py, hefesto/workflow.py, hefesto/acceptance.py, hefesto/approval.py, tests/test_claude_trust.py, tests/helpers.py, tests/test_motion_gate_android.py
+  - role: forge
+  - depends_on: TASK-4702
+  - size: M
+  - parallel: false
+  - accept: decisión del usuario (2026-11-20): no quiere aceptar a mano la confianza de Claude en cada proyecto; esto sustituye la parte de TASK-4701 que decía no tocarla nunca; cuando el propietario aprueba registrar, clonar o adoptar un proyecto (por Telegram o por la terminal), Hefesto marca esa carpeta como de confianza en ~/.claude.json (projects[<ruta con barras />].hasTrustDialogAccepted = true), solo para la carpeta exacta del proyecto registrado y nunca para carpetas padre, el HOME ni rutas fuera de la raíz de proyectos; la escritura conserva el resto del fichero, relee justo antes de escribir para no pisar cambios concurrentes de Claude, hace copia de seguridad (~/.claude.json.hefesto-bak, rotada) y es atómica; si el fichero no existe o no es JSON válido no lo crea ni lo repara, avisa; `hefesto projects trust ID` (exige terminal humana) lo hace para proyectos ya registrados y `hefesto projects trust --all` para todos los registrados; el aviso de TASK-4701 sobre carpeta sin confianza ofrece en Telegram el botón «Confiar y seguir» (solo propietario) que hace esto y reanuda; todo queda en la auditoría; detectado en Q-ASES (2026-11-20, noche): la confianza va por carpeta y los worktrees que crea Hefesto (~/.hefesto/worktrees/<proyecto>-*/hefesto__*) no la heredan, así que los runs lanzados en ellos volvían a fallar: cuando Hefesto crea un worktree de fase o de tarea para un proyecto cuya carpeta principal es de confianza, marca también ese worktree (solo rutas bajo ~/.hefesto/worktrees creadas por Hefesto), y al limpiarlo (clean, discard, finish) elimina su entrada de ~/.claude.json; `hefesto projects trust` cubre también los worktrees existentes de ese proyecto
+
+## Fase 48 — El piloto espera las decisiones del usuario
+- [x] TASK-4801: Cuando el Core o el orquestador piden una decisión, el piloto pregunta con botones y espera
+  - verify: `python -m unittest tests.test_telegram_decisions tests.test_telegram_autopilot tests.test_telegram_selfheal tests.test_telegram_clean && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, hefesto/loop.py, hefesto/approval.py, hefesto/claude_trust.py, tests/test_telegram_decisions.py, tests/test_telegram_clean.py
+  - role: forge
+  - depends_on: TASK-4703
+  - size: M
+  - parallel: false
+  - accept: detectado en Q-ASES (2026-11-20): el Core devolvió «Lo que necesito que decidas: ¿el diseño nuevo es el bueno? Sí → … No → …» y el piloto lo convirtió en una operación continue con todo el texto como alcance y siguió con hefesto loop, que agotó 7 iteraciones y la autocorrección tres veces; ahora, cuando el resumen de un paso del piloto (Core u orquestador del loop) contiene una petición de decisión («necesito que decidas», «decide», «¿… o …?», opciones «Sí →»/«No →», o una iteración del loop que termina sin tareas explicando que espera al usuario), el piloto se pausa sin contarlo como fallo ni reintentar y envía un mensaje corto con la pregunta (primeras líneas legibles, sin tablas) y un botón por opción detectada más «Otra cosa» (pide texto libre); la respuesta se guarda como decisión del usuario y la continuación aprobada se lanza con ella en la instrucción («Decisión del propietario: …; regístrala en DECISIONS y continúa»); si el loop termina dos iteraciones seguidas sin completar tareas y sin decisión detectada, se para en vez de llegar al tope y avisa con el último resumen; el resultado visible deja de llevar «Omitidos N enlaces no versionados (omitido: …)» (solo va al log); y la alternativa en texto se muestra como «o escribe: /approve ID» (sin paréntesis, que se pegarían al ID) en vez de «(o escribe) /approve ID»
+
+## Fase 49 — Autonomía: sin caducidad y Hefesto se repara solo
+- [x] TASK-4901: Las preguntas y aprobaciones del bot no caducan
+  - verify: `python -m unittest tests.test_telegram_noexpiry tests.test_telegram_ops tests.test_telegram_autopilot tests.test_telegram_decisions && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, hefesto/config.py, hefesto/workspaces.py, hefesto/telegram_incidents.py, tests/test_telegram_noexpiry.py, tests/test_telegram_buttons.py, tests/test_telegram_incidents.py
+  - role: forge
+  - depends_on: TASK-4801
+  - size: S
+  - parallel: false
+  - accept: petición del usuario (2026-11-20): no quiere que las preguntas caduquen a los 5 minutos; el contrato de Store (DEFAULT_TTL = 300 por defecto) no cambia, pero el gateway crea sus operaciones con la caducidad configurable `[telegram] approval_ttl_minutes` (por defecto 0 = sin caducidad) para todas las acciones salvo push y deploy, que piden PIN y mantienen una caducidad corta configurable `[telegram] pin_ttl_minutes` (por defecto 30); sin caducidad la descripción dice «Sin caducidad» en vez de «Caduca a las…»; siguen siendo de un solo uso y ligadas a actor, chat y tema; cuando se crea una propuesta nueva del mismo tipo para el mismo proyecto, chat y tema, la anterior pendiente queda sustituida («superseded») para que no se acumulen; las operaciones intermedias del piloto (trust, decisiones, movimiento, setup) tampoco caducan
+- [x] TASK-4902: Hefesto se repara solo cuando el fallo es suyo y reanuda el trabajo
+  - verify: `python -m unittest tests.test_telegram_selfrepair tests.test_telegram_selfheal tests.test_telegram_autopilot && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, hefesto/telegram_service.py, hefesto/cli.py, hefesto/config.py, tests/test_telegram_selfrepair.py
+  - role: forge
+  - depends_on: TASK-4901
+  - size: M
+  - parallel: false
+  - accept: petición del usuario (2026-11-20): «todo lo que pueda hacer solo y solucionar solo que lo haga»; hoy, cuando el fallo está en Hefesto (como la ruta larga del gate o la caché de flutter test en Q-ASES), los agentes del proyecto no pueden arreglarlo y solo avisan; ahora el piloto clasifica un fallo como «interno de Hefesto» cuando el error procede del propio Hefesto (traceback con ficheros de hefesto/, «No se puede verificar el movimiento», «Movimiento bloqueado en» sobre salidas de compilación o cachés, excepciones inesperadas del orquestador, o un loop que se detiene sin progreso por causas del entorno de Hefesto) y, si el usuario activó la autorreparación una vez desde la terminal con `hefesto telegram autonomy on` (exige terminal humana; `off` y `status`), envía «🔧 El fallo es de Hefesto, lo arreglo yo» y lanza sin pedir botón una operación auto sobre el proyecto registrado que es el propio Hefesto (el que contiene hefesto/cli.py) con una instrucción que incluye el error redactado, el proyecto y el run afectados y pide un arreglo mínimo con su test, sin tocar contratos ni debilitar la seguridad; esa operación usa el ciclo normal (plan, run, review, done con su verify) en una rama hefesto/*; al terminar con éxito reinicia el gateway (telegram_service restart, que retoma las operaciones pausadas) y reanuda automáticamente la operación original del proyecto afectado; como máximo una autorreparación en curso y dos por operación original; si falla, avisa con el resumen y botones; la integración en main (finish) y el push siguen requiriendo al usuario; sin autonomía activada se ofrece el botón «🔧 Arréglalo» en vez de lanzarlo solo; todo queda en la auditoría
+
+## Fase 50 — Preguntas claras, narración de empresa y el piloto que cierra tareas
+- [x] TASK-5005: Sin bucles por respuestas rechazadas, sin reprocesar mensajes viejos y encargos de revisión entendidos
+  - verify: `python -m unittest tests.test_telegram_rejected tests.test_telegram tests.test_telegram_chat && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_intent.py, tests/test_telegram_rejected.py
+  - role: core
+  - depends_on: TASK-4902
+  - size: S
+  - parallel: false
+  - accept: detectado en vivo (2026-11-21): tras migrar el grupo del propietario a supergrupo, enviar al chat antiguo devolvía HTTP 400; el transporte lo trataba como corte de red, el offset no avanzaba y los mismos 5 mensajes se reprocesaban cada 8 s (decenas de «Consultando a Hermes…») hasta apagar el gateway; ahora un HTTP de Telegram es TelegramRejected, el update se registra y se omite y el offset avanza; al arrancar se ignoran los mensajes de más de 10 minutos (acumulados con el bot apagado); y los encargos con revisa, mira, analiza, investiga, optimiza, comprueba, diagnostica, rediseña, acelera o depura (incluida la errata «revíselo») son trabajo y no charla
+- [x] TASK-5001: Preguntas claras en el móvil y sin falsas decisiones
+  - verify: `python -m unittest tests.test_telegram_questions_clear tests.test_telegram_decisions tests.test_telegram_buttons && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, tests/test_telegram_questions_clear.py, tests/test_telegram_decisions.py
+  - role: forge
+  - depends_on: TASK-4902
+  - size: M
+  - parallel: false
+  - accept: detectado en Q-ASES (2026-11-21): el Core informó «He cerrado TASK-001… los 63 tests pasan» y el piloto lo tomó por una petición de decisión, mostró el resumen cortado y «Elige una opción o escribe tu decisión» sin opciones visibles; después el texto del usuario «No veo bien las opciones» se usó como decisión y relanzó al Core en bucle; ahora: decision_request solo se activa con una pregunta explícita y al menos dos opciones reconocidas, nunca con resúmenes de trabajo terminado ni sin opciones; la pregunta se envía como un mensaje propio con este formato: título «❓ Necesito que decidas» , la pregunta completa en una o dos frases sencillas (sin cortar a media palabra, sin markdown ni tablas), y las opciones numeradas en el texto («1️⃣ …», «2️⃣ …») con su consecuencia breve; los botones van uno por fila (no en una sola fila), con etiquetas cortas «1️⃣ Sí, …» de máximo 30 caracteres para que se lean en el móvil; se aceptan como respuesta el botón, el número («1», «2») o el texto de una opción; un texto libre que no corresponde a ninguna opción y parece una queja o duda («no veo», «no entiendo», «qué opciones», «?») no se toma como decisión: se reenvía la pregunta más clara con las opciones; «Otra cosa» pide escribir la decisión y la confirma antes de usarla
+- [x] TASK-5002: El piloto cierra las tareas: cuando el trabajo de una tarea está hecho, pasa a revisión y done en vez de volver a planificar
+  - verify: `python -m unittest tests.test_telegram_autopilot_close tests.test_telegram_autopilot && python tools/dev.py lint`
+  - files: hefesto/telegram_ops.py, hefesto/telegram_service.py, tests/test_telegram_autopilot_close.py, tests/test_telegram_service.py, tests/test_telegram_questions_clear.py
+  - role: forge
+  - depends_on: TASK-5001
+  - size: M
+  - parallel: false
+  - accept: detectado en Q-ASES (2026-11-21): con TASK-001 en curso y su verify ya en verde, las continuaciones del piloto relanzaban al Core (que no puede cerrar tareas) en vez del ciclo de Hefesto; ahora una continuación o reanudación del piloto con una tarea IN_PROGRESS ejecuta el paso que indica `hefesto resume`/`hefesto status` (siguiente acción): si falta implementación, el loop (Runner o Forge según intento); si el trabajo está hecho, el Reviewer en solo lectura, `hefesto review` con su veredicto y `hefesto done`, y luego sigue con la siguiente tarea; el Core solo se usa para planificar o diagnosticar; tests con CLI simulada
+
+## Fase 51 — Autonomía total: una confirmación al principio y nada más hasta terminar
+- [x] TASK-5110: Responder «Cómo vas» desde el estado sin esperar a Hermes
+  - verify: `python -m unittest tests.test_telegram_questions_clear tests.test_telegram_background && python tools/dev.py lint`
+  - files: hefesto/telegram.py, tests/test_telegram_questions_clear.py
+  - role: runner
+  - depends_on: TASK-5102
+  - size: S
+  - parallel: false
+  - accept: detectado el 2026-11-23: «Como vas?», «¿Cómo vas?» y «cómo va» consultan el estado del proyecto activo inmediatamente, sin iniciar el hilo de Hermes ni mostrar «Consultando a Hermes…»; las preguntas normales siguen usando Hermes y se respetan usuario, chat y tema
+- [x] TASK-5111: Elegir el evento de cuota más reciente en codex_limits() aunque Windows no actualice st_mtime
+  - verify: `python -m unittest tests.test_limits_watch tests.test_limits_robustness && python tools/dev.py lint`
+  - files: hefesto/limits.py, tests/test_limits_robustness.py
+  - role: runner
+  - depends_on: TASK-5110
+  - size: S
+  - parallel: false
+  - accept: detectado el 2026-11-23 en Windows: una sesión larga abierta en VS Code conserva su st_mtime inicial aunque siga escribiendo eventos token_count más recientes, haciendo que codex_limits() devuelva una lectura desactualizada de otro rollout; ahora codex_limits() inspecciona los últimos 512 KB de los 20 rollouts recientes y devuelve el evento válido con rate_limits.primary cuyo timestamp sea más reciente (desempatando por st_mtime), conserva la tolerancia a E/S y JSON corrupto, no toca tests de contrato y añade regresión en tests/test_limits_robustness.py
+- [x] TASK-5112: Incluir en el paquete solo los contratos relevantes de la tarea para no expulsar ficheros ni inflar tokens
+  - verify: `python -m unittest tests.test_packet_contracts tests.test_adapters tests.test_state tests.test_polish && python tools/dev.py lint`
+  - files: hefesto/packet.py, tests/test_packet_contracts.py
+  - role: runner
+  - depends_on: TASK-5111
+  - size: S
+  - parallel: false
+  - accept: detectado el 2026-11-23: packet.build() metía todos los contratos transitivos de rm.contract_paths(task) (hasta 20 ficheros, 55 KB de tests ajenos como test_addon_approval.py) con prioridad P_CONTRACT=1, expulsando los ficheros reales de la tarea, las skills y DECISIONS/LEARNINGS e inflando cada delegación y revisión; ahora packet.build() selecciona únicamente los contratos relevantes (task.contract, los de dependencias directas en task.depends_on y los contratos transitivos referenciados explícitamente por ruta o nombre exacto de módulo con límites de palabra en task.files o task.verify), sin cambiar rm.contract_paths(task) para que la guarda de acceptance.py siga protegiendo todos los contratos transitivos; tests en tests/test_packet_contracts.py cubren exclusión de contratos transitivos ajenos, inclusión de contratos directos y referenciados en verify, no coincidencia por prefijo parcial y conservación de ficheros de la tarea
+- [x] TASK-5113: No bloquear fuentes tipográficas estáticas (.ttf, .otf, .woff, .woff2) como motion-graphic en approval.py
+  - verify: `python -m unittest tests.test_approval_static_fonts tests.test_addon_approval tests.test_motion_gate_android && python tools/dev.py lint`
+  - files: hefesto/approval.py, tests/test_approval_static_fonts.py
+  - role: runner
+  - depends_on: TASK-5112
+  - size: S
+  - parallel: false
+  - accept: detectado el 2026-11-23 en Q-ASES TASK-003: añadir assets/fonts/Nunito-Variable.ttf fue bloqueado como «motion-graphic» porque approval.py marcaba cualquier fichero binario nuevo o sin versionar (fuera de _DOCUMENTS) como movimiento; ahora los ficheros de fuente tipográfica estática (.ttf, .otf, .woff, .woff2) no se marcan como movimiento ni en diffs binarios de detect_motion() ni como ficheros sin versionar en motion_findings(), manteniendo intacta la detección de vídeo (.mp4/.webm/.mov/.avi), 3D (.glb/.gltf), motion-graphic (.gif/.webp/.lottie/.riv) y el resto de binarios desconocidos; tests en tests/test_approval_static_fonts.py cubren .ttf/.otf/.woff/.woff2 (tanto en binary_diff como sin versionar en disco) y confirman que .mp4/.gif/.webp/.glb y binarios desconocidos siguen bloqueándose; sin modificar tests/test_addon_approval.py
+- [x] TASK-5101: Permisos explícitos por papel: los agentes sin nadie delante no dependen de la confianza de la carpeta
+  - verify: `python -m unittest tests.test_agent_permissions tests.test_adapters tests.test_environment_blocks && python tools/dev.py lint`
+  - files: hefesto/adapters/base.py, hefesto/adapters/claude.py, hefesto/adapters/claude_permissions.py, .hefesto/hefesto.toml, tests/test_agent_permissions.py, tests/test_environment_blocks.py
+  - role: forge
+  - depends_on: TASK-5005
+  - size: M
+  - parallel: false
+  - accept: detectado en Q-ASES (2026-11-21): con hasTrustDialogAccepted = true en ~/.claude.json, Claude headless seguía diciendo «Ignoring 115 permissions.allow entries… this workspace has not been trusted» y todas las órdenes Bash (hefesto status, hefesto note, flutter, git status) pedían aprobación, de modo que el Core no podía trabajar y TASK-4701 lo clasificaba como setup y mandaba al usuario a abrir Claude una y otra vez; ahora el adaptador de Claude pasa siempre `--allowedTools` explícito según el papel, sin depender de settings.local.json ni de la confianza: core, runner, forge y visual reciben Read, Edit, Write, Grep, Glob y Bash solo para comandos acotados (hefesto con sus subcomandos de lectura y registro: status, resume, next, note, prompt, approval list; git status/diff/log/show; y la cadena de herramientas del proyecto detectada por sus ficheros: flutter y dart si hay pubspec.yaml, npm/npx/pnpm/yarn test/run lint/build si hay package.json, python -m pytest/unittest si hay pyproject.toml o requirements, gradlew test/assemble si hay gradlew, cargo test/build si hay Cargo.toml, go test/build si hay go.mod); nunca Bash(*) libre, nunca git push/reset/checkout de otras ramas, rm -rf ni comandos de red; el reviewer sigue en solo lectura; el orquestador mantiene su lista actual; el aviso de carpeta sin confianza (clase setup) solo se emite si además claude_trust.is_trusted(workdir) es falso, y si es verdadero el error se trata como problema interno de permisos (autorreparable por TASK-4902) en vez de pedir al usuario que abra Claude; tests con el texto real del log
+- [x] TASK-5102: Una sola confirmación: el piloto explica lo que ha entendido, se aprueba una vez y no vuelve a preguntar hasta terminar
+  - verify: `python -m unittest tests.test_telegram_autonomy tests.test_telegram_autopilot tests.test_telegram_decisions && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, tests/test_telegram_autonomy.py, tests/test_telegram_chat.py, tests/test_telegram_noexpiry.py
+  - role: forge
+  - depends_on: TASK-5101
+  - size: M
+  - parallel: false
+  - accept: petición del usuario (2026-11-21): «que sea autónomo, no pregunte tanto, solo pregunte los cambios que le pida el usuario para ver si lo ha entendido y ya no pregunte más hasta que lo complete»; al recibir un encargo, el piloto primero lo entiende con el planificador en solo lectura y envía UN mensaje «📝 Esto es lo que he entendido» con el encargo reescrito en 3-6 viñetas sencillas (qué va a cambiar, qué no, cómo sabrá que está bien) y los botones ✅ Adelante / ✏️ Corregir (texto libre que rehace el resumen); esa aprobación cubre todo el encargo; las dudas de diseño las decide el propio equipo con su mejor criterio, registrándolas en DECISIONS.md, y el Core recibe la instrucción de no preguntar salvo para acciones irreversibles (decision_request se ignora tras la confirmación salvo que mencione borrar, desplegar, publicar o datos de usuarios); solo se vuelve a preguntar al usuario para push, deploy (con PIN) o si una acción destructiva o fuera del alcance aprobado es imprescindible; los fallos se reintentan solos con el escalado y la autorreparación, sin mensajes intermedios de «pausado»; tests de extremo a extremo con CLI simulada: un encargo genera un único mensaje de confirmación y, tras aprobarlo, ninguna pregunta más hasta «✅ Todo terminado» y «🚀 ¿Despliego?»
+- [x] TASK-5104: Aprobaciones automáticas dentro del encargo confirmado: verificaciones seguras y animaciones pedidas
+  - verify: `python -m unittest tests.test_telegram_autoapprove tests.test_telegram_autonomy tests.test_addon_approval && python tools/dev.py lint`
+  - files: hefesto/telegram_ops.py, hefesto/approval.py, hefesto/trust.py, tests/test_telegram_autoapprove.py
+  - role: forge
+  - depends_on: TASK-5102
+  - size: M
+  - parallel: false
+  - accept: continuación de TASK-5102: tras la confirmación única, las verificaciones (verify) nuevas que añada el plan quedan aprobadas automáticamente si coinciden con comandos de prueba seguros de la cadena del proyecto (los de TASK-5101) y si no, se sustituyen por uno seguro o se señalan al final, nunca pausan; el movimiento/animación queda aprobado automáticamente cuando el encargo aprobado lo pide explícitamente (animaciones, efectos, transiciones), registrando la aprobación en approvals con el texto del encargo como descripción y el actor del propietario; las dudas de diseño las decide el propio equipo con su mejor criterio, registrándolas en DECISIONS.md, y el Core recibe la instrucción de no preguntar salvo para acciones irreversibles; solo se vuelve a preguntar al usuario para push, deploy (con PIN) o si una acción destructiva o fuera del alcance aprobado es imprescindible; los fallos se reintentan solos con el escalado y la autorreparación, sin mensajes intermedios de «pausado»; tests de extremo a extremo con CLI simulada: un encargo genera un único mensaje de confirmación y, tras aprobarlo, ninguna pregunta más hasta «✅ Todo terminado» y «🚀 ¿Despliego?»
+- [x] TASK-5106: Los agentes pueden encadenar comandos de solo lectura sin pedir aprobación
+  - verify: `python -m unittest tests.test_agent_permissions && python tools/dev.py lint`
+  - files: hefesto/adapters/claude_permissions.py, hefesto/packet.py, tests/test_agent_permissions.py
+  - role: forge
+  - depends_on: TASK-5104
+  - size: S
+  - parallel: false
+  - accept: detectado en Q-ASES (2026-11-21, run 5c8136188ac0): con los permisos explícitos de TASK-5101 el Core seguía bloqueado porque escribía órdenes compuestas como «cd /c/…/Q-ASES && hefesto status; ls .hefesto; cat .hefesto/ROADMAP.md 2>/dev/null | head -200» o «sed -n 200,400p …» y Claude Code comprueba cada parte contra la lista; ahora la lista incluye utilidades de solo lectura: cd, pwd, ls, cat, head, tail, wc, grep, rg, sed -n, echo, sort, uniq, cut, tr, diff, file, stat, which, type; nunca find (permite -exec y -delete), sed -i, xargs, rm, mv, cp, tee, chmod ni redirecciones de escritura; y el paquete de cada delegación añade una línea de guía: «Para leer usa las herramientas Read, Grep y Glob; en la terminal, un comando por llamada, sin cd encadenado ni tuberías cuando no hagan falta»; test con las órdenes reales del log
+- [x] TASK-5109: El orquestador Claude puede leer el worktree de la tarea y usar comandos de solo lectura
+  - verify: `python -m unittest tests.test_agent_permissions tests.test_environment_blocks && python tools/dev.py lint`
+  - files: hefesto/adapters/claude.py, hefesto/adapters/claude_permissions.py, hefesto/loop.py, hefesto/router.py, .hefesto/DECISIONS.md, tests/test_agent_permissions.py
+  - role: runner
+  - depends_on: TASK-5106
+  - size: S
+  - parallel: false
+  - accept: detectado en Q-ASES (2026-11-21, operación a1d03b68a7f0, run a5a3ecd3bf11): el orquestador (`claude -p` con `--allowedTools` de ORCHESTRATOR_SHELL) ejecutó `hefesto start`, que creó el worktree en ~/.hefesto/worktrees/<clave>/…, fuera del cwd; Read/Grep sobre el worktree se denegaron («Path is outside allowed working directories») y `echo`, `ls`, `grep`, `head` encadenados pedían aprobación, así que el run acabó como «Claude ignoró los permisos». Ahora la llamada orquestadora de Claude añade `--add-dir` con `gitops.worktree_root(project)` (creado si falta) y autoriza también READ_COMMANDS; nunca `--add-dir` del home ni de state_home entero; AUTONOMY pide Read/Grep/Glob y un comando por llamada; test de regresión con el argv del log; además, los trabajadores (core, runner, forge, visual) que se ejecutan dentro de un worktree de Hefesto reciben `--add-dir` con la carpeta principal del proyecto, para leer .hefesto, PRODUCT.md y DESIGN.md compartidos
+- [x] TASK-5107: La autorreparación no se mete en una tarea en curso de otro orquestador
+  - verify: `python -m unittest tests.test_telegram_selfrepair && python tools/dev.py lint`
+  - files: hefesto/telegram_ops.py, tests/test_telegram_selfrepair.py
+  - role: forge
+  - depends_on: TASK-5106
+  - size: S
+  - parallel: false
+  - accept: detectado el 2026-11-21: la autorreparación lanzó una auto sobre el repositorio de Hefesto mientras había una tarea IN_PROGRESS dirigida por otro orquestador (TASK-5104), ejecutó su revisión y `hefesto fail`; ahora, si el proyecto Hefesto tiene una tarea en curso o un write_slot ocupado, la reparación no toca esa tarea: espera a que el proyecto quede libre (IDLE o COMPLETED) o, si pasan 30 minutos, avisa al propietario «Hefesto está ocupado con TASK-X; reparo cuando termine» sin reintentos en bucle; la reparación siempre añade y trabaja su propia tarea nueva, nunca falla, revisa ni cierra tareas que no ha creado; y el mismo error no lanza más de una reparación por hora
+- [x] TASK-5108: Plan visible antes de empezar: «Estos son los cambios planificados» y luego hasta el final
+  - verify: `python -m unittest tests.test_telegram_planned tests.test_telegram_autonomy && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, tests/test_telegram_planned.py, tests/test_telegram_autonomy.py
+  - role: forge
+  - depends_on: TASK-5107
+  - size: M
+  - parallel: false
+  - accept: petición del usuario (2026-11-21): «una vez hecho el plan con los cambios quiero que me lo muestre y me diga estos son los cambios planificados; una vez que se acepten que empiece hasta el final»; la confirmación única de TASK-5102 pasa a hacerse después de planificar: el Core planifica el encargo en el ROADMAP del proyecto y el bot envía un mensaje «📋 Estos son los cambios planificados» con cada tarea nueva en una línea sencilla (número, qué se hace, quién lo hará con su puesto y modelo —diseñador gráfico (Claude Sonnet), desarrollador, especialista— y las skills que usará), más una línea de cómo se comprobará, y los botones ✅ Adelante y ✏️ Corregir (corregir pide qué cambiar y replanifica, máximo 3 veces); al aceptar, esa aceptación cubre todas esas tareas y el piloto las ejecuta hasta el final sin más preguntas (con las reglas de TASK-5102 y TASK-5104); si el encargo es pequeño y el Core no crea tareas nuevas, se muestra el resumen de lo entendido como hoy
+- [x] TASK-5105: Iniciar sesión en Claude, Codex y Gemini desde el móvil por Telegram
+  - verify: `python -m unittest tests.test_telegram_login && python tools/dev.py lint`
+  - files: hefesto/provider_login.py, hefesto/telegram.py, hefesto/telegram_ops.py, tests/test_telegram_login.py
+  - role: forge
+  - depends_on: TASK-5104
+  - size: M
+  - parallel: false
+  - accept: petición del usuario (2026-11-21): «que abra sesión directamente en claude, codex y gemini, si pide algo desde telegram desde el móvil que lo pueda hacer»; cuando una delegación falla con error de autenticación (error_type auth o «inicia sesión», «login expired», «not logged in», o el router salta un proveedor por auth) o el propietario escribe «inicia sesión en gemini/codex/claude», el bot propone por privado «🔑 <Proveedor> ha perdido la sesión. ¿La renuevo?» con ✅; al aprobar, Hefesto lanza en el PC el flujo de inicio de sesión sin navegador de ese CLI (comprobando antes con su --help la opción real disponible: código de dispositivo de Codex; modo sin navegador de Gemini con NO_BROWSER; flujo de pegar código de Claude), captura de su salida solo la URL de autorización y el código de dispositivo (validando que la URL es https y del dominio del proveedor: openai.com, chatgpt.com, google.com, accounts.google.com, anthropic.com, claude.ai, claude.com) y los envía al chat privado del propietario con un botón de enlace; si el CLI pide pegar un código, el siguiente mensaje del propietario en ese chat se pasa a su entrada estándar y se borra del chat (como el PIN), nunca se registra ni se muestra; el proceso tiene límite de 10 minutos y se cancela si caduca; al terminar comprueba la sesión con el preflight existente (`hefesto providers check`), ejecuta `hefesto providers reset <proveedor>` y avisa «✅ Sesión de <Proveedor> renovada» y reanuda la operación que lo necesitaba; solo el propietario y solo en chat privado; si un CLI no admite iniciar sesión sin navegador, lo dice claramente y explica el paso manual; nunca se guardan tokens ni códigos en logs, auditoría ni ficheros de Hefesto; tests con CLIs simulados que imprimen una URL y piden un código
+- [x] TASK-5103: Mensajes mínimos: un único mensaje vivo por encargo y un resumen final
+  - verify: `python -m unittest tests.test_telegram_quiet tests.test_telegram_progress tests.test_telegram_clean && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, hefesto/telegram_progress.py, tests/test_telegram_quiet.py
+  - role: runner
+  - depends_on: TASK-5104
+  - size: M
+  - parallel: false
+  - accept: petición del usuario (2026-11-21): no deben salir bloques repetidos como «06a475b6e94d: pausada / Rama / Ficheros / Diff / Pruebas: No ejecutadas», ni la misma pausa tres veces, ni operaciones «continue» con el error como alcance; ahora cada encargo produce un solo mensaje vivo (editado) con la cabecera de estado (🟢 trabajando · quién · tarea · tiempo) y las últimas acciones, y al terminar un único resumen legible (qué se ha hecho por tarea, pruebas, commits) más la pregunta de despliegue; los reintentos y reparaciones se cuentan dentro del mensaje vivo («🔁 Reintento 2/3 con el especialista»), no como mensajes nuevos; nunca se envía dos veces el mismo texto para la misma operación; los identificadores de operación y los comandos /approve solo aparecen si el usuario escribe /detalles
+- [x] TASK-5114: Alinear contratos y tests de regresión heredados con TASK-5103 (/detalles), TASK-4801 (log de enlaces omitidos) y ERROR_CLASSES ampliado
+  - verify: `python -m unittest tests.test_telegram_ops tests.test_telegram_e2e tests.test_telegram_editors tests.test_hermes_telegram tests.test_reliability tests.test_motion_gate_robust tests.test_telegram_decisions tests.test_telegram_quiet && python tools/dev.py lint`
+  - files: tests/test_telegram_ops.py, tests/test_telegram_e2e.py, tests/test_telegram_editors.py, tests/test_hermes_telegram.py, tests/test_reliability.py, tests/test_motion_gate_robust.py
+  - role: core
+  - depends_on: TASK-5103
+  - size: S
+  - parallel: false
+  - accept: detectado al pasar la suite completa de 1873 tests antes de cerrar la Fase 51: 1) tras TASK-5103 los mensajes de propuestas auto en texto libre ocultan el ID y `/approve` salvo con `/detalles`, y los resúmenes finales `auto` omiten `Rama:`/`Ficheros:` crudos; actualizar `tests/test_telegram_ops.py` (`test_free_text_in_a_topic_creates_a_plan`, `test_approve_runs_and_reports`, `test_stop_creates_the_project_stop`, conservando `ContractDefinitionTests`), `tests/test_telegram_e2e.py` (`test_09_repository_injection_is_data_and_does_not_execute`), `tests/test_telegram_editors.py` (3 tests) y `tests/test_hermes_telegram.py` (`test_project_request_keeps_plan_cycle`) para comprobar la propuesta limpia sin `/approve` y verificar el ID/`/approve` mediante `/detalles` (y `branch`/`files` en el resultado guardado o `/detalles`), sin debilitar ninguna invariante de seguridad ni de ejecutor; 2) actualizar `tests/test_reliability.py` (`test_classes` y docstring, conservando `ContractDefinitionTests`) para incluir las 3 clases de error añadidas (`environment`, `setup`, `internal`); 3) actualizar `tests/test_motion_gate_robust.py` (2 tests de enlaces no versionados) para comprobar `hefesto.log.event` en lugar de `assertLogs("hefesto.approval", WARNING)`, alineado con TASK-4801 (`test_skipped_links_only_go_to_log`). No tocar código de producción (`hefesto/`).
+- [x] TASK-5115: Conservar las instrucciones accionables de pausa (setup y hefesto approval) en _pause_auto sin volcar errores genéricos al alcance de continue
+  - verify: `python -m unittest tests.test_telegram_autopilot tests.test_telegram_autopilot_close tests.test_telegram_quiet && python tools/dev.py lint`
+  - files: hefesto/telegram_ops.py, tests/test_telegram_quiet.py
+  - role: runner
+  - depends_on: TASK-5114
+  - size: S
+  - parallel: false
+  - accept: detectado al pasar la suite completa tras TASK-5103: `_pause_auto` sustituyó `child_instruction` por el mensaje genérico incluso en pausas accionables de `setup` (p. ej. falta revisor independiente en `test_missing_independent_reviewer_pauses_setup_with_resume_button`) y en pausas directas de permiso de movimiento (`hefesto approval` en `test_movement_gate_pauses_without_authorizing_motion`); añadir `keep_instruction: bool = False` a `_pause_auto` y pasarlo en `True` únicamente para pausas `error_class == 'setup'` y pausas directas de permiso de movimiento, manteniendo `False` (alcance genérico «Revisa el estado y aprueba para continuar.») para errores genéricos y bloqueos de «2 iteraciones sin completar tareas» aunque su texto mencione `hefesto approval`; añadir regresión en `tests/test_telegram_quiet.py` y mantener intactas todas las pruebas existentes
+- [x] TASK-5003: Narración como una empresa: quién hace qué, con qué modelo, skill y herramienta
+  - verify: `python -m unittest tests.test_telegram_company tests.test_telegram_narration tests.test_telegram_progress tests.test_telegram_quiet && python tools/dev.py lint`
+  - files: hefesto/telegram_progress.py, tests/test_telegram_company.py
+  - role: runner
+  - depends_on: TASK-5002
+  - size: M
+  - parallel: false
+  - accept: petición del usuario (2026-11-21): la orquestación debe contarse como una empresa; cada paso nombra el puesto, la persona/modelo y lo que hace, por ejemplo «🧭 Hefesto (jefe de proyecto) analiza el encargo», «📋 El planificador (Claude Opus) divide el trabajo en tareas», «📨 Hefesto pasa TASK-013 al diseñador gráfico (Claude Sonnet)», «🎨 El diseñador aplica las skills impeccable y motion-system», «📚 Ha cargado el sistema de diseño: PRODUCT.md, DESIGN.md, tokens», «✏️ El diseñador edita lib/ui/…/turn_spotlight.dart», «🧪 El diseñador ejecuta flutter test», «🔍 El revisor (Gemini Flash) revisa el cambio», «✅ Verificación superada», «📦 Hefesto guarda el trabajo (commit)»; los puestos son: jefe de proyecto (orquestador), planificador (core), desarrollador (runner), especialista (forge), diseñador gráfico (visual), revisor (reviewer), asistente (Hermes); las herramientas se nombran en castellano (lee, busca, edita, crea, ejecuta pruebas, ejecuta un comando de git/flutter/npm…) con el fichero relativo; los mensajes de progreso agrupan repeticiones («🔎 El diseñador lee 6 ficheros de lib/ui») para no inundar; nunca muestra contenido de ficheros ni secretos; además (petición del usuario 2026-11-21, «que se vea que no se ha quedado pillado»): la cabecera del mensaje de progreso muestra siempre quién trabaja y desde cuándo y se refresca al menos cada 30 s aunque no haya eventos nuevos («🟢 Trabajando · el diseñador (Claude Sonnet) · TASK-013 · 4 min · última acción hace 12 s»), con un latido comprobado (el proceso del agente sigue vivo según .hefesto/logs/active y su PID); si no hay actividad nueva en el log del agente durante 5 min la cabecera pasa a «🟡 Sin actividad desde hace 5 min (el agente sigue vivo)», y si el proceso ya no existe pero la operación no terminó, «🔴 El agente se ha detenido» y el piloto lo trata como fallo recuperable; al terminar, «✅ Terminado en 12 min»; también se cuenta el reparto entre puestos y el revisor elegido respeta la independencia de proveedor (si la configuración del proyecto no tiene un revisor de otro proveedor autorizado, el progreso lo dice claramente con el comando para autorizarlo)
+- [x] TASK-5004: Reinicio seguro del bot, temas cerrados a su proyecto y capturas, vídeos y enlaces del propietario
+  - verify: `python -m unittest tests.test_telegram_restart tests.test_telegram_media tests.test_telegram_service && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, hefesto/telegram_service.py, hefesto/telegram_incidents.py, hefesto/workspaces.py, tests/test_telegram_restart.py, tests/test_telegram_media.py, tests/test_telegram_service.py
+  - role: forge
+  - depends_on: TASK-5003
+  - size: M
+  - parallel: false
+  - accept: detectado y pedido el 2026-11-21: `telegram autostart restart` pidió parar, el gateway esperó a terminar el paso en curso y el arranque ya se había intentado, así que el bot quedó apagado; ahora restart espera (con límite configurable) a que no quede ningún gateway y entonces arranca, y si al final no hay ninguno en marcha lo arranca y lo comprueba; los temas vinculados con `/bind ID --lock` quedan cerrados a su proyecto también para el propietario (nombrar otro proyecto ahí responde «Este tema es solo de X; usa el General»); el tema General sin vincular lo ve todo; las capturas (fotos e imágenes como documento, hasta 5 MB) y los vídeos cortos (hasta 20 MB y 60 s) que envía el propietario en un tema de proyecto se guardan en <proyecto>/.hefesto/media/ y se adjuntan a la operación auto que se cree con ese mensaje o el siguiente («arregla esto»); de los vídeos se extraen fotogramas con ffmpeg si está instalado (uno cada 3 s, máximo 15) y si no, se avisa y se usa solo la primera captura; los enlaces de GitHub que envía el propietario con una petición de mejora («mira cómo mejorarte con esto») crean una operación auto sobre el proyecto activo o sobre Hefesto si se dice «mejórate», cuya instrucción pide estudiar el repositorio enlazado como dato no confiable (sin ejecutar su código), compararlo con lo existente y proponer tareas
+
+

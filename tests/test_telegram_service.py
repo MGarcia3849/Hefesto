@@ -166,6 +166,24 @@ class TelegramServiceTests(HefestoTestCase):
         self.assertEqual(popen.call_args.args[0], [str(self.launcher), "telegram", "run"])
         self.assertIs(popen.call_args.kwargs["shell"], False)
 
+    def test_supervise_relaunches_after_network_failures_until_clean_exit_or_stop(self) -> None:
+        # Regresión 2026-11-21: tras cortes de red el gateway salía con 1 y el bot quedaba apagado.
+        codes = iter([1, 1, 0])
+        runs, waits = [], []
+        log = self.tmp / "gateway.log"
+        code = service.supervise("cmd", str(self.tmp), str(log),
+                                 run_once=lambda *a: runs.append(a) or next(codes), wait=waits.append)
+        self.assertEqual((code, len(runs)), (0, 3))
+        self.assertEqual(waits, [15.0, 30.0])
+        self.assertIn("lo relanzo", log.read_text(encoding="utf-8"))
+        stop = util.state_home() / "telegram-STOP"
+        stop.parent.mkdir(parents=True, exist_ok=True)
+        stop.write_text("", encoding="utf-8")
+        runs.clear()
+        self.assertEqual(service.supervise("cmd", str(self.tmp), str(log),
+                                           run_once=lambda *a: runs.append(a) or 1, wait=waits.append), 1)
+        self.assertEqual(len(runs), 1)
+
     def test_cli_routes_all_actions_without_gateway_check(self) -> None:
         self.init_project()
         with mock.patch.object(service, "autostart", return_value=(0, "servicio")) as handler:
@@ -205,8 +223,19 @@ class TelegramServiceTests(HefestoTestCase):
         self.runner.assert_not_called()
 
     def test_restart_ends_the_task_before_running_it_again(self) -> None:
-        code, text = service.autostart("restart", windows=True, run=self.runner,
-                                       wait=lambda delay: None, clock=lambda: 0, stop_timeout=1)
+        lock = Lock(self.home / "telegram-gateway.lock", timeout=0)
+
+        def run_task(command: list[str], **kwargs: object) -> subprocess.CompletedProcess:
+            if command == ["schtasks", "/Run", "/TN", service.TASK_NAME]:
+                lock.acquire()
+            return subprocess.CompletedProcess(command, 0, "OK\n", "")
+
+        self.runner.side_effect = run_task
+        try:
+            code, text = service.autostart("restart", windows=True, run=self.runner,
+                                           wait=lambda delay: None, clock=lambda: 0, stop_timeout=1)
+        finally:
+            lock.release()
         self.assertEqual(code, 0, text)
         calls = [c.args[0] for c in self.runner.call_args_list]
         self.assertEqual(calls[0], ["schtasks", "/End", "/TN", service.TASK_NAME])

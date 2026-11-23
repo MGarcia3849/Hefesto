@@ -77,10 +77,40 @@ def run_logged(command: str, directory: str, log: str) -> int:
         return util.EXIT_INPUT
 
 
+def supervise(command: str, directory: str, log: str, *, run_once: Callable[[str, str, str], int] | None = None,
+              wait: Callable[[float], None] = time.sleep, max_restarts: int | None = None) -> int:
+    """Vigila el gateway: si termina con error (p. ej. cortes de red), espera y lo relanza.
+
+    Termina cuando el gateway sale limpio (código 0) o hay una parada pedida (telegram-STOP).
+    Detectado el 2026-11-20/21: tras varios cortes de red el gateway salía con 1 y el bot
+    quedaba apagado hasta arrancarlo a mano.
+    """
+    run_once = run_once or run_logged
+    stop = util.state_home() / "telegram-STOP"
+    restarts = 0
+    delay = 15.0
+    while True:
+        code = run_once(command, directory, log)
+        if code == util.EXIT_OK or stop.exists():
+            return code
+        if max_restarts is not None and restarts >= max_restarts:
+            return code
+        restarts += 1
+        try:
+            with Path(log).open("a", encoding="utf-8") as stream:
+                stream.write(f"Telegram: el gateway terminó con código {code}; lo relanzo en {int(delay)} s.\n")
+        except OSError:
+            pass
+        wait(delay)
+        if stop.exists():
+            return code
+        delay = min(delay * 2, 300.0)
+
+
 def autostart(action: str, *, windows: bool | None = None,
               run: Callable = subprocess.run, directory: Path | None = None,
               wait: Callable[[float], None] = time.sleep, clock: Callable[[], float] = time.monotonic,
-              stop_timeout: float = 60.0) -> tuple[int, str]:
+              stop_timeout: float = 60.0, start_timeout: float = 15.0) -> tuple[int, str]:
     """Gestiona la tarea; plataforma y subprocess sustituibles en pruebas offline."""
     if action not in ("enable", "disable", "status", "start", "stop", "restart"):
         raise util.HefestoError("Acción autostart desconocida.")
@@ -93,11 +123,14 @@ def autostart(action: str, *, windows: bool | None = None,
         marker = home / "telegram-STOP"
         marker.parent.mkdir(parents=True, exist_ok=True)
         marker.touch()
-        deadline = clock() + max(0.0, stop_timeout)
+        budget = max(0.0, stop_timeout)
+        deadline = clock() + budget
         while _gateway_running(lock):
-            if clock() >= deadline:
+            if budget <= 0 or clock() >= deadline:
                 return util.EXIT_UNAVAILABLE, "El gateway sigue en marcha; no se inició otra instancia."
-            wait(min(0.1, max(0.0, deadline - clock())))
+            delay = min(0.1, budget, max(0.0, deadline - clock()))
+            wait(delay)
+            budget -= delay
         marker.unlink(missing_ok=True)
         if action == "stop":
             return util.EXIT_OK, "Gateway parado."
@@ -108,8 +141,23 @@ def autostart(action: str, *, windows: bool | None = None,
                 errors="replace", timeout=30)
         except (OSError, subprocess.SubprocessError):
             pass
-        code, message = autostart("start", windows=True, run=run, directory=directory)
-        return code, "Gateway parado. " + message
+        # /Run only acknowledges the request. IgnoreNew or a delayed launcher can
+        # swallow it; retry once if no live gateway actually acquires the lock.
+        for _ in range(2):
+            code, message = autostart("start", windows=True, run=run, directory=directory)
+            budget = max(0.0, start_timeout)
+            deadline = clock() + budget
+            while True:
+                if _gateway_live(lock):
+                    return util.EXIT_OK, "Gateway reiniciado y en marcha."
+                if budget <= 0 or clock() >= deadline:
+                    break
+                delay = min(0.1, budget, max(0.0, deadline - clock()))
+                wait(delay)
+                budget -= delay
+            if _gateway_live(lock):
+                return util.EXIT_OK, "Gateway reiniciado y en marcha."
+        return util.EXIT_UNAVAILABLE, "No se pudo comprobar el arranque del gateway. " + message
     owner = _gateway_owner(lock) if action == "status" else None
     running = "1" if owner is not None else "0"
     pid = str(owner.get("pid", "desconocido")) if owner is not None else "ninguno"
@@ -138,8 +186,8 @@ def autostart(action: str, *, windows: bool | None = None,
         for path in (home, launcher, directory, script, worker, xml, log, wscript, sys.executable, util.FRAMEWORK_ROOT):
             _safe_path(path)
         worker_text = ("import sys\n" + f"sys.path.insert(0, {json.dumps(str(util.FRAMEWORK_ROOT))})\n"
-                       "from hefesto.telegram_service import run_logged\n"
-                       f"sys.exit(run_logged({json.dumps(launcher)}, {json.dumps(str(directory))}, "
+                       "from hefesto.telegram_service import run_logged, supervise\n"
+                       f"sys.exit(supervise({json.dumps(launcher)}, {json.dumps(str(directory))}, "
                        f"{json.dumps(str(log))}))\n")
         command = f'"{sys.executable}" "{worker}"'
         vbs = ('Set sh = CreateObject("WScript.Shell")\n'
@@ -194,4 +242,29 @@ def _gateway_owner(lock: Lock) -> dict | None:
 
 
 def _gateway_running(lock: Lock) -> bool:
-    return _gateway_owner(lock) is not None
+    return _gateway_owner(lock) is not None or lock.path.exists()
+
+
+def _gateway_live(lock: Lock) -> bool:
+    from hefesto.lock import pid_alive
+    import socket
+
+    owner = _gateway_owner(lock)
+    return bool(owner and owner.get('host') == socket.gethostname()
+                and type(owner.get('pid')) is int and pid_alive(owner['pid']))
+
+
+def restart() -> tuple[int, str]:
+    """Reinicia fuera del worker; el arranque recupera reparaciones completadas."""
+    # An independent helper must survive the gateway exiting and releasing its lock.
+    command = [sys.executable, '-c',
+               'from hefesto.telegram_service import autostart; '
+               'raise SystemExit(autostart("restart")[0])']
+    options = ({'creationflags': subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP}
+               if util.IS_WINDOWS else {'start_new_session': True})
+    try:
+        subprocess.Popen(command, cwd=util.FRAMEWORK_ROOT, stdin=subprocess.DEVNULL,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **options)
+    except OSError:
+        return util.EXIT_UNAVAILABLE, 'No se pudo iniciar el reinicio del gateway.'
+    return util.EXIT_OK, 'Reinicio solicitado.'

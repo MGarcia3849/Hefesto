@@ -274,7 +274,8 @@ def done(project: Path, task_id: str) -> tuple[int, str]:
             else:
                 from hefesto import approval
 
-                approval.gate(project, workdir, data.get("task_base") or "HEAD", task.kind, "checkpoint", consume=True)
+                approval.gate(project, workdir, data.get("task_base") or "HEAD", task.kind, "checkpoint", consume=True,
+                              preexisting=approval.load_motion_baseline(project, task.id))
         except HefestoError:
             roadmap.set_marker(path, task_id, "~")
             raise
@@ -411,6 +412,7 @@ def _restore_control_files(project: Path, branch_or_ref: str, files: list[str]) 
 
 
 def _cleanup_temp_finish(project: Path, temp_worktree: Path, temp_branch: str) -> None:
+    from hefesto import claude_trust
     listed = gitops.git(project, "worktree", "list", "--porcelain", check=False).stdout
     if any(str(Path(line[len("worktree "):]).resolve()).lower() == str(temp_worktree.resolve()).lower()
            for line in listed.splitlines() if line.startswith("worktree ")):
@@ -418,6 +420,8 @@ def _cleanup_temp_finish(project: Path, temp_worktree: Path, temp_branch: str) -
     if temp_worktree.exists():
         shutil.rmtree(temp_worktree, ignore_errors=True)
     gitops.git(project, "worktree", "prune", check=False)
+    if not temp_worktree.exists() and claude_trust.is_trusted(temp_worktree):
+        claude_trust.try_trust(temp_worktree, 'limpieza temporal de finish', removing=True)
     if gitops.branch_exists(project, temp_branch):
         gitops.git(project, "branch", "-D", temp_branch, check=False)
 

@@ -388,19 +388,22 @@ def run(project: Path, role: str, instruction: str, task_id: str | None = None, 
         for attempt in range(retries + 1):
             log.record(project, "delegations", {"event": "start", **event})
             try:
+                preexisting = approval.snapshot_ignored(eff_workdir)
                 result = adapters.get(cfg, provider).run(call)
                 try:
-                    approval.gate(project, eff_workdir, motion_base, task.kind if task else "code", "delegation")
+                    approval.gate(project, eff_workdir, motion_base, task.kind if task else "code", "delegation",
+                                  preexisting=preexisting)
                 except HefestoError as exc:
                     result.success = False
                     result.error_type = "denied_by_policy"
+                    result.error_class = "approval"
                     result.summary = str(exc)
             except Exception as exc:
                 log.record(project, "delegations", {"event": "end", **event, "success": False,
                                                       "error_type": type(exc).__name__,
                                                       "error_class": classify_error(type(exc).__name__)})
                 raise
-            error_class = None if result.success else classify_error(result.error_type)
+            error_class = None if result.success else (result.error_class or classify_error(result.error_type))
             log.record(project, "delegations", {"event": "end", **event, "success": bool(result.success),
                                                   "error_type": result.error_type or ("failure" if not result.success else None),
                                                   "error_class": error_class})

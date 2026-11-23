@@ -316,16 +316,23 @@ class TelegramOpsTests(OpsCase):
         gw, _ = self.gateway()
         reply = " ".join(gw.handle(topic("Corrige el fallo del calendario", 10, update_id=1)))
         self.assertIn("plan", reply)
-        self.op_id(reply)
+        self.assertNotIn("/approve", reply)
+        self.op_id(" ".join(gw.handle(topic("/detalles", 10, update_id=2))))
         self.executor.assert_not_called()
 
     def test_approve_runs_and_reports(self) -> None:
         gw, _ = self.gateway()
-        op = self.op_id(" ".join(gw.handle(topic("Corrige el calendario", 10, update_id=1))))
-        reply = " ".join(gw.handle(topic(f"/approve {op}", 10, update_id=2)))
+        gw.handle(topic("Corrige el calendario", 10, update_id=1))
+        op = self.op_id(" ".join(gw.handle(topic("/detalles", 10, update_id=2))))
+        reply = " ".join(gw.handle(topic(f"/approve {op}", 10, update_id=3)))
         self.executor.assert_called_once()
-        for part in ("hefesto/fase-1-telegram", "src/calendario.py", "OK"):
-            self.assertIn(part, reply)
+        self.assertIn("OK", reply)
+        self.assertNotIn("Rama:", reply)
+        self.assertNotIn("Ficheros:", reply)
+        result = self.store.get(op)["result"]
+        self.assertEqual(result["branch"], "hefesto/fase-1-telegram")
+        self.assertIn("src/calendario.py", result["files"])
+        self.assertEqual(result["tests"], "OK")
 
     def test_failures_are_reported(self) -> None:
         gw, _ = self.gateway(mock.Mock(return_value=ok_result(ok=False, tests="FAILED (failures=2)")))
@@ -353,10 +360,11 @@ class TelegramOpsTests(OpsCase):
 
     def test_stop_creates_the_project_stop(self) -> None:
         gw, _ = self.gateway()
-        op = self.op_id(" ".join(gw.handle(topic("Corrige el calendario", 10, update_id=1))))
-        gw.handle(topic("/stop", 10, update_id=2))
+        gw.handle(topic("Corrige el calendario", 10, update_id=1))
+        op = self.op_id(" ".join(gw.handle(topic("/detalles", 10, update_id=2))))
+        gw.handle(topic("/stop", 10, update_id=3))
         self.assertTrue((self.project / ".hefesto" / "STOP").exists())
-        gw.handle(topic(f"/approve {op}", 10, update_id=3))
+        gw.handle(topic(f"/approve {op}", 10, update_id=4))
         self.executor.assert_not_called()
 
     def test_diff_and_tasks_are_read_only(self) -> None:

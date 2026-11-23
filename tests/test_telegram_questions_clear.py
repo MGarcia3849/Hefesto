@@ -1,0 +1,183 @@
+"""Regresiones de preguntas y respuestas legibles del piloto en Telegram."""
+
+from unittest import mock
+
+from hefesto import telegram, telegram_ops, workspaces
+from hefesto.util import HefestoError
+from tests.test_telegram import FakeTransport, OWNER
+from tests.test_telegram_ops import OpsCase, ok_result
+from tests.test_workspaces import GROUP, topic
+
+
+COMPLETED = ('Ejecución completada.\nHe cerrado TASK-001: el verify flutter test --exclude-tags contract '
+             'termina con 0 y los 63 tests pasan. No he tocado lib/ (git diff lib/ sale vacío).\n'
+             'Qué me encontré: los dos ficheros de test ya llegaban modificados…')
+QUESTION = ('Lo que necesito que decidas: ¿el diseño nuevo del resumen final es el bueno?\n'
+            '- **Sí** → los tests están desfasados…\n- **No** → es una regresión…')
+
+
+class ClearQuestionsTests(OpsCase):
+    def setUp(self):
+        super().setUp()
+        workspaces.bind(GROUP, 10, 'demo')
+        self.transport = FakeTransport()
+        self.executor = mock.Mock(return_value=ok_result(summary=QUESTION))
+        self.gateway = telegram.Gateway(
+            telegram.Settings(frozenset({OWNER}), frozenset({GROUP}), 100), self.transport,
+            audit_path=self.tmp / 'questions-audit.jsonl', ops=self.store, executor=self.executor)
+        self.addCleanup(self.gateway.close)
+
+    def start(self):
+        op = self.create('auto', instruction='Revisa el resumen')
+        parent = self.store.execute(self.store.approve(op['id'], OWNER, GROUP, 10), self.executor)
+        self.assertEqual(parent['status'], 'paused')
+        return self.store.get(parent['waiting_for'])
+
+    def say(self, text):
+        return '\n'.join(self.gateway.handle(topic(text, 10)))
+
+    def button(self, child, index):
+        return '\n'.join(self.gateway.handle({'callback_query': {
+            'id': 'clear-choice', 'from': {'id': OWNER}, 'message': topic('', 10)['message'],
+            'data': f"dec:{child['id']}:{index}"}}))
+
+    def test_completion_and_incomplete_requests_never_become_decisions(self):
+        for summary in (COMPLETED, 'Necesito que decidas', '¿Seguimos?',
+                        'Decide si seguimos.\nSí → continuar\nNo → parar',
+                        '¿Seguimos?\nSí → continuar', 'Sí → continuar\nNo → parar',
+                        '¿Qué me encontré?\nSí pasaron los tests\nNo he tocado lib/',
+                        '¿Seguimos?\nSí → continuar\nSi → seguir'):
+            with self.subTest(summary=summary):
+                self.assertIsNone(telegram_ops.decision_request(summary))
+
+    def test_conditional_si_bullets_in_a_report_are_not_options(self):
+        # Regresión real de Q-ASES (2026-11-21): «Si el móvil…» y «Si queda guardado…» son condicionales.
+        report = ("Ejecución completada.\nLa TASK-001 está terminada: `flutter test --exclude-tags contract` sale con 0.\n\n"
+                  "**Cómo quedan los tests:**\n- **`test/board_end_carousel_test.dart`** (5 tests):\n"
+                  "  - Si el móvil pide estadísticas, el tablero se queda en JORNADA.\n"
+                  "  - Si queda guardado `game` al terminar, el tablero muestra el resumen.\n"
+                  "  - No se desmonta la vista de resumen.\n")
+        self.assertIsNone(telegram_ops.decision_request(report))
+        self.assertIsNone(telegram_ops.decision_request(report + "\n¿Seguimos con TASK-002?"))
+
+    def test_progress_questions_return_project_status_without_hermes(self):
+        project = workspaces.active(GROUP, 10)
+        expected = workspaces.project_status(project)
+        for question in ('Como vas?', '¿Cómo vas?', 'cómo va'):
+            with self.subTest(question=question):
+                self.transport.calls.clear()
+                self.executor.reset_mock()
+                reply = self.say(question)
+                self.assertTrue(reply.startswith(expected))
+                self.executor.assert_not_called()
+                sends = [params for method, params in self.transport.calls if method == 'sendMessage']
+                self.assertEqual(len(sends), 1)
+                self.assertNotIn('Consultando a Hermes…', sends[0]['text'])
+                self.assertEqual(sends[0]['chat_id'], GROUP)
+                self.assertEqual(sends[0]['message_thread_id'], 10)
+
+    def test_explicit_inline_choice_names_two_recognized_options(self):
+        request = telegram_ops.decision_request('Decide: ¿nuevo o anterior?')
+        self.assertEqual(request['options'], ['nuevo', 'anterior'])
+        self.assertEqual(telegram_ops.decision_choice(request, 'anterior'), 'anterior')
+        self.assertIsNone(telegram_ops.decision_request('Decide: ¿seguimos?'))
+
+    def test_real_question_has_complete_plain_options_and_mobile_buttons(self):
+        child = self.start()
+        reply = self.say('No veo bien las opciones')
+        self.assertTrue(reply.startswith('❓ Necesito que decidas\n'))
+        self.assertIn('¿El diseño nuevo del resumen final es el bueno?', reply)
+        self.assertIn('1️⃣ Sí: los tests están desfasados…', reply)
+        self.assertIn('2️⃣ No: es una regresión…', reply)
+        self.assertNotIn('**', reply)
+        self.assertNotIn('|', reply)
+        params = self.transport.calls[-1][1]
+        rows = params['reply_markup']['inline_keyboard']
+        self.assertEqual(len(rows), 3)
+        self.assertTrue(all(len(row) == 1 for row in rows))
+        self.assertTrue(all(len(row[0]['text']) <= 30 for row in rows))
+        self.assertTrue(rows[0][0]['text'].startswith('1️⃣ Sí, '))
+        self.assertEqual(rows[-1][0]['text'], '✍️ Otra cosa')
+        self.assertNotIn('user_decision', self.store.get(child['id']))
+
+    def test_complaints_and_questions_do_not_resume_core(self):
+        child = self.start()
+        for text in ('No veo bien las opciones', 'A ver las opciones que me das no se ven bien',
+                     'no entiendo', 'qué opciones', '?'):
+            with self.subTest(text=text):
+                self.assertIn('1️⃣ Sí:', self.say(text))
+                self.assertNotIn('user_decision', self.store.get(child['id']))
+                self.executor.assert_called_once()
+
+    def test_number_short_label_and_full_option_choose_canonical_option(self):
+        for answer in ('1', 'sí', 'SI', 'Sí: los tests están desfasados…', '2', 'no'):
+            with self.subTest(answer=answer):
+                self.executor.return_value = ok_result(summary=QUESTION)
+                child = self.start()
+                self.executor.return_value = ok_result()
+                self.say(answer)
+                option = 1 if answer in ('2', 'no') else 0
+                self.assertEqual(self.store.get(child['id'])['user_decision'],
+                                 child['decision_request']['options'][option])
+
+    def test_custom_answer_is_confirmed_before_execution(self):
+        child = self.start()
+        self.assertIn('Escribe tu decisión', self.button(child, 2))
+        self.assertIn('¿Confirmas esta decisión?', self.say('Revisa primero los colores'))
+        self.executor.assert_called_once()
+        self.assertNotIn('user_decision', self.store.get(child['id']))
+        self.executor.return_value = ok_result()
+        self.button(child, 3)
+        self.assertEqual(self.store.get(child['id'])['user_decision'], 'Revisa primero los colores')
+
+    def test_store_refuses_unconfirmed_custom_text_and_complaints(self):
+        child = self.start()
+        for text in ('No veo bien las opciones', 'Revisa los colores'):
+            with self.subTest(text=text), self.assertRaises(HefestoError):
+                self.store.answer_decision(child['id'], text, OWNER, GROUP, 10)
+
+    def test_complaint_during_custom_confirmation_returns_to_options(self):
+        child = self.start()
+        self.say('Revisa primero los colores')
+        self.assertIn('1️⃣ Sí:', self.say('No entiendo las opciones'))
+        self.executor.assert_called_once()
+        self.assertFalse(self.store.get(child['id']).get('decision_draft'))
+        self.assertEqual(len(self.transport.calls[-1][1]['reply_markup']['inline_keyboard']), 3)
+
+    def test_changed_draft_requires_a_new_confirmation(self):
+        child = self.start()
+        self.say('Revisa primero los colores')
+        self.assertIn('Escribe tu decisión', self.button(child, 4))
+        self.say('Revisa primero los textos')
+        self.executor.assert_called_once()
+        self.executor.return_value = ok_result()
+        self.say('confirmo')
+        self.assertEqual(self.store.get(child['id'])['user_decision'], 'Revisa primero los textos')
+
+    def test_initial_question_is_a_separate_message(self):
+        op = self.create('auto', instruction='Revisa el resumen')
+        self.say('/approve ' + op['id'])
+        messages = [params for method, params in self.transport.calls if method == 'sendMessage']
+        questions = [p for p in messages if p['text'].startswith('❓ Necesito que decidas\n')]
+        self.assertEqual(len(questions), 1)
+        self.assertIn('2️⃣ No: es una regresión…', questions[0]['text'])
+        self.assertNotIn('Rama:', questions[0]['text'])
+        self.assertTrue(all(len(row) == 1 for row in questions[0]['reply_markup']['inline_keyboard']))
+
+    def test_background_question_is_a_separate_message_with_mobile_buttons(self):
+        self.gateway.background = True
+        op = self.create('auto', instruction='Revisa el resumen')
+        self.say('/approve ' + op['id'])
+        self.gateway.close()
+        questions = [params for method, params in self.transport.calls if method == 'sendMessage'
+                     and params['text'].startswith('❓ Necesito que decidas\n')]
+        self.assertEqual(len(questions), 1)
+        self.assertIn('2️⃣ No: es una regresión…', questions[0]['text'])
+        self.assertTrue(all(len(row) == 1 for row in questions[0]['reply_markup']['inline_keyboard']))
+
+    def test_long_question_and_option_preserve_whole_words(self):
+        question = '¿' + 'El resumen completo sigue siendo correcto y legible. ' * 10 + 'Seguimos?'
+        consequence = 'La consecuencia completa debe quedar disponible para la decisión del propietario'
+        request = telegram_ops.decision_request(question + '\nSí → ' + consequence + '\nNo → parar')
+        self.assertEqual(request['question'], question)
+        self.assertEqual(request['options'][0], 'Sí: ' + consequence)

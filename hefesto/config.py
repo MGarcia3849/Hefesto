@@ -68,6 +68,7 @@ POSITIVE_INTS: tuple[tuple[str, ...], ...] = (
 )
 
 DEFAULTS_PATH = FRAMEWORK_ROOT / "hefesto.toml"
+TELEGRAM_DEFAULTS = {"approval_ttl_minutes": 0, "pin_ttl_minutes": 30}
 
 
 def global_toml_path() -> Path:
@@ -178,7 +179,7 @@ def load(project: Path | None = None, validate_layers: bool = True) -> Config:
         psettings = _load_settings(project_settings_path(project))
         if psettings.get("config"):
             layers.append(Layer("project-settings", project_settings_path(project), psettings["config"]))
-    data: dict[str, Any] = {}
+    data: dict[str, Any] = {"telegram": dict(TELEGRAM_DEFAULTS)}
     for layer in layers:
         data = deep_merge(data, layer.data)
     cfg = Config(data=data, layers=layers, project=project, settings=psettings)
@@ -272,10 +273,20 @@ def validate(cfg: Config) -> list[str]:
     errors: list[str] = []
 
     schema = _load_toml(DEFAULTS_PATH)
+    schema["telegram"] = dict(TELEGRAM_DEFAULTS)
     schema.setdefault("quota", {})
     for layer in cfg.layers[1:]:
         _check_unknown(layer.data, schema, (), errors, str(layer.path))
     data = cfg.data
+    telegram = data.get("telegram", {})
+    if not isinstance(telegram, dict):
+        errors.append("telegram debe ser una tabla")
+    else:
+        for key, default in TELEGRAM_DEFAULTS.items():
+            value = telegram.get(key, default)
+            if type(value) is not int or value < (1 if key == "pin_ttl_minutes" else 0):
+                errors.append(f"telegram.{key} debe ser un entero "
+                              + ("positivo" if key == "pin_ttl_minutes" else "no negativo"))
     hermes = data.get("hermes", {})
     if not isinstance(hermes, dict):
         errors.append("hermes debe ser una tabla")
@@ -484,3 +495,12 @@ def set_setting(path: Path, keys: tuple[str, ...], value: Any) -> None:
     else:
         node[keys[-1]] = value
     write_settings(path, data)
+
+
+def autonomy() -> dict:
+    """Consentimiento global independiente de la configuración de los proyectos."""
+    try:
+        data = read_json(hefesto_home() / "autonomy.json")
+        return data if isinstance(data, dict) and type(data.get('self_repair')) is bool else {}
+    except (OSError, ValueError, TypeError):
+        return {}

@@ -1,0 +1,85 @@
+{
+  "attempts": 1,
+  "base_commit": "dd45960559b378ed9888e622aa47ee6a73515407",
+  "branch": "hefesto/fase-48-el-piloto-espera-las-decisiones-del-usuario",
+  "commit": "1ce7d9580030de9dc7b9e834e6ee49ff3deca32a",
+  "contract": [],
+  "created_at": "2026-11-20T21:43:24+00:00",
+  "files": [
+    {
+      "path": "hefesto/approval.py",
+      "sha256": "e81906da2adc0f3a82d4f94c0eba7e30d033ef18a02fb3a7a6595d420ed29c5e"
+    },
+    {
+      "path": "hefesto/claude_trust.py",
+      "sha256": "5fb7c281b089e31f3c3496db2eac6f4e338436092e15fe017598e0e4ca272e68"
+    },
+    {
+      "path": "hefesto/loop.py",
+      "sha256": "f461376d182caf6afa2ef653d35a1a711210bfb8d3f34e37a6b0191e02d8810c"
+    },
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "9e9e08829b8d80ad57501a3c453edd0eb8c641d749cc924252027450b38247ce"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "b8b26d3a4c85b3ec267d48630de4572b629df4082ad287ac2c84dae23ef07dbf"
+    },
+    {
+      "path": "tests/test_telegram_clean.py",
+      "sha256": "9ef2c235a6d0f3db65ddbf985046b523315cc054d3cdb4619c6296fdf57a3b47"
+    },
+    {
+      "path": "tests/test_telegram_decisions.py",
+      "sha256": "d5d392fcd9ca5e4bc43adb5f19c5f19e1b0a60c572546722a1d741b0569b6337"
+    }
+  ],
+  "phase": "Fase 48 — El piloto espera las decisiones del usuario",
+  "prev_sha256": "79a978ac0f4bd334b970d6cad31600c147218f23159187e47eb23a957d428974",
+  "prev_task_id": "TASK-4703",
+  "providers": [
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T21:42:12+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "El piloto pregunta las decisiones con botones y espera",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "8ee1df4ddc6d",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "9f1c6bbeabb4",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "8ee1df4ddc6d",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 188,
+  "task_id": "TASK-4801",
+  "title": "Cuando el Core o el orquestador piden una decisión, el piloto pregunta con botones y espera",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_decisions tests.test_telegram_autopilot tests.test_telegram_selfheal tests.test_telegram_clean && python tools/dev.py lint",
+    "duration_seconds": 69.205,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4801-a1-2026-11-20T214322+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n....\n----------------------------------------------------------------------\nRan 53 tests in 67.079s\n\nOK",
+    "sha256": "97ea3e2abfa3e2910dae55d7a909bf10887cd1a286b90b75b6ec98a18cdb4e83",
+    "trust": "auto"
+  }
+}

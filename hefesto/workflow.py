@@ -79,7 +79,7 @@ def mark_started(project: Path, task: roadmap.Task, data: dict[str, Any], extra:
 
 def start(project: Path, task_id: str) -> dict[str, Any]:
     """Arranca una tarea: comprueba, sitúa el trabajo en la rama de la fase y marca `[~]`."""
-    from hefesto import gitops
+    from hefesto import approval, gitops
 
     with project_lock(project):
         data = state.load(project)
@@ -92,6 +92,7 @@ def start(project: Path, task_id: str) -> dict[str, Any]:
         workdir = Path(info["workdir"])
         extra = {"phases": phases, "branch": info["branch"], "isolation": info["isolation"],
                  "workdir": str(workdir), "task_base": gitops.head(workdir)}
+        approval.save_motion_baseline(project, workdir, task.id)
         return mark_started(project, task, data, extra)
 
 

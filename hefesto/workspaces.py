@@ -177,6 +177,8 @@ def add_project(project_id: str, path: Path | str, name: str | None = None,
         if any(p.id == project_id for p in projects):
             raise HefestoError("El ID de proyecto ya está registrado.", EXIT_INPUT)
         _save_projects([*projects, project])
+    from hefesto import claude_trust
+    claude_trust.try_trust(project.path, 'registro aprobado en terminal')
     return project
 
 
@@ -237,14 +239,20 @@ def _key(chat_id: int, thread_id: int | None) -> str:
     return f"{chat_id}:{thread_id if thread_id is not None else 'general'}"
 
 
-def bind(chat_id: int, thread_id: int | None, project_id: str, paths=()) -> None:
+def bind(chat_id: int, thread_id: int | None, project_id: str, paths=(), *, locked: bool = False) -> None:
     project = resolve(project_id)
     limits = validate_paths(project, paths)
     key = _key(chat_id, thread_id)
     with Lock(bindings_path().with_suffix(".lock")):
         data = _bindings()
-        data[key] = {'project': project.id, 'paths': list(limits)} if limits else project.id
+        data[key] = ({'project': project.id, 'paths': list(limits), 'locked': locked}
+                     if locked else {'project': project.id, 'paths': list(limits)} if limits else project.id)
         util.atomic_write_json(bindings_path(), data)
+
+
+def locked(chat_id: int, thread_id: int | None) -> bool:
+    binding = _bindings().get(_key(chat_id, thread_id))
+    return thread_id is not None and isinstance(binding, dict) and binding.get('locked') is True
 
 
 def unbind(chat_id: int, thread_id: int | None) -> None:
@@ -379,7 +387,7 @@ def _register_folder(project: Project, operation: dict, store) -> Project:
     saved = store.get(operation['id'])
     target = register_target(project.path)
     if (saved != operation or saved['status'] != 'running' or saved['action'] != 'register'
-            or store.clock() >= saved['expires_at']
+            or store._expired(saved)
             or telegram_ops._digest(saved['scope']) != saved['scope_sha256']
             or saved['scope'] != {'destination': str(target.path), 'instruction': saved['instruction'],
                                   'editor': saved['scope'].get('editor')}
@@ -388,6 +396,8 @@ def _register_folder(project: Project, operation: dict, store) -> Project:
     with Lock(registry_path().with_suffix('.lock')):
         target = register_target(project.path)
         _save_projects([*list_projects(), target])
+    from hefesto import claude_trust
+    claude_trust.try_trust(target.path, 'registro aprobado en Telegram')
     return target
 
 
@@ -453,6 +463,7 @@ def _register_clone(project: Project, operation: dict, store) -> Project:
     from hefesto import telegram_ops
     saved = store.get(operation['id'])
     if (saved != operation or saved['status'] != 'running' or saved['action'] != 'clone'
+            or store._expired(saved)
             or telegram_ops._digest(saved['scope']) != saved['scope_sha256']
             or str(project.path) != saved['scope']['destination'] or project.id != saved['project']):
         raise HefestoError('No hay operación de clonado aprobada en ejecución.', EXIT_BLOCKED)
@@ -464,6 +475,8 @@ def _register_clone(project: Project, operation: dict, store) -> Project:
         if any(p.id == registered.id for p in projects):
             raise HefestoError('ID ya registrado.', EXIT_INPUT)
         _save_projects([*projects, registered])
+    from hefesto import claude_trust
+    claude_trust.try_trust(registered.path, 'clonado aprobado en Telegram')
     return registered
 
 

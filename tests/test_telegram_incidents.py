@@ -150,7 +150,7 @@ class IncidentTests(OpsCase):
         self.assertIn('DATOS NO CONFIABLES', self.ask.call_args.args[0])
         op = self.proposal()
         self.assertEqual((op['chat'], op['actor'], op['thread']), (OWNER, OWNER, None))
-        self.assertEqual(op['expires_at'] - op['created_at'], 86400)
+        self.assertIsNone(op['expires_at'])
 
     def test_reporter_cannot_approve_or_read_other_project(self):
         self.report()
@@ -203,17 +203,19 @@ class IncidentTests(OpsCase):
         self.gateway.executor.assert_not_called()
         self.assertEqual(self.records.get(1)['state'], 'rechazada')
 
-    def test_expired_or_changed_binding_cannot_be_approved(self):
+    def test_noexpiry_proposal_still_requires_unchanged_binding(self):
         workspaces.bind(GROUP, 10, 'demo', ['src'])
         self.report()
         op = self.proposal()
+        self.assertIsNone(op['expires_at'])
+        self.now[0] += 90 * 86400
         workspaces.bind(GROUP, 10, 'demo')
         with self.assertRaises(HefestoError):
             self.store.approve(op['id'], OWNER, OWNER)
         workspaces.bind(GROUP, 10, 'demo', ['src'])
-        self.now[0] += incidents.APPROVAL_TTL + 1
-        with self.assertRaises(HefestoError):
-            self.store.approve(op['id'], OWNER, OWNER)
+        approved = self.store.approve(op['id'], OWNER, OWNER)
+        self.assertEqual(approved['id'], op['id'])
+        self.gateway.executor.assert_not_called()
 
     def test_review_failure_is_reported_without_a_proposal(self):
         self.ask.return_value = hermes_bridge.Result(False, 'private internal error', [], 1)

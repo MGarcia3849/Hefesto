@@ -292,7 +292,8 @@ def checkpoint(project: Path, workdir: Path, cfg: config.Config, task: roadmap.T
     data = state.load(project)
     base = (data.get("task_base") if data.get("status") == "IN_PROGRESS"
             and data.get("current_task_id") == task.id else None) or "HEAD"
-    approval.gate(project, workdir, base, task.kind, "checkpoint", consume=True)
+    approval.gate(project, workdir, base, task.kind, "checkpoint", consume=True,
+                  preexisting=approval.load_motion_baseline(project, task.id))
     is_local = bool(getattr(cfg, "settings", None) and cfg.settings.get("install_mode") == "local")
     if not is_local and include_control:
         sync_control_files(project, workdir, cfg)
@@ -462,6 +463,8 @@ def managed_worktree_links(project: Path, worktree: Path) -> list[str]:
 
 def link_worktree(project: Path, worktree: Path, paths: list[str] | tuple[str, ...]) -> list[str]:
     """Enlaza carpetas ignoradas de `project` en `worktree` y registra los enlaces creados."""
+    from hefesto import claude_trust
+    claude_trust.try_trust(worktree, 'worktree creado por Hefesto', parent=project)
     cleaned = [_clean_link_path(raw) for raw in paths]
     if not cleaned or not worktree.exists() or project.resolve() == worktree.resolve():
         return []
@@ -549,4 +552,8 @@ def remove_worktree(project: Path, worktree: Path, force: bool = False) -> subpr
                 reg.unlink()
             except OSError:
                 pass
-    return git(project, *args, check=False)
+    result = git(project, *args, check=False)
+    if result.returncode == 0:
+        from hefesto import claude_trust
+        claude_trust.try_trust(worktree, 'limpieza de worktree', removing=True)
+    return result

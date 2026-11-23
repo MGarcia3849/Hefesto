@@ -1,0 +1,87 @@
+{
+  "attempts": 1,
+  "base_commit": "d6ae3294feb81f34eec24dac4896da6699204384",
+  "branch": "hefesto/fase-51-autonomia-total-una-confirmacion-al-principio-y-nada-mas-hasta-terminar",
+  "commit": "46937ee5bfe5f30316819e5ffac2ae902ecaef87",
+  "contract": [],
+  "created_at": "2026-11-23T12:14:40+00:00",
+  "files": [
+    {
+      "path": "tests/test_hermes_telegram.py",
+      "sha256": "7fb27a13115e08ece9a6e793827d587edc537b02e89f7391ed69e2b762801213"
+    },
+    {
+      "path": "tests/test_motion_gate_robust.py",
+      "sha256": "ea299812939a2bcd507dcd3b2d63ef55fbaf9857993edc49d1d51437753efbac"
+    },
+    {
+      "path": "tests/test_reliability.py",
+      "sha256": "78d38e0a8eaee491ffef64b95fbdb01781be1523244483367a156a88b172ac17"
+    },
+    {
+      "path": "tests/test_telegram_e2e.py",
+      "sha256": "afc0a3adbd9d27ba73aa3fb78033c79365b1effcd30224ccb1646502d0b67531"
+    },
+    {
+      "path": "tests/test_telegram_editors.py",
+      "sha256": "71aa123e46e3fca2a67bb3722073177e56accc5a6383c09078f24d5e1342af82"
+    },
+    {
+      "path": "tests/test_telegram_ops.py",
+      "sha256": "342736816d904d2e28dac67493da439ea858c2e6fa7c4815b95afbfc3262aeaf"
+    }
+  ],
+  "phase": "Fase 51 — Autonomía total: una confirmación al principio y nada más hasta terminar",
+  "prev_sha256": "cd348fcbdb0d9eec94d32970586ac7c011e75dfe0f7e163dfc2d2155dc7e8136",
+  "prev_task_id": "TASK-5105",
+  "providers": [
+    "claude:sonnet",
+    "codex:gpt-6.1-sol:low",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-23T12:12:41+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6.1-sol:low"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini OK: 6 ficheros de tests alineados sin tocar hefesto/ ni ContractDefinitionTests",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "61dc6a0a8300",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "7555697919d8",
+      "success": false
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol:low",
+      "role": "core",
+      "run_id": "7555697919d8",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "61dc6a0a8300",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 207,
+  "task_id": "TASK-5114",
+  "title": "Alinear contratos y tests de regresión heredados con TASK-5103 (/detalles), TASK-4801 (log de enlaces omitidos) y ERROR_CLASSES ampliado",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_ops tests.test_telegram_e2e tests.test_telegram_editors tests.test_hermes_telegram tests.test_reliability tests.test_motion_gate_robust tests.test_telegram_decisions tests.test_telegram_quiet && python tools/dev.py lint",
+    "duration_seconds": 116.436,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5114-a1-2026-11-23T121437+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.......\n----------------------------------------------------------------------\nRan 166 tests in 114.187s\n\nOK",
+    "sha256": "b4056fb03c813a5a64a1c7ce877d50d6df0bfcbfdf4fba10a0dbf3151d1e31f9",
+    "trust": "auto"
+  }
+}

@@ -1,0 +1,69 @@
+{
+  "attempts": 1,
+  "base_commit": "0b3822a95fff73f2a47c6f640516366cd28a47d8",
+  "branch": "hefesto/fase-51-autonomia-total-una-confirmacion-al-principio-y-nada-mas-hasta-terminar",
+  "commit": "e6e6069948be9af88e3a1a5b608c8ff2969be4b0",
+  "contract": [],
+  "created_at": "2026-11-21T12:21:06+00:00",
+  "files": [
+    {
+      "path": "hefesto/adapters/claude.py",
+      "sha256": "acce329566f6a8353ee4b6b233efdb241a691b0e326047c4753e3aed79322086"
+    },
+    {
+      "path": "hefesto/loop.py",
+      "sha256": "b0ce96c31b8ce707aa4e7bb219dd89eb78c14b0941f434c817cb664dfcca37df"
+    },
+    {
+      "path": "tests/test_agent_permissions.py",
+      "sha256": "a46d641e4792f989b19c152f067593f6c5ba7b84bb03b5ca5a89a98c3370ae23"
+    }
+  ],
+  "phase": "Fase 51 — Autonomía total: una confirmación al principio y nada más hasta terminar",
+  "prev_sha256": "2d5f1d07888d7bb01ed0c5b455af1bfb8863a20d219e9cc8bc98948db657c93f",
+  "prev_task_id": "TASK-5106",
+  "providers": [
+    "claude:sonnet",
+    "codex:gpt-6.1-sol"
+  ],
+  "review": {
+    "at": "2026-11-21T12:20:39+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "El orquestador y los trabajadores ven el worktree y el proyecto principal",
+    "reviewer": "claude:sonnet",
+    "run_id": "78d25b3a6142",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "3eb0ac4df9de",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "78d25b3a6142",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 198,
+  "task_id": "TASK-5109",
+  "title": "El orquestador Claude puede leer el worktree de la tarea y usar comandos de solo lectura",
+  "verify": {
+    "command": "python -m unittest tests.test_agent_permissions tests.test_environment_blocks && python tools/dev.py lint",
+    "duration_seconds": 18.876,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5109-a1-2026-11-21T122059+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (170 ficheros Python)\n....................Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.....Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n..\n----------------------------------------------------------------------\nRan 30 tests in 16.733s\n\nOK",
+    "sha256": "9ebcfcb8cc6aacb002007ce7313d86a505df9f93e1b3fa86922751468cfd235a",
+    "trust": "auto"
+  }
+}

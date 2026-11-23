@@ -1,0 +1,77 @@
+{
+  "attempts": 1,
+  "base_commit": "a2f8354684efc8aa970fba45fd9e8970a399c863",
+  "branch": "hefesto/fase-50-preguntas-claras-narracion-de-empresa-y-el-piloto-que-cierra-tareas",
+  "commit": "e35fc271459357df2f4ee7712a98ea47354efb05",
+  "contract": [],
+  "created_at": "2026-11-20T23:54:14+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "df33da425a5d840be73002fefa74640c3e99f42594ca39bca5feb0b60c8af45f"
+    },
+    {
+      "path": "hefesto/telegram_service.py",
+      "sha256": "305cef70aed65f1817265760e2ee6d16b12320e6608e99b0b2b3f4897a1b82ef"
+    },
+    {
+      "path": "tests/test_telegram_autopilot_close.py",
+      "sha256": "5ac154cf4ae68aefdd94cafd3a489656f033e94f574ad0ff93c781738862b397"
+    },
+    {
+      "path": "tests/test_telegram_questions_clear.py",
+      "sha256": "a34e29fde11f3b600accc785cbe9741a4559d9c8a256cb9264079ffda265cb2d"
+    },
+    {
+      "path": "tests/test_telegram_service.py",
+      "sha256": "3ab1ac7c221490411ee1e6d0e4d4c83d1e40bf5638440a2e0972a2f6118e7b8b"
+    }
+  ],
+  "phase": "Fase 50 — Preguntas claras, narración de empresa y el piloto que cierra tareas",
+  "prev_sha256": "8a4ef2c05ae510b62f5aebcd6652ce050b19fba137724f254fbe0a9b5af2dd36",
+  "prev_task_id": "TASK-5001",
+  "providers": [
+    "claude:sonnet",
+    "codex:gpt-6.1-sol"
+  ],
+  "review": {
+    "at": "2026-11-20T23:53:13+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "El piloto cierra tareas y el bot se relanza solo tras cortes de red",
+    "reviewer": "claude:sonnet",
+    "run_id": "d7b88f57f875",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "b1984106459d",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "d7b88f57f875",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 192,
+  "task_id": "TASK-5002",
+  "title": "El piloto cierra las tareas: cuando el trabajo de una tarea está hecho, pasa a revisión y done en vez de volver a planificar",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_autopilot_close tests.test_telegram_autopilot && python tools/dev.py lint",
+    "duration_seconds": 57.592,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5002-a1-2026-11-20T235412+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.\n----------------------------------------------------------------------\nRan 33 tests in 55.190s\n\nOK",
+    "sha256": "38f85eb14379364313f2b72e884a10a3fa0c9dafc94043a2707b584a23381bad",
+    "trust": "auto"
+  }
+}

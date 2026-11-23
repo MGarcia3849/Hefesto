@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "base_commit": "4976c2c6093e7e17e37465dac2c308075b738f2b",
+  "branch": "hefesto/fase-51-autonomia-total-una-confirmacion-al-principio-y-nada-mas-hasta-terminar",
+  "commit": "9dc80fb4a1a638cdc6bc600c455f42a33c88c59e",
+  "contract": [],
+  "created_at": "2026-11-23T07:42:18+00:00",
+  "files": [
+    {
+      "path": "hefesto/approval.py",
+      "sha256": "182158de7b967d6aae60b9b1797e0d2a80a70dbd9b3b9a0916d3a33b4efbf532"
+    },
+    {
+      "path": "tests/test_approval_static_fonts.py",
+      "sha256": "1f9ef9c97a5b47624e01cad37d63c2092932e48477c6e910fa31d05d8ea2dc02"
+    }
+  ],
+  "phase": "Fase 51 — Autonomía total: una confirmación al principio y nada más hasta terminar",
+  "prev_sha256": "5a4062955e158ccee03deb3c41fb66df7fb377a1444f953491c32dc531117c31",
+  "prev_task_id": "TASK-5108",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-23T07:41:09+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revisión independiente Gemini pass; _STATIC_FONTS exime .ttf/.otf/.woff/.woff2 en detect_motion y motion_findings, medios/binarios desconocidos y contrato test_addon_approval intactos, 75/75 tests y lint OK",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "bfa5315d5226",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "8e4fa17a2f63",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "bfa5315d5226",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 204,
+  "task_id": "TASK-5113",
+  "title": "No bloquear fuentes tipográficas estáticas (.ttf, .otf, .woff, .woff2) como motion-graphic en approval.py",
+  "verify": {
+    "command": "python -m unittest tests.test_approval_static_fonts tests.test_addon_approval tests.test_motion_gate_android && python tools/dev.py lint",
+    "duration_seconds": 67.251,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5113-a1-2026-11-23T074216+0000.log",
+    "output_summary": "  kind: web\n  effect: animation\n  id: PROP-A35038990CC9\n  sha256: 905274fd12474c306f0add3d73337437a7b8f24344d9acc240cca7656beded8d\n  description: Movimiento animation en web/index.html\nÁmbito exacto de aprobación:\n  project: proyecto-c686a1c8df48\n  page: web/index.html\n  kind: web\n  effect: animation\n  id: PROP-AE1631DD79C7\n  sha256: b1f5b598264e1bbf2a541da1ee4b75d80ccb7ee3d32ab07cb6b46aa253176a36\n  description: Movimiento animation en web/index.html\nlint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (173 ficheros Python)\n...........................................................................\n----------------------------------------------------------------------\nRan 75 tests in 65.154s\n\nOK",
+    "sha256": "d33de3bf4cbbbfd7ba5e636e087a9208fb8bbee284c3d5c299ed80c3caec5c4e",
+    "trust": "auto"
+  }
+}

@@ -1,0 +1,76 @@
+{
+  "attempts": 2,
+  "base_commit": "cfe9c762e7b8d61c08f016d01c72813627005071",
+  "branch": "hefesto/fase-51-autonomia-total-una-confirmacion-al-principio-y-nada-mas-hasta-terminar",
+  "commit": "c81a3577de36b4a1223d0607d6b58cd63de09ccf",
+  "contract": [],
+  "created_at": "2026-11-23T04:35:23+00:00",
+  "files": [
+    {
+      "path": "hefesto/limits.py",
+      "sha256": "2df883534cdb1abc6fba25a9e5d3858bf7239cf8bd54f777961d02b404fc4eb4"
+    },
+    {
+      "path": "tests/test_limits_robustness.py",
+      "sha256": "92b727ded2031080210b0fe8a156f86bd7f4d1863df311f399791825b3860840"
+    }
+  ],
+  "phase": "Fase 51 — Autonomía total: una confirmación al principio y nada más hasta terminar",
+  "prev_sha256": "0f0b2bc811b83dfc5857eec52c655e7e3a58fee8a5f264f6d309c9d20f4a3cd8",
+  "prev_task_id": "TASK-5110",
+  "providers": [
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-23T04:34:54+00:00",
+    "attempt": 1,
+    "authors": [
+      "gemini:gemini-3.8-flash-medium"
+    ],
+    "exception": null,
+    "notes": "Revisión independiente Codex pass tras eliminar break, añadir desempate line_idx y 5 regresiones; 29/29 tests y lint OK",
+    "reviewer": "codex:gpt-6.1-sol",
+    "run_id": "7395897c74a7",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "runner",
+      "run_id": "68ef2de415f4",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "reviewer",
+      "run_id": "aa75b16c86bf",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "runner",
+      "run_id": "7897e7507b44",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "reviewer",
+      "run_id": "7395897c74a7",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 200,
+  "task_id": "TASK-5111",
+  "title": "Elegir el evento de cuota más reciente en codex_limits() aunque Windows no actualice st_mtime",
+  "verify": {
+    "command": "python -m unittest tests.test_limits_watch tests.test_limits_robustness && python tools/dev.py lint",
+    "duration_seconds": 26.819,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5111-a2-2026-11-23T043521+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (170 ficheros Python)\n.............................\n----------------------------------------------------------------------\nRan 29 tests in 24.634s\n\nOK",
+    "sha256": "86790c818a0d2f071627551ad704920aa9435fdec0040dc65df2a48dfc009446",
+    "trust": "auto"
+  }
+}

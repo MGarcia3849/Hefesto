@@ -129,7 +129,10 @@ class ButtonTests(OpsCase):
         self.executor.assert_not_called()
 
     def test_multiple_pending_asks_with_buttons(self) -> None:
-        first, second = self.create(), self.create()
+        self.say('/plan Revisa el calendario')
+        first = self.store.list()[-1]
+        self.say('/plan Revisa el formulario')
+        second = self.store.list()[-1]
         reply = self.say('sí')
         self.assertIn('¿Cuál operación?', reply)
         keyboard = self.transport.calls[-1][1]['reply_markup']['inline_keyboard']
@@ -150,11 +153,15 @@ class ButtonTests(OpsCase):
         normal.assert_called_once()
 
     def test_pending_filter_uses_actor_topic_and_expiry(self) -> None:
-        expired = self.create()
+        self.gateway.settings = telegram.Settings(
+            frozenset({OWNER, STRANGER}), frozenset({GROUP}), 100, approval_ttl_minutes=5)
+        self.say('/plan Revisa el calendario')
+        expired = self.store.list()[-1]
         self.now[0] += 301
         other = self.create(actor=STRANGER)
         another_topic = self.create(thread=20)
-        target = self.create()
+        self.say('/plan Revisa el formulario')
+        target = self.store.list()[-1]
         self.say('sí')
         self.assertEqual(self.store.get(target['id'])['status'], 'done')
         for op in (expired, other, another_topic):

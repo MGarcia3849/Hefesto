@@ -20,7 +20,15 @@ _EFFECT = re.compile(r'\b(envi\w*|mand\w*|borr\w*|elimin\w*|muev\w*|mov\w*|insta
 _PROJECT = re.compile(r'\b(proyecto|repositorio|hefesto|roadmap|commit|git|codigo|bug|fallo)\b|'
                       r'/(?:deploy|run|finish|push)\b|^(?:corrige|arregla)\b')
 _WORK = re.compile(r'\b(arregla\w*|corrige\w*|implementa\w*|anade\w*|agrega\w*|cambia\w*|'
-                    r'crea\w*|haz\w*|mejora\w*|refactoriza\w*|elimina\w*|actualiza\w*)\b', re.I)
+                    r'crea\w*|haz\w*|mejora\w*|refactoriza\w*|elimina\w*|actualiza\w*|'
+                    # 2026-11-21: «quiero un revíselo visual… y mira a ver por qué el tablero tarda» no se entendía.
+                    # Solo formas verbales (imperativo, infinitivo, subjuntivo y enclíticos), nunca sustantivos
+                    # como «revisión», «análisis», «investigación» u «optimización».
+                    r'revis(?:a|ar|ad|e|es|en)(?:lo|la|los|las|me|nos|selo)?|reviselo|'
+                    r'mira(?:r)?(?:lo|la|los|las|me)?|'
+                    r'(?:analiz|investig|optimiz|diagnostic|redisen|aceler|depur)'
+                    r'(?:a|ar|ad|e|es|en)(?:lo|la|los|las|me)?|'
+                    r'compru[e]b(?:a|e|es|en)(?:lo|la|los|las)?|comprobar(?:lo|la)?)\b', re.I)
 _QUESTION_START = re.compile(r'^(?:que|como|cual|quien|donde|estado|explica|cuentame|dime)\b')
 _QUESTION_PHRASE = re.compile(r'\b(?:que tienes que ver|que es|como va|en que estado)\b')
 

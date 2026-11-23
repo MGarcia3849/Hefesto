@@ -1,0 +1,57 @@
+{
+  "attempts": 1,
+  "base_commit": "f604ebf9cf41cc01c61233c8e1a011cab22ee8e4",
+  "branch": "hefesto/fase-51-autonomia-total-una-confirmacion-al-principio-y-nada-mas-hasta-terminar",
+  "commit": "5820981f6c711b668971f4c09d1f3731de8b868b",
+  "contract": [],
+  "created_at": "2026-11-23T01:58:01+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "26c64fb56ea69cfb170d326a01083e8e190951c027974391c836fbbfe044a05d"
+    },
+    {
+      "path": "tests/test_telegram_questions_clear.py",
+      "sha256": "5f0dc5440a2436a0e542298b6baeaee5e7e570d0f699dd62900d8ff1b571650f"
+    }
+  ],
+  "phase": "Fase 51 — Autonomía total: una confirmación al principio y nada más hasta terminar",
+  "prev_sha256": "9cf6aed7c033a31b95d2c626e9edadcef00335ac95afa26c0f406a178475b69c",
+  "prev_task_id": "TASK-5109",
+  "providers": [
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-23T01:57:06+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Alias de progreso cubiertos; respuesta directa de estado sin Hermes; chat y tema conservados; 29 tests y lint OK",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "325fa7d053e8",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "325fa7d053e8",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 199,
+  "task_id": "TASK-5110",
+  "title": "Responder «Cómo vas» desde el estado sin esperar a Hermes",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_questions_clear tests.test_telegram_background && python tools/dev.py lint",
+    "duration_seconds": 36.991,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5110-a1-2026-11-23T015756+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: No se puede actualizar la confianza: .claude.json no existe o no es JSON v�lido. Abre Claude una vez; Hefesto no lo crea ni lo repara.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.\n----------------------------------------------------------------------\nRan 29 tests in 34.816s\n\nOK",
+    "sha256": "8931ddce620868a6ea4a67a22b40242b40e2029bc927450343966b9cbf9b8aa0",
+    "trust": "auto"
+  }
+}

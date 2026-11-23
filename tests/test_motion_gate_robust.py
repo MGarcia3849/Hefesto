@@ -99,10 +99,11 @@ class MotionGateRobustTests(HefestoTestCase):
         external.mkdir()
         (external / "animated.css").write_text(MOTION, encoding="utf-8")
         self.dir_link(external, ".claude/skills/animations")
-        with self.assertLogs("hefesto.approval", level="WARNING") as captured:
+        with mock.patch("hefesto.log.event") as event:
             self.assertEqual(self.gate(), [])
-        self.assertIn(".claude/skills/animations", "\n".join(captured.output))
-        self.assertIn("omitido", "\n".join(captured.output))
+        self.assertTrue(any(call.args[1] == "motion" and "omitido" in str(call).lower()
+                            and ".claude/skills/animations" in str(call)
+                            for call in event.call_args_list))
 
     def test_untracked_broken_link_is_reported_and_skipped(self) -> None:
         link = self.project / "broken.css"
@@ -110,8 +111,10 @@ class MotionGateRobustTests(HefestoTestCase):
             os.symlink(self.tmp / "missing.css", link)
         except OSError as exc:
             self.skipTest(f"El sistema no permite crear symlinks: {exc}")
-        with self.assertLogs("hefesto.approval", level="WARNING"):
+        with mock.patch("hefesto.log.event") as event:
             self.assertEqual(self.gate(), [])
+        self.assertTrue(any(call.args[1] == "motion" and "omitido" in str(call).lower()
+                            and "broken.css" in str(call) for call in event.call_args_list))
 
     def test_tracked_file_with_link_ancestor_still_aborts(self) -> None:
         (self.project / "src/tracked.css").unlink()

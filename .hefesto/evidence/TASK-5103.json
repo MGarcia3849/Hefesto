@@ -1,0 +1,86 @@
+{
+  "attempts": 3,
+  "base_commit": "a230eddc034cf15622b56a853da1449b42fdceb5",
+  "branch": "hefesto/fase-51-autonomia-total-una-confirmacion-al-principio-y-nada-mas-hasta-terminar",
+  "commit": "a019e4fae25453c9b325471515a9ee548e0b861d",
+  "contract": [],
+  "created_at": "2026-11-23T11:06:55+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "b7ffbd5029825e2b00beb7e91645990074abccfa7360f1b0babead730eb83e41"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "a0fdcde29b2bb301c8cd1ef82b13f1c6c76ec7974b6810dd5474f9be8fa39a73"
+    },
+    {
+      "path": "hefesto/telegram_progress.py",
+      "sha256": "63ca40151ebc85c708d8a253f38298484fc308db8de87b4dbed6cf88d652d21d"
+    },
+    {
+      "path": "tests/test_telegram_quiet.py",
+      "sha256": "f9c1c5f2c55d4ec528c48d223a84c3b8c3aa9619e4a6fb01a4fea4df4529e76b"
+    }
+  ],
+  "phase": "Fase 51 — Autonomía total: una confirmación al principio y nada más hasta terminar",
+  "prev_sha256": "c2c057916369245faefcd2ee1142950f6c5b1d76202c60ef55eb579cf931af5c",
+  "prev_task_id": "TASK-5113",
+  "providers": [
+    "codex:gpt-6-luna",
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-23T11:06:37+00:00",
+    "attempt": 2,
+    "authors": [
+      "codex:gpt-6-luna",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Revisión independiente Gemini pass; mensaje vivo con cabecera y reintentos, resumen final limpio, deduplicación por operación, /detalles, parser de skills limpio, 30/30 verify y 148/148 Telegram tests OK",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "ee4b3a709a8f",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "efa2a9d99a09",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "a658de0ab6a9",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "42218c9aebe0",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "ee4b3a709a8f",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 205,
+  "task_id": "TASK-5103",
+  "title": "Mensajes mínimos: un único mensaje vivo por encargo y un resumen final",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_quiet tests.test_telegram_progress tests.test_telegram_clean && python tools/dev.py lint",
+    "duration_seconds": 15.618,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5103-a3-2026-11-23T110653+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (174 ficheros Python)\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n...................Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n....\n----------------------------------------------------------------------\nRan 30 tests in 13.469s\n\nOK",
+    "sha256": "15df83aeed053f85735afba33c03f55b53d4ae37b90f3c9bba269bcc5f611c7a",
+    "trust": "human"
+  }
+}

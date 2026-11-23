@@ -1,0 +1,77 @@
+{
+  "attempts": 1,
+  "base_commit": "26009684acc06b68f54e7804be77baff3376e35e",
+  "branch": "hefesto/fase-51-autonomia-total-una-confirmacion-al-principio-y-nada-mas-hasta-terminar",
+  "commit": "2099329363997b60f3f9b7acd5547ce09d458af0",
+  "contract": [],
+  "created_at": "2026-11-21T10:33:24+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "492b41dd43414e5d10123ffc2e2e3e822beca3d0d02bcf193ad12a63194ee03e"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "84d8052d17e3ff63b3273930574447a39ce9c1b8f99036fd212d27a4d2eeaef7"
+    },
+    {
+      "path": "tests/test_telegram_autonomy.py",
+      "sha256": "8ba7a45f1747543c857f476d5d554444c5ff892f6393c62a4958f1558c243e6f"
+    },
+    {
+      "path": "tests/test_telegram_chat.py",
+      "sha256": "5584200c523b685e6f4eb0e91213a6222791c3d7d53764de73e1ef9f9a4410c2"
+    },
+    {
+      "path": "tests/test_telegram_noexpiry.py",
+      "sha256": "0b73b19fb3aa74f460450a8a052635419593092e0344f15d9653b0918229951f"
+    }
+  ],
+  "phase": "Fase 51 — Autonomía total: una confirmación al principio y nada más hasta terminar",
+  "prev_sha256": "63aa343eb39b0f12e1742dc38143beb7b2b47bbe86b78ebb1d47aa2b0f0528f1",
+  "prev_task_id": "TASK-5101",
+  "providers": [
+    "claude:sonnet",
+    "codex:gpt-6.1-sol"
+  ],
+  "review": {
+    "at": "2026-11-21T10:32:13+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Confirmación única del encargo y sin preguntas posteriores salvo acciones sensibles",
+    "reviewer": "claude:sonnet",
+    "run_id": "fc0a10847d94",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "bbe0269f3fd8",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "fc0a10847d94",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 195,
+  "task_id": "TASK-5102",
+  "title": "Una sola confirmación: el piloto explica lo que ha entendido, se aprueba una vez y no vuelve a preguntar hasta terminar",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_autonomy tests.test_telegram_autopilot tests.test_telegram_decisions && python tools/dev.py lint",
+    "duration_seconds": 68.211,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5102-a1-2026-11-21T103322+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.\n----------------------------------------------------------------------\nRan 52 tests in 66.057s\n\nOK",
+    "sha256": "7391c1f8a33db6c426c42a6b37ebf4eb066e5e5367a26c6e5c66e022a96b8041",
+    "trust": "auto"
+  }
+}

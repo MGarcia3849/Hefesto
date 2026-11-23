@@ -3,7 +3,7 @@
 API que fija este contrato:
 
 - `hefesto/adapters/base.py`: `ERROR_CLASSES = ("transient", "deterministic", "auth", "quota", "security",
-  "approval")` y `classify_error(error_type) -> str`: `timeout` es `transient`; `quota` y `rate_limit` son `quota`;
+  "approval", "environment", "setup", "internal")` y `classify_error(error_type) -> str`: `timeout` es `transient`; `quota` y `rate_limit` son `quota`;
   `auth` es `auth`; `denied_by_policy` es `approval`; `missing_binary`, `invalid_output`, `None` (fallo sin tipo) y
   cualquier tipo desconocido son `deterministic`. `security` queda reservada para bloqueos del guard.
 - `hefesto/router.py`: el registro `end` de `logs/delegations.jsonl` incluye `error_class` (o `null` si la
@@ -106,7 +106,8 @@ class DelegationCase(GitFlowCase):
 class ErrorClassTests(HefestoTestCase):
     def test_classes(self) -> None:
         from hefesto.adapters import base
-        self.assertEqual(base.ERROR_CLASSES, ("transient", "deterministic", "auth", "quota", "security", "approval"))
+        self.assertEqual(base.ERROR_CLASSES, ("transient", "deterministic", "auth", "quota", "security",
+                                              "approval", "environment", "setup", "internal"))
 
     def test_mapping(self) -> None:
         from hefesto.adapters import base

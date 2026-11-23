@@ -12,8 +12,6 @@
       "Read(**/id_ecdsa*)",
       "Edit(./.hefesto/state.json)",
       "Edit(./.hefesto/trust.json)",
-      "Write(./.hefesto/state.json)",
-      "Write(./.hefesto/trust.json)",
       "Bash(git push:*)",
       "Bash(git reset --hard:*)",
       "Bash(rm -rf:*)"

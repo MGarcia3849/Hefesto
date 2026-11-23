@@ -1,0 +1,73 @@
+{
+  "attempts": 1,
+  "base_commit": "0668830af4c79e7ed636b18d1b437a69d7f56075",
+  "branch": "hefesto/fase-50-preguntas-claras-narracion-de-empresa-y-el-piloto-que-cierra-tareas",
+  "commit": "4479b8286327efa515f8058966e8ad8c7d9019c2",
+  "contract": [],
+  "created_at": "2026-11-20T23:31:24+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "ab1e7468095f401a94e6c480e8a302dfb7ae6a5b25eb611892e0830362933320"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "a7357e9189646ed6fbb9d3fa5d3172d4d8f96587eab069bcfaa1c283e741a3e0"
+    },
+    {
+      "path": "tests/test_telegram_decisions.py",
+      "sha256": "bd0590b7b827365db71ea5b24d4f95b7598cbe51bd9cb5898bc3d1b6e97009fd"
+    },
+    {
+      "path": "tests/test_telegram_questions_clear.py",
+      "sha256": "66cea394471db34ce2a69ddb982de59767f817c07a23a11f2ba739f94415a0b1"
+    }
+  ],
+  "phase": "Fase 50 — Preguntas claras, narración de empresa y el piloto que cierra tareas",
+  "prev_sha256": "32497ff54ddfb411672199b726a687993d329a179e4c28560cf78156b91a0d55",
+  "prev_task_id": "TASK-4902",
+  "providers": [
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T23:30:16+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Preguntas claras y sin falsas decisiones",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "cc2e16600ac0",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "771f798c4aee",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "cc2e16600ac0",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 191,
+  "task_id": "TASK-5001",
+  "title": "Preguntas claras en el móvil y sin falsas decisiones",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_questions_clear tests.test_telegram_decisions tests.test_telegram_buttons && python tools/dev.py lint",
+    "duration_seconds": 65.418,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5001-a1-2026-11-20T233122+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.\n----------------------------------------------------------------------\nRan 52 tests in 63.260s\n\nOK",
+    "sha256": "9ccb792e7269e78b323cfad44d9409cb68dea9f7a99acc26f4857d8ecb21e578",
+    "trust": "auto"
+  }
+}

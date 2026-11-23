@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "base_commit": "87d829ea702e74fc4aebd5cd7e4dec6c4dc52a41",
+  "branch": "hefesto/fase-51-autonomia-total-una-confirmacion-al-principio-y-nada-mas-hasta-terminar",
+  "commit": "96f6bed4bd6c3dcc1457fc5c69d4662e277ddc94",
+  "contract": [],
+  "created_at": "2026-11-23T04:55:21+00:00",
+  "files": [
+    {
+      "path": "hefesto/packet.py",
+      "sha256": "35124a3d9f93f89d9f56acd77d88cd6095f712c68ea91d2e2841e8b78fb54b21"
+    },
+    {
+      "path": "tests/test_packet_contracts.py",
+      "sha256": "d2fbe02910e57bbb65db4968e6bcca9657c2ac7340e916e1bb8e714606d6c76a"
+    }
+  ],
+  "phase": "Fase 51 — Autonomía total: una confirmación al principio y nada más hasta terminar",
+  "prev_sha256": "e9a08fd69160e028e19ac365a6e0219405190ee6ffd89a127ff3dcf5dd50db92",
+  "prev_task_id": "TASK-5111",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-23T04:53:59+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revisión independiente Gemini pass; _relevant_contracts filtra contratos transitivos, roadmap.contract_paths intacto, 70/70 tests y lint OK",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "f830f8522f1f",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "4905d59cf67c",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "f830f8522f1f",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 201,
+  "task_id": "TASK-5112",
+  "title": "Incluir en el paquete solo los contratos relevantes de la tarea para no expulsar ficheros ni inflar tokens",
+  "verify": {
+    "command": "python -m unittest tests.test_packet_contracts tests.test_adapters tests.test_state tests.test_polish && python tools/dev.py lint",
+    "duration_seconds": 80.362,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5112-a1-2026-11-23T045519+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (171 ficheros Python)\n......................................................................\n----------------------------------------------------------------------\nRan 70 tests in 78.209s\n\nOK",
+    "sha256": "d925b58477b11c58eb12abf0797389577c1480f4a9ce93ba7c6959bd91eabc44",
+    "trust": "auto"
+  }
+}

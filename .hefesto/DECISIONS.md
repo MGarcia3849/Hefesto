@@ -111,3 +111,11 @@ Descarte de la tarea en curso TASK-1504.
 ## 2026-11-19 — Descarte de TASK-3401 y de la rama de la Fase 34
 
 TASK-3401 se inició en una rama de Fase 34 creada desde la Fase 33 (la Fase 34 estaba escrita antes que las de Telegram en el ROADMAP), así que no contenía las fases 35 a 38. Sin cambios en la tarea; el usuario descartó la tarea y la rama, y la Fase 34 se movió al final del ROADMAP para que nazca de la Fase 38.
+
+## 2026-11-21 — El orquestador Claude ve el worktree de su tarea (TASK-5109)
+
+**Contexto.** Autorreparación por Q-ASES (operación a1d03b68a7f0, run a5a3ecd3bf11). El orquestador `claude -p` solo tenía `--allowedTools` de ORCHESTRATOR_SHELL y el cwd del proyecto. Tras `hefesto start`, el worktree vive en `~/.hefesto/worktrees/<clave>/…`: Read/Grep fueron denegados («outside allowed working directories») y `echo`/`ls`/`grep`/`head` pedían aprobación. Dos denegaciones Bash activan `_environment_block` y el run se etiqueta «Claude ignoró los permisos».
+
+**Decisión.** La llamada orquestadora de Claude añade `--add-dir gitops.worktree_root(project)` (creado si falta) y autoriza además READ_COMMANDS (los mismos de solo lectura de TASK-5106). AUTONOMY pide Read/Grep/Glob y un comando por llamada. No se añade el home ni todo `state_home`, no se toca la detección de `_environment_block` ni los hooks: la seguridad no se debilita, solo se amplía la lectura al worktree del propio proyecto.
+
+**Alternativas descartadas.** Desactivar la detección de denegaciones (oculta fallos reales); `--add-dir` de `state_home` (expondría estado y worktrees de otros proyectos); `--permission-mode bypassPermissions` (quita los gates).

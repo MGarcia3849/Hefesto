@@ -45,8 +45,31 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     except HefestoError:
         proj = None
     checks = doctor.run_checks(proj)
+    checks.extend(_claude_trust_checks())
     print(doctor.format_checks(checks))
     return doctor.exit_code(checks)
+
+
+def _claude_trust_checks() -> list[doctor.Check]:
+    from hefesto import workspaces
+    from hefesto.adapters.claude import trust_instructions
+
+    try:
+        data = json.loads((Path.home() / ".claude.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        data = {}
+    projects = data.get("projects", {}) if isinstance(data, dict) else {}
+    if not isinstance(projects, dict):
+        projects = {}
+
+    def normalized(path: str) -> str:
+        value = os.path.normpath(path.replace("\\", "/")).replace("\\", "/").rstrip("/")
+        return value.casefold() if util.IS_WINDOWS else value
+
+    trusted = {normalized(path) for path, settings in projects.items()
+               if isinstance(settings, dict) and settings.get("hasTrustDialogAccepted") is True}
+    return [doctor.Check(doctor.WARN, f"Claude: {registered.id}", trust_instructions(registered.path))
+            for registered in workspaces.list_projects() if normalized(str(registered.path)) not in trusted]
 
 
 def cmd_config_validate(args: argparse.Namespace) -> int:
@@ -93,6 +116,15 @@ def cmd_projects(args: argparse.Namespace) -> int:
         caps = ("read",) if args.read_only else workspaces.CAPABILITIES
         registered = workspaces.add_project(args.id, args.path, name=args.name, capabilities=caps)
         print(f"{registered.id} — {registered.name}")
+    elif args.projects_cmd == "trust":
+        from hefesto import claude_trust
+        util.require_tty('hefesto projects trust')
+        if bool(args.id) == bool(args.all):
+            raise HefestoError('Indica un ID o --all.', EXIT_INPUT)
+        projects = workspaces.list_projects() if args.all else [workspaces.resolve(args.id)]
+        for registered in projects:
+            claude_trust.trust_project(registered.path, 'confianza aprobada en terminal')
+            print(f'Claude confía en {registered.id} y sus worktrees.')
     elif args.projects_cmd == "root":
         workspaces.set_projects_root(args.path)
         print("Raíz de proyectos configurada.")
@@ -130,6 +162,16 @@ def cmd_hermes(args: argparse.Namespace) -> int:
 
 def cmd_telegram(args: argparse.Namespace) -> int:
     from hefesto import status, telegram, telegram_ops
+
+    if args.telegram_cmd == 'autonomy':
+        if args.autonomy_cmd != 'status':
+            util.require_tty('hefesto telegram autonomy ' + args.autonomy_cmd)
+            if any(key in os.environ for key in ('HEFESTO_ROLE', 'CLAUDECODE', 'GEMINI_CLI')):
+                raise util.HefestoError('Autonomía exige una terminal humana sin agente.', util.EXIT_BLOCKED)
+            util.atomic_write_json(util.hefesto_home() / 'autonomy.json',
+                                   {'self_repair': args.autonomy_cmd == 'on', 'since': util.now_iso()})
+        print(json.dumps(config.autonomy(), ensure_ascii=False))
+        return 0
 
     if args.telegram_cmd == 'users':
         from hefesto import workspaces
@@ -672,6 +714,9 @@ def cmd_adopt(args: argparse.Namespace) -> int:
     distribution.validate_safe_project_paths(target)
     for line in distribution.adopt(target, providers=args.providers):
         print(line)
+    if util.is_tty():
+        from hefesto import claude_trust
+        claude_trust.try_trust(target, 'adopción aprobada en terminal')
     return EXIT_OK
 
 
@@ -1806,6 +1851,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("projects", help="registro local de proyectos")
     psub = p.add_subparsers(dest="projects_cmd", required=True)
+    c = psub.add_parser("trust")
+    c.add_argument("id", nargs="?")
+    c.add_argument("--all", action="store_true")
+    c.set_defaults(func=cmd_projects)
     c = psub.add_parser("root")
     c.add_argument("path")
     c.set_defaults(func=cmd_projects)
@@ -1846,6 +1895,9 @@ def build_parser() -> argparse.ArgumentParser:
             u.add_argument('--role', required=True, choices=['colaborador'])
             u.add_argument('--name', default='')
             u.add_argument('--path', dest='paths', nargs='+', action='extend', default=[])
+    c = tsub.add_parser('autonomy', help='autorreparación de Hefesto, consentimiento desde terminal')
+    c.add_argument('autonomy_cmd', choices=('on', 'off', 'status'))
+    c.set_defaults(func=cmd_telegram)
     c = tsub.add_parser("autostart", help="gateway automático al iniciar sesión en Windows")
     asub = c.add_subparsers(dest="autostart_cmd", required=True)
     for action in ("enable", "disable", "status", "start", "stop", "restart"):

@@ -1,0 +1,97 @@
+{
+  "attempts": 1,
+  "base_commit": "47a033e88ac3e736e8ca7a6090c4a539ce775f11",
+  "branch": "hefesto/fase-47-diagnostico-claro-del-entorno-y-mensajes-limpios-en-telegram",
+  "commit": "1b1012efdf2a98ca3fdc39d923f31f3712d69c56",
+  "contract": [],
+  "created_at": "2026-11-20T19:44:20+00:00",
+  "files": [
+    {
+      "path": ".claude/settings.json",
+      "sha256": "8a13b7c402f582a87bb55e57dddcd46f5c5129b6faa0cceef1d4fe7481e51062"
+    },
+    {
+      "path": "hefesto/approval.py",
+      "sha256": "e8c7b178d8bb4694abb9243739070b7eb3bb4eaa2d6685cbaa2007e8abfa5c57"
+    },
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "4c2c5dff74d14d4563c2e3214823a5d5d8bde597a94b515b36f953a7adb30859"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "ef55af2477123bdc7cf3d652ec619ca7edaed704daa98ae5aff9dde5ef659e0a"
+    },
+    {
+      "path": "hefesto/telegram_progress.py",
+      "sha256": "681004550a1ed4e1d7b66548af125e2ef12399620059783e850239a707ecd65f"
+    },
+    {
+      "path": "templates/project/.claude/settings.json",
+      "sha256": "8a13b7c402f582a87bb55e57dddcd46f5c5129b6faa0cceef1d4fe7481e51062"
+    },
+    {
+      "path": "tests/test_telegram_clean.py",
+      "sha256": "b53183e966f11c44502838b283bd57d0a3ff04419253971f3a9720bb3e7a5897"
+    }
+  ],
+  "phase": "Fase 47 — Diagnóstico claro del entorno y mensajes limpios en Telegram",
+  "prev_sha256": "aa605ea811d6187fff1ffcbf4b6c0d34ae053ae283e29477846666136ce6c634",
+  "prev_task_id": "TASK-4701",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T19:43:44+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Mensajes limpios; test de editores restaurado al original",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "583e63d9f184",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "2e5b4306314a",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "e15c672ccdf3",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "5b5bc881cf8c",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "583e63d9f184",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 186,
+  "task_id": "TASK-4702",
+  "title": "Mensajes limpios: sin avisos internos, sin /approve y sin campos vacíos",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_clean tests.test_telegram_buttons tests.test_telegram_progress tests.test_telegram && python tools/dev.py lint",
+    "duration_seconds": 33.956,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4702-a1-2026-11-20T194419+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (158 ficheros Python)\n.............................................................\n----------------------------------------------------------------------\nRan 61 tests in 31.926s\n\nOK",
+    "sha256": "088bbea89b1939be1c142c5192f1de05efdcdaedfced250466abcf6d6b70422e",
+    "trust": "auto"
+  }
+}

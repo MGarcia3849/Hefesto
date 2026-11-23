@@ -1,0 +1,70 @@
+{
+  "attempts": 1,
+  "base_commit": "7b97c9fafec4f640b70ce29bb8b71ae8c0923cdb",
+  "branch": "hefesto/fase-51-autonomia-total-una-confirmacion-al-principio-y-nada-mas-hasta-terminar",
+  "commit": "402fae7f94ec3466536b6d9eded420befba625fa",
+  "contract": [],
+  "created_at": "2026-11-23T06:21:25+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "1d054f743f3bb6e2a80a7a48b95fe257d950d2754311d2d97b71f8dbafee5ca2"
+    },
+    {
+      "path": "tests/test_telegram_selfrepair.py",
+      "sha256": "aedcb40d9ac4b4255a6a4e95e0545cb146aad457f5292726477470c60d33fff2"
+    }
+  ],
+  "phase": "Fase 51 — Autonomía total: una confirmación al principio y nada más hasta terminar",
+  "prev_sha256": "d900784500e0590fbcba5249041513da5d920dc381c3e5a9e155975b8c97051f",
+  "prev_task_id": "TASK-5112",
+  "providers": [
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-23T06:20:38+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Revisión independiente Gemini pass; _execution_slot 30 min sin carrera, acotado a repair_tasks, deduplicación 1h, 23/23 tests y lint OK",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "41cbd7b3fac5",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "c3c6bc830a8f",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "14087b5dcd5a",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "41cbd7b3fac5",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 202,
+  "task_id": "TASK-5107",
+  "title": "La autorreparación no se mete en una tarea en curso de otro orquestador",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_selfrepair && python tools/dev.py lint",
+    "duration_seconds": 40.978,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5107-a1-2026-11-23T062120+0000.log",
+    "output_summary": "Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.\n----------------------------------------------------------------------\nRan 23 tests in 38.593s\n\nOK",
+    "sha256": "8acae7cca514614e50faf20df488e4aed224b4e48d1e939eec95af71f50c9bd3",
+    "trust": "auto"
+  }
+}

@@ -59,6 +59,8 @@ class HefestoTestCase(unittest.TestCase):
             "LOCALAPPDATA": str(self.tmp / "localappdata"),
             "HERMES_HOME": str(self.tmp / "hermes-home"),
             "HEFESTO_TELEGRAM_NO_REGISTRY": "1",  # nunca leer el token real del registro de Windows
+            # Nunca escribir la confianza en el ~/.claude.json real (TASK-4703).
+            "HEFESTO_CLAUDE_CONFIG": str(self.tmp / "claude-user" / ".claude.json"),
             "PYTHONPATH": str(ROOT),
             **GIT_ENV,
         })

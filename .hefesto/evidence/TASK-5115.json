@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "base_commit": "a80433bc79132dabcb85de2516fd5e8f8d84e7fd",
+  "branch": "hefesto/fase-51-autonomia-total-una-confirmacion-al-principio-y-nada-mas-hasta-terminar",
+  "commit": "aad8a4cd0a34ff2e106059c6df0b027f643f0be2",
+  "contract": [],
+  "created_at": "2026-11-23T12:25:05+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "94100c59a2f297b6cbfa84ac77c84a75fc9c9b9a555a74e41eb67308afb997f7"
+    },
+    {
+      "path": "tests/test_telegram_quiet.py",
+      "sha256": "d55efc3aebe7a3606ba04affea050f9c33d0349afa0faa06af75365089489724"
+    }
+  ],
+  "phase": "Fase 51 — Autonomía total: una confirmación al principio y nada más hasta terminar",
+  "prev_sha256": "845aa590625e5682661e99dfb3736a7b3b4cc844539f525dc63dbe2d83cd16b8",
+  "prev_task_id": "TASK-5114",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-23T12:24:03+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini OK: keep_instruction en _pause_auto y 3 regresiones en test_telegram_quiet.py",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "90dca5651636",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "3ed595a23c6d",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "90dca5651636",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 208,
+  "task_id": "TASK-5115",
+  "title": "Conservar las instrucciones accionables de pausa (setup y hefesto approval) en _pause_auto sin volcar errores genéricos al alcance de continue",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_autopilot tests.test_telegram_autopilot_close tests.test_telegram_quiet && python tools/dev.py lint",
+    "duration_seconds": 59.276,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5115-a1-2026-11-23T122503+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.......\n----------------------------------------------------------------------\nRan 49 tests in 57.052s\n\nOK",
+    "sha256": "11ad924f13af148bf7b3dc2fe3e2ad66caf414d900937f1a2c277fe22c016189",
+    "trust": "auto"
+  }
+}

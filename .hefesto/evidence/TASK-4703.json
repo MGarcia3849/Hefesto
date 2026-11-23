@@ -1,0 +1,101 @@
+{
+  "attempts": 1,
+  "base_commit": "11149bbe4b18e1a2159e08854d736b64d88bbf23",
+  "branch": "hefesto/fase-47-diagnostico-claro-del-entorno-y-mensajes-limpios-en-telegram",
+  "commit": "cd3bbb34b942097b838930a549758cc01256e15c",
+  "contract": [],
+  "created_at": "2026-11-20T20:15:30+00:00",
+  "files": [
+    {
+      "path": "hefesto/acceptance.py",
+      "sha256": "20055d30ab12ad2a25a949af737382be44fbc6420f4ec0d8bb095cfa34cfaa5e"
+    },
+    {
+      "path": "hefesto/approval.py",
+      "sha256": "c0eaeccf158aeb0796f6457f6104d1eae19e00c18358fd16dc483ee963e9c0a9"
+    },
+    {
+      "path": "hefesto/claude_trust.py",
+      "sha256": "3b439004d753d2696a85679175d55161e311d21c2a973e03e82b55c08274c818"
+    },
+    {
+      "path": "hefesto/cli.py",
+      "sha256": "46968967d15c8caaef33e66f35ddb82a226372dec8e932a08e4da714aff70802"
+    },
+    {
+      "path": "hefesto/gitops.py",
+      "sha256": "8dc2b678df2081eca84b6abfde75ce9fef76388e31c0e33dc5da42dbbc6ab645"
+    },
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "0d1303687edf5046e4df4ba8eed0a8706b4589085a1634cf585108403eb5d8cc"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "9cb88ae6aa213d500939546350b1cf89c5f477d2b5a028818e3583b5aa5f755f"
+    },
+    {
+      "path": "hefesto/workspaces.py",
+      "sha256": "f40592e76a5f0362c7999c3b25ce863650d33da71243131a8d63a3b0b36b2d79"
+    },
+    {
+      "path": "tests/helpers.py",
+      "sha256": "e2ff54a1a9267dd5bcd8b31a19e90168208547c9ee6c523b7fc358a35e542143"
+    },
+    {
+      "path": "tests/test_claude_trust.py",
+      "sha256": "00f5e437eded9a37e3f5f6d9f61984743084a7d70b261550091ee92c319d9761"
+    },
+    {
+      "path": "tests/test_motion_gate_android.py",
+      "sha256": "b88a8a2e09f2e82f5652f6244dd2ded296a2c7f63503772a9dce1d9aa04d4ec8"
+    }
+  ],
+  "phase": "Fase 47 — Diagnóstico claro del entorno y mensajes limpios en Telegram",
+  "prev_sha256": "12ae2f986e7be5c925e2bcdeac31f77e039c74acb04a85f39d91ab18e429b7d5",
+  "prev_task_id": "TASK-4702",
+  "providers": [
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-20T20:15:05+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Confianza automática de Claude en proyectos y worktrees; tests aislados del .claude.json real; caché de flutter test omitida",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "3023afdbd8db",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "871891f665e1",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "3023afdbd8db",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 187,
+  "task_id": "TASK-4703",
+  "title": "Confianza de Claude automática al aprobar un proyecto",
+  "verify": {
+    "command": "python -m unittest tests.test_claude_trust tests.test_environment_blocks tests.test_telegram_projects && python tools/dev.py lint",
+    "duration_seconds": 22.509,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-4703-a1-2026-11-20T201528+0000.log",
+    "output_summary": "a confianza: .claude.json no existe o no es JSON v�lido. Abre Claude una vez; Hefesto no lo crea ni lo repara.\n.Aviso: confianza de Claude no actualizada: No se puede actualizar la confianza: .claude.json no existe o no es JSON v�lido. Abre Claude una vez; Hefesto no lo crea ni lo repara.\nAviso: confianza de Claude no actualizada: No se puede actualizar la confianza: .claude.json no existe o no es JSON v�lido. Abre Claude una vez; Hefesto no lo crea ni lo repara.\n.Aviso: confianza de Claude no actualizada: No se puede actualizar la confianza: .claude.json no existe o no es JSON v�lido. Abre Claude una vez; Hefesto no lo crea ni lo repara.\n.Aviso: confianza de Claude no actualizada: No se puede actualizar la confianza: .claude.json no existe o no es JSON v�lido. Abre Claude una vez; Hefesto no lo crea ni lo repara.\n.Aviso: confianza de Claude no actualizada: No se puede actualizar la confianza: .claude.json no existe o no es JSON v�lido. Abre Claude una vez; Hefesto no lo crea ni lo repara.\n.Aviso: confianza de Claude no actualizada: No se puede actualizar la confianza: .claude.json no existe o no es JSON v�lido. Abre Claude una vez; Hefesto no lo crea ni lo repara.\n.Aviso: confianza de Claude no actualizada: No se puede actualizar la confianza: .claude.json no existe o no es JSON v�lido. Abre Claude una vez; Hefesto no lo crea ni lo repara.\n.Aviso: confianza de Claude no actualizada: No se puede actualizar la confianza: .claude.json no existe o no es JSON v�lido. Abre Claude una vez; Hefesto no lo crea ni lo repara.\n.Aviso: confianza de Claude no actualizada: No se puede actualizar la confianza: .claude.json no existe o no es JSON v�lido. Abre Claude una vez; Hefesto no lo crea ni lo repara.\n.Aviso: confianza de Claude no actualizada: No se puede actualizar la confianza: .claude.json no existe o no es JSON v�lido. Abre Claude una vez; Hefesto no lo crea ni lo repara.\n.\n----------------------------------------------------------------------\nRan 44 tests in 20.439s\n\nOK",
+    "sha256": "5e14f09245b6c63d4562d7d69be46a6461f8893dae44ac61ee63081ab027c468",
+    "trust": "auto"
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "attempts": 1,
+  "base_commit": "7d586f836caa9f5251fd9f6be8aa10237daa4ba0",
+  "branch": "hefesto/fase-51-autonomia-total-una-confirmacion-al-principio-y-nada-mas-hasta-terminar",
+  "commit": "803bb5864f72ee3771bf3137b1a058ee26b8d151",
+  "contract": [],
+  "created_at": "2026-11-21T10:04:34+00:00",
+  "files": [
+    {
+      "path": "hefesto/adapters/base.py",
+      "sha256": "90a7f975e3694bca7b7cffc53ada7e2102af9330a7850cbd2e546007ccb77e2b"
+    },
+    {
+      "path": "hefesto/adapters/claude.py",
+      "sha256": "cbeb3581dc37ebe32be149815eff98cb7d8172d429d6b07a0bf7dcf5656c19ec"
+    },
+    {
+      "path": "hefesto/adapters/claude_permissions.py",
+      "sha256": "2057ff14971db0d9c55e5159d680e46345a3fc74a31ff73eefccf7ccb78991d2"
+    },
+    {
+      "path": "tests/test_agent_permissions.py",
+      "sha256": "4f2fbe0b74f9dcc4f33a1a13ba9dd3b793219b971907379360e98e515a4c7ecc"
+    },
+    {
+      "path": "tests/test_environment_blocks.py",
+      "sha256": "930a0f0514ac240dd6b105366c77e8589b4ac255f49e22cd4b7501a4d01fdf0e"
+    }
+  ],
+  "phase": "Fase 51 — Autonomía total: una confirmación al principio y nada más hasta terminar",
+  "prev_sha256": "b410af474d94ce89d53ee60030f997b8221ec3bc00ce4e0a38e033bd5f014585",
+  "prev_task_id": "TASK-5005",
+  "providers": [
+    "claude:sonnet",
+    "codex:gpt-6.1-sol"
+  ],
+  "review": {
+    "at": "2026-11-21T10:03:32+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Permisos explícitos por papel para agentes headless",
+    "reviewer": "claude:sonnet",
+    "run_id": "88d2f8f93f91",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "2029f359eed9",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "88d2f8f93f91",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 194,
+  "task_id": "TASK-5101",
+  "title": "Permisos explícitos por papel: los agentes sin nadie delante no dependen de la confianza de la carpeta",
+  "verify": {
+    "command": "python -m unittest tests.test_agent_permissions tests.test_adapters tests.test_environment_blocks && python tools/dev.py lint",
+    "duration_seconds": 60.204,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5101-a1-2026-11-21T100432+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (168 ficheros Python)\n.......................................Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.....Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n..\n----------------------------------------------------------------------\nRan 49 tests in 58.034s\n\nOK",
+    "sha256": "a72595c84349b270a52f565408b5d2eae0cb062725a2c2af2623366ef79d86a1",
+    "trust": "auto"
+  }
+}

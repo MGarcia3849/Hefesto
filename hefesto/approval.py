@@ -15,6 +15,8 @@ import logging
 import os
 import re
 import uuid
+from contextlib import contextmanager
+from contextvars import ContextVar
 from collections import Counter
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -34,6 +36,21 @@ AGENT_ENV = ("HEFESTO_ROLE", "CLAUDECODE", "GEMINI_CLI")
 MOTION_SKILLS = ("hefesto-skill-motion-system",)
 STATIC_RULE = ("Mantén el diseño estático; conserva el movimiento existente y no añadas animación, vídeo, "
                "motion graphics ni 3D sin aprobación humana específica.")
+
+_confirmed: ContextVar[dict[str, Any] | None] = ContextVar('confirmed_motion', default=None)
+
+
+@contextmanager
+def _gateway_confirmation(actor: int, reason: str, fingerprint: str, proposal: dict[str, Any]):
+    """Process-local authority, never propagated to a delegated agent or CLI."""
+    if any(key in os.environ for key in AGENT_ENV) or not actor or not reason or not fingerprint:
+        raise HefestoError('Aprobación reservada al gateway del propietario.', EXIT_BLOCKED)
+    token = _confirmed.set({'actor': actor, 'reason': reason, 'fingerprint': fingerprint,
+                            'proposal': dict(proposal)})
+    try:
+        yield
+    finally:
+        _confirmed.reset(token)
 
 
 def approvals_path(project: Path) -> Path:
@@ -140,21 +157,27 @@ def _save(project: Path, values: list[dict[str, Any]]) -> None:
 
 
 def approve(project: Path, proposal_id: str) -> dict[str, Any] | None:
-    if not human_channel():
+    confirmed = _confirmed.get()
+    if any(key in os.environ for key in AGENT_ENV) or (not confirmed and not human_channel()):
         raise HefestoError("La aprobación exige una terminal humana fiable; los agentes no pueden aprobar.", EXIT_BLOCKED)
     proposal = load_proposal(project, proposal_id)
     if proposal is None:
         raise HefestoError(f"Propuesta desconocida: {proposal_id}.", EXIT_INPUT)
     if proposal.get("project") != project_id(project) or proposal.get("sha256") != proposal_hash(proposal):
         raise HefestoError("La propuesta fue alterada o pertenece a otro proyecto; aprobación bloqueada.", EXIT_BLOCKED)
+    if confirmed and proposal != confirmed['proposal']:
+        raise HefestoError('La propuesta ya no coincide con el hallazgo confirmado.', EXIT_BLOCKED)
     print("Ámbito exacto de aprobación:")
     for key in ("project", "page", "kind", "effect", "id", "sha256", "description"):
         print(f"  {key}: {proposal[key]}")
-    if not util.confirm("¿Apruebas esta propuesta?", default=False):
+    if not confirmed and not util.confirm("¿Apruebas esta propuesta?", default=False):
         return None
     result = {"id": "APR-" + uuid.uuid4().hex[:12].upper(), "proposal": proposal["id"],
               **{key: proposal[key] for key in ("project", "page", "kind", "effect", "sha256")},
               "approved_at": util.now_iso(), "channel": "tty", "revoked_at": None, "used_for": []}
+    if confirmed:
+        result.update(channel='telegram-confirmed', actor=confirmed['actor'], reason=confirmed['reason'],
+                      used_for=[confirmed['fingerprint']])
     _save(project, records(project) + [result])
     return result
 
@@ -165,7 +188,10 @@ def active(project: Path) -> list[dict[str, Any]]:
     for record in records(project):
         proposal = load_proposal(project, record.get("proposal", ""))
         if (record.get("project") == key and record.get("revoked_at") is None
-                and record.get("channel") == "tty" and isinstance(record.get("used_for"), list)
+                and (record.get("channel") == "tty" or
+                     record.get("channel") == "telegram-confirmed" and record.get("actor")
+                     and record.get("reason") and record.get("used_for"))
+                and isinstance(record.get("used_for"), list)
                 and all(isinstance(f, str) for f in record["used_for"]) and proposal
                 and proposal.get("sha256") == record.get("sha256") == proposal_hash(proposal)
                 and all(record.get(k) == proposal.get(k) for k in ("project", "page", "kind", "effect"))):
@@ -218,8 +244,12 @@ _MEDIA = {".mp4": "video", ".webm": "video", ".mov": "video", ".avi": "video",
           ".glb": "3d", ".gltf": "3d", ".gif": "motion-graphic", ".webp": "motion-graphic",
           ".lottie": "motion-graphic", ".riv": "motion-graphic"}
 _DOCUMENTS = {".md", ".rst", ".py", ".pyc"}
+_STATIC_FONTS = {".ttf", ".otf", ".woff", ".woff2"}
 _DEPENDENCY_CACHES = {"node_modules", ".dart_tool", ".gradle", "Pods", ".venv", "venv",
-                      "__pycache__", ".pub-cache"}
+                      "__pycache__", ".pub-cache", "intermediates", ".transforms", ".cxx", "kotlin",
+                      "tmp", ".cache", ".angular", ".turbo", ".parcel-cache",
+                      # Cachés internas de `flutter test` (kernels .dill), detectadas en Q-ASES.
+                      "test_cache", "unit_test_assets"}
 _MAX_UNTRACKED_TEXT = 5 * 1024 * 1024
 
 
@@ -271,7 +301,7 @@ def detect_motion(diff_text: str) -> list[dict[str, Any]]:
     for entry in files.values():
         path = entry["path"]
         suffix = PurePosixPath(path).suffix.lower()
-        if suffix in _DOCUMENTS or entry["deleted"]:
+        if suffix in _DOCUMENTS or suffix in _STATIC_FONTS or entry["deleted"]:
             continue
         removed = Counter(" ".join(line.split()) for line in entry["removed"])
         body = entry["body"]
@@ -316,9 +346,79 @@ def detect_motion(diff_text: str) -> list[dict[str, Any]]:
     return findings
 
 
-def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume: bool = False) -> list[dict[str, Any]]:
+def _extended_path(path: Path, *, force: bool = False) -> Path:
+    """Usa rutas extendidas antes de consultar o resolver rutas largas en Windows."""
+    absolute = os.path.abspath(path)
+    if os.name == "nt" and (force or len(absolute) >= 260) and not absolute.startswith("\\\\?\\"):
+        absolute = ("\\\\?\\UNC\\" + absolute[2:] if absolute.startswith("\\\\")
+                    else "\\\\?\\" + absolute)
+    return Path(absolute)
+
+
+def snapshot_ignored(workdir: Path) -> frozenset[tuple[str, int, int]]:
+    """Metadatos previos sin abrir contenido ni seguir enlaces no versionados."""
+    paths = gitops.git(workdir, "ls-files", "--others", "--ignored", "--exclude-standard", "-z")
+    entries = set()
+    root = _extended_path(workdir, force=True)
+    for path in filter(None, paths.stdout.split("\0")):
+        if PurePosixPath(path).is_absolute() or ".." in PurePosixPath(path).parts or Path(path).is_absolute():
+            raise HefestoError(guard.redact(f"Movimiento: ruta fuera del checkout: {path}"), EXIT_BLOCKED)
+        target = _extended_path(root / path)
+        try:
+            if gitops._is_link(target) or gitops._has_link_ancestor(target, root):
+                continue
+            stat = os.stat(target)
+        except FileNotFoundError:
+            logging.getLogger(__name__).warning("Movimiento: fichero desaparecido omitido: %s", guard.redact(path))
+            continue
+        entries.add((path, stat.st_size, stat.st_mtime_ns))
+    return frozenset(entries)
+
+
+def motion_baseline_path(project: Path, task_id: str) -> Path:
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", task_id):
+        raise ValueError("Identificador de tarea inválido para la baseline de movimiento")
+    return project / ".hefesto" / "logs" / "motion-baseline" / f"{task_id}.json"
+
+
+def save_motion_baseline(project: Path, workdir: Path, task_id: str) -> None:
+    """Instantánea opcional al arrancar; un fallo nunca conserva una baseline anterior."""
+    try:
+        path = motion_baseline_path(project, task_id)
+        path.unlink(missing_ok=True)
+        entries = snapshot_ignored(workdir)
+        util.atomic_write_json(path, sorted(entries))
+    except (HefestoError, OSError, ValueError, TypeError):
+        logging.getLogger(__name__).warning("Movimiento: baseline no disponible para %s", task_id)
+
+
+def load_motion_baseline(project: Path, task_id: str) -> frozenset[tuple[str, int, int]] | None:
+    """El fichero de logs no es fiable: cualquier entrada inválida descarta todo."""
+    try:
+        entries = util.read_json(motion_baseline_path(project, task_id))
+        if not isinstance(entries, list):
+            return None
+        result = set()
+        for entry in entries:
+            if not isinstance(entry, list) or len(entry) != 3:
+                return None
+            path, size, mtime = entry
+            if (not isinstance(path, str) or not path or "\\" in path or ":" in path or "\0" in path
+                    or PurePosixPath(path).is_absolute() or ".." in PurePosixPath(path).parts
+                    or PurePosixPath(path).as_posix() != path
+                    or type(size) is not int or size < 0 or type(mtime) is not int):
+                return None
+            result.add((path, size, mtime))
+        return frozenset(result)
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def motion_findings(project: Path, workdir: Path, base: str, stage: str, *,
+                    preexisting: frozenset[tuple[str, int, int]] | None = None) -> list[dict[str, Any]]:
     if stage not in GATE_STAGES:
         raise HefestoError(f"Etapa de movimiento desconocida: {stage}.", EXIT_INPUT)
+    path = "<git o registro>"
     try:
         if stage == "design-pass" and not workdir.exists():
             workdir = project
@@ -339,32 +439,49 @@ def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume
         paths = tracked | untracked
         findings = []
         skipped_links = []
+        root = _extended_path(workdir, force=True)
         for path in sorted(paths):
             parts = PurePosixPath(path).parts
+            if PurePosixPath(path).is_absolute() or ".." in parts or Path(path).is_absolute():
+                raise ValueError(f"ruta fuera del checkout: {path}")
             if path in untracked and path in ignored and _DEPENDENCY_CACHES.intersection(parts[:-1]):
                 continue
             if (PurePosixPath(path).suffix.lower() in _DOCUMENTS
+                    or PurePosixPath(path).suffix.lower() in _STATIC_FONTS
                     or path.startswith(".hefesto/")
                     or guard.is_protected(path)
                     or any(part.startswith((".env", "id_")) for part in PurePosixPath(path).parts)):
                 continue
-            target = workdir / path
+            target = _extended_path(root / path)
             # Comprobar enlaces antes de resolver: un enlace no versionado puede
             # apuntar fuera del checkout, estar roto o formar un ciclo.
-            linked = gitops._is_link(target) or gitops._has_link_ancestor(target, workdir)
+            linked = gitops._is_link(target) or gitops._has_link_ancestor(target, root)
             if path in untracked and (linked or any(
                     path == rel or path.startswith(rel + "/") for rel in managed_links)):
                 skipped_links.append(path)
-                logging.getLogger(__name__).warning("Movimiento: enlace no versionado omitido: %s", guard.redact(path))
                 continue
             resolved = target.resolve()
-            if not resolved.is_relative_to(workdir.resolve()):
+            if not resolved.is_relative_to(root.resolve()):
                 raise ValueError(f"ruta fuera del checkout: {path}")
             if (linked
-                    or guard.is_protected(resolved.relative_to(workdir.resolve()).as_posix())):
+                    or guard.is_protected(resolved.relative_to(root.resolve()).as_posix())):
                 raise ValueError(f"recurso enlazado o protegido: {path}")
             if path in untracked:
-                raw = target.read_bytes()
+                try:
+                    if stage in ("delegation", "checkpoint") and preexisting is not None and path in ignored:
+                        stat = os.stat(target)
+                        if (path, stat.st_size, stat.st_mtime_ns) in preexisting:
+                            continue
+                    raw = target.read_bytes()
+                except FileNotFoundError:
+                    logging.getLogger(__name__).warning(
+                        "Movimiento: no versionado desaparecido omitido: %s", guard.redact(path))
+                    try:
+                        from hefesto import log
+                        log.event(project, "motion", "Movimiento: no versionado desaparecido omitido")
+                    except OSError:
+                        pass
+                    continue
                 blob = hashlib.sha1(f"blob {len(raw)}\0".encode() + raw).hexdigest()
                 before, after = json.dumps("a/" + path), json.dumps("b/" + path)
                 header = (f"diff --git {before} {after}\nnew file mode 100644\n"
@@ -382,23 +499,37 @@ def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume
                 staged_diff = gitops.git(workdir, "diff", "--no-ext-diff", "--no-textconv", "--no-renames",
                                          "--no-color", "--full-index", "-U1000000", "--cached", base, "--", path).stdout
                 findings.extend(detect_motion(staged_diff))
+        if skipped_links:
+            try:
+                from hefesto import log
+                log.event(project, "motion", f"Omitidos {len(skipped_links)} enlaces no versionados "
+                          f"(omitido: {guard.redact(skipped_links[0])})")
+            except OSError:
+                pass
         findings = list({f["fingerprint"]: f for f in findings}.values())
-        covered: dict[str, list[str]] = {}
-        for finding in findings:
-            record = find(project, finding["path"], kind, finding["effect"], finding["fingerprint"])
-            if record is None:
-                raise HefestoError(f"Movimiento bloqueado en {finding['path']} ({finding['effect']}); "
-                                   "requiere aprobación específica con `hefesto approval`.", EXIT_BLOCKED)
-            covered.setdefault(record["id"], []).append(finding["fingerprint"])
-        if consume:
-            for approval_id, fingerprints in covered.items():
-                globals()["consume"](project, approval_id, fingerprints)
         return findings
     except (HefestoError, OSError, ValueError, TypeError, KeyError) as exc:
         if isinstance(exc, HefestoError) and exc.code == EXIT_BLOCKED:
             raise
-        raise HefestoError("No se puede verificar el movimiento (git o registro); "
+        raise HefestoError(guard.redact(f"No se puede verificar el movimiento en {path} "
+                                       f"({type(exc).__name__}: {exc}); ") +
                            "revisa `hefesto approval` antes de continuar.", EXIT_BLOCKED) from exc
+
+
+def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume: bool = False, *,
+         preexisting: frozenset[tuple[str, int, int]] | None = None) -> list[dict[str, Any]]:
+    findings = motion_findings(project, workdir, base, stage, preexisting=preexisting)
+    covered: dict[str, list[str]] = {}
+    for finding in findings:
+        record = find(project, finding["path"], kind, finding["effect"], finding["fingerprint"])
+        if record is None:
+            raise HefestoError(f"Movimiento bloqueado en {finding['path']} ({finding['effect']}); "
+                               "requiere aprobación específica con `hefesto approval`.", EXIT_BLOCKED)
+        covered.setdefault(record["id"], []).append(finding["fingerprint"])
+    if consume:
+        for approval_id, fingerprints in covered.items():
+            globals()["consume"](project, approval_id, fingerprints)
+    return findings
 
 
 def skill_allowed(project: Path, task: Any, skill_name: str) -> bool:

@@ -1,0 +1,94 @@
+{
+  "attempts": 1,
+  "base_commit": "3db1297ef948e3e60c8a9476f0c0ca9a89a53b1e",
+  "branch": "hefesto/fase-51-autonomia-total-una-confirmacion-al-principio-y-nada-mas-hasta-terminar",
+  "commit": "83c176bb18063fee6d0e86097d2c07ea8775d514",
+  "contract": [],
+  "created_at": "2026-11-23T18:23:20+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "d427a7825ca583c7e67fc5fdf1b84b318c9a7ffbe3b814db85bf9e47bf05ac25"
+    },
+    {
+      "path": "hefesto/telegram_incidents.py",
+      "sha256": "a80eba0b505986af4f6fa7005712b79f7b05ce22eaee22c66b9fad3f8ea2de16"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "829d521277fbc679f3583ba34963d9b9588bf2487b601a37b94a6ada3e3827f3"
+    },
+    {
+      "path": "hefesto/telegram_service.py",
+      "sha256": "253d245a996cd58573ac620665260e9c7da2364146ce2bb90461cb0bc3b91e26"
+    },
+    {
+      "path": "hefesto/workspaces.py",
+      "sha256": "0c61b268a8942380553e409a5d9eac37c59fbab19a2d9064702995f9de725e2f"
+    },
+    {
+      "path": "tests/test_telegram_media.py",
+      "sha256": "cc73f65107d9012b52bc91ac2c07aa64935d46a0e3ed36371a0940a51f0138c8"
+    },
+    {
+      "path": "tests/test_telegram_restart.py",
+      "sha256": "f48b5647d2cbb29cb85de0d894d64dde178350b833993058f0a24bc3d69e590e"
+    },
+    {
+      "path": "tests/test_telegram_service.py",
+      "sha256": "d871dbbb4f29cfdf74f2f1b16b014f4ebacaec4f9f6ca318ba465a2f423b2fa5"
+    }
+  ],
+  "phase": "Fase 51 — Autonomía total: una confirmación al principio y nada más hasta terminar",
+  "prev_sha256": "81cd5cb12f7ed95bff5f800020e5fad966c1554855dabc5e9be9ad140f58e9bb",
+  "prev_task_id": "TASK-5003",
+  "providers": [
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-23T18:22:52+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini OK: reinicio verificado, /bind --lock, adjuntos multimedia con SHA-256 y enlaces de mejora GitHub",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "4b8ef1334ec4",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "7e902d04b67c",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "bbc188c2be57",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "4b8ef1334ec4",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 210,
+  "task_id": "TASK-5004",
+  "title": "Reinicio seguro del bot, temas cerrados a su proyecto y capturas, vídeos y enlaces del propietario",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_restart tests.test_telegram_media tests.test_telegram_service && python tools/dev.py lint",
+    "duration_seconds": 17.924,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5004-a1-2026-11-23T182310+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.............Telegram: ya hay un gateway en marcha; Lock ocupado (C:\\Users\\mggcp\\AppData\\Local\\Temp\\hefesto-test-_uvo1130\\estado con espacios\\telegram-gateway.lock) por PID 22512 en MSI-Manolo desde 2026-11-23T18:23:08+00:00.\n.......\n----------------------------------------------------------------------\nRan 47 tests in 15.594s\n\nOK",
+    "sha256": "e58812a424aff2e8feda83544540c78b989b6f14e8bced4c0a899298d9cb018d",
+    "trust": "human"
+  }
+}

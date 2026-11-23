@@ -250,7 +250,9 @@ class GatewayTests(CloneCase):
         with mock.patch.object(ws, 'open_in_editor', return_value=(True, 'Android Studio abierto')) as opened:
             reply = self.send('abre el proyecto manjair en android studio y haz estos cambios')
         opened.assert_called_once_with(self.local, 'studio')
-        self.assertIn('/approve', reply)
+        self.assertIn('Adelante', reply)
+        self.assertNotIn('/approve', reply)
+        self.assertIn('/approve', self.send('/detalles'))
         self.executor.assert_not_called()
         op = self.store.list()[0]
         self.assertEqual((op['action'], op['status']), ('auto', 'pending'))
@@ -264,7 +266,9 @@ class GatewayTests(CloneCase):
     def test_second_example_and_plain_open(self) -> None:
         with mock.patch.object(ws, 'open_in_editor', return_value=(True, 'Abierto')) as opened:
             reply = self.send('abre el proyecto solgrif solution en vsc y que lo haga')
-            self.assertIn('/approve', reply)
+            self.assertIn('Adelante', reply)
+            self.assertNotIn('/approve', reply)
+            self.assertIn('/approve', self.send('/detalles'))
             self.assertEqual(opened.call_args.args[1], 'vscode')
             self.send('abre el proyecto manjair en studio')
         self.assertEqual(len(self.store.list()), 1)
@@ -318,7 +322,11 @@ class GatewayTests(CloneCase):
         ws.bind(group, 10, 'manjair')
         reply = self.gateway.handle(message('arregla el calendario', chat=group, chat_type='supergroup',
                                             message_thread_id=10))
-        self.assertIn('/approve', '\n'.join(reply))
+        self.assertIn('Adelante', '\n'.join(reply))
+        self.assertNotIn('/approve', '\n'.join(reply))
+        details = self.gateway.handle(message('/detalles', chat=group, chat_type='supergroup',
+                                              message_thread_id=10))
+        self.assertIn('/approve', '\n'.join(details))
         op = self.store.list()[0]
         self.assertEqual((op['project'], op['thread'], op['instruction']), ('manjair', 10, 'arregla el calendario'))
 

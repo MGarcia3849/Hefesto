@@ -1,0 +1,72 @@
+{
+  "attempts": 1,
+  "base_commit": "ca50e48eb712d06f2fbca0128eca39c7189a95a5",
+  "branch": "hefesto/fase-51-autonomia-total-una-confirmacion-al-principio-y-nada-mas-hasta-terminar",
+  "commit": "d17c4cff666f6b10175e9ffaa9a24eed9db9350a",
+  "contract": [],
+  "created_at": "2026-11-23T11:24:29+00:00",
+  "files": [
+    {
+      "path": "hefesto/provider_login.py",
+      "sha256": "804bd22bb60cfc94996aa49e41a09b6c2f91eb40cd734843c3b129e72155cbf5"
+    },
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "a854afc49f50ff76518ee9fb2682dfe47afb2452b19d30db11c0c9a79b44670c"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "95307f2b366b962e3e670b3f90116be0c156616ff3080b1881e19b2a0eb7370c"
+    },
+    {
+      "path": "tests/test_telegram_login.py",
+      "sha256": "a6322e14a3dddc06cb82aa7eec8d4bda9ea33af4f36955d7d70464b5cf774b46"
+    }
+  ],
+  "phase": "Fase 51 — Autonomía total: una confirmación al principio y nada más hasta terminar",
+  "prev_sha256": "dd5cf57a4ee4a71462c3349da6401063389c4ae47a9e10680e6f3ea7d212122f",
+  "prev_task_id": "TASK-5103",
+  "providers": [
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-23T11:24:21+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Revisión independiente Gemini pass; provider_login.py seguro (lista blanca, HTTPS estricto, --help, timeout 600s, sin fugas stdin), flujo privado Telegram con deleteMessage, preflight+reset+reanudación, 15/15 tests y lint OK",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "8e222b53235a",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "ff6ae0e64f9b",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "8e222b53235a",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 206,
+  "task_id": "TASK-5105",
+  "title": "Iniciar sesión en Claude, Codex y Gemini desde el móvil por Telegram",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_login && python tools/dev.py lint",
+    "duration_seconds": 5.918,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5105-a1-2026-11-23T112427+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (176 ficheros Python)\n.....Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n........\n----------------------------------------------------------------------\nRan 15 tests in 3.647s\n\nOK",
+    "sha256": "c4531422ad23bae3fcdeaf3de1d8fff14b4eeb1fae9ee1eed9fcfd47f648e9ee",
+    "trust": "human"
+  }
+}

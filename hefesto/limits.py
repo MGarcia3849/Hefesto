@@ -83,6 +83,19 @@ def _parse_window(win: Any) -> dict[str, Any] | str:
         return "unknown"
 
 
+def _parse_iso_utc(ts: Any) -> dt.datetime | None:
+    if not isinstance(ts, str):
+        return None
+    try:
+        cleaned = ts.strip().replace("Z", "+00:00").replace("z", "+00:00")
+        parsed = dt.datetime.fromisoformat(cleaned)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=dt.timezone.utc)
+        return parsed.astimezone(dt.timezone.utc)
+    except Exception:
+        return None
+
+
 def codex_limits() -> dict[str, Any]:
     """Lee los límites reales de Codex de las sesiones más recientes en $CODEX_HOME/sessions."""
     try:
@@ -112,10 +125,11 @@ def codex_limits() -> dict[str, Any]:
                 continue
 
         mtime_list.sort(key=lambda item: item[0], reverse=True)
-        session_files = [p for _, p in mtime_list[:20]]
+        session_files = mtime_list[:20]
 
         CHUNK_SIZE = 512 * 1024
-        for session_path in session_files:
+        found_candidates: list[tuple[tuple[bool, dt.datetime, float, int], dict[str, Any]]] = []
+        for file_mtime, session_path in session_files:
             try:
                 with session_path.open("rb") as f:
                     f.seek(0, os.SEEK_END)
@@ -136,7 +150,7 @@ def codex_limits() -> dict[str, Any]:
                 continue
 
             lines = content.splitlines()
-            for line in reversed(lines):
+            for line_idx, line in enumerate(lines):
                 line = line.strip()
                 if not line:
                     continue
@@ -162,15 +176,24 @@ def codex_limits() -> dict[str, Any]:
                     weekly = _parse_window(secondary)
                     plan = rate_limits.get("plan_type") or rate_limits.get("plan")
                     observed_at = ev.get("timestamp") or ev.get("observed_at")
-                    return {
+                    ts_dt = _parse_iso_utc(observed_at)
+                    has_valid_ts = ts_dt is not None
+                    sort_dt = ts_dt if ts_dt is not None else dt.datetime.min.replace(tzinfo=dt.timezone.utc)
+                    sort_key = (has_valid_ts, sort_dt, file_mtime, line_idx)
+                    candidate = {
                         "provider": "codex",
                         "five_hour": five_hour,
                         "weekly": weekly,
                         "observed_at": str(observed_at) if observed_at is not None else None,
                         "plan": str(plan) if plan is not None else None,
                     }
+                    found_candidates.append((sort_key, candidate))
                 except Exception:
                     continue
+
+        if found_candidates:
+            found_candidates.sort(key=lambda item: item[0], reverse=True)
+            return found_candidates[0][1]
 
         return {
             "provider": "codex",

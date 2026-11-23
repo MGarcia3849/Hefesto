@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import shlex
+import sys
 from typing import Any
 
 from hefesto import roadmap, util
@@ -67,6 +68,74 @@ def approve_tasks(project: Path, expected: dict[str, str], channel: str) -> list
         if task.verify and expected.get(task.id) == hashed:
             data["verify"][task.id] = {"sha256": hashed, "approved_at": now_iso(), "channel": channel}
             approved.append(task.id)
+    if approved:
+        atomic_write_json(trust_path(project), data)
+    return approved
+
+
+def is_safe_project_verify(project: Path, command: str) -> bool:
+    """Only literal project test commands joined by &&, never shell programs."""
+    from hefesto.adapters.claude_permissions import allowed_tools
+
+    if (not command.strip() or any(ord(c) < 32 or ord(c) == 127 for c in command)
+            or any(c in command for c in '|;<>$`\\!#%(){}*?~')
+            or '&' in command.replace('&&', '')):
+        return False
+    prefixes = [item[5:-3] for item in allowed_tools('runner', project)
+                if item.startswith('Bash(') and item.endswith(':*)')]
+    prefixes += ['python tools/dev.py lint', 'python tools/dev.py test',
+                 'python3 tools/dev.py lint', 'python3 tools/dev.py test']
+    # Read-only git/hefesto prefixes and builds are not test approvals.
+    tests = re.compile(r'^(?:python(?:3)? -m (?:unittest|pytest)|pytest|'
+                       r'(?:npm|pnpm|yarn) (?:test|run (?:test|lint))|'
+                       r'npx --no-install (?:vitest run|jest|eslint|tsc)|'
+                       r'(?:flutter|dart) (?:test|analyze)|cargo (?:test|check)|'
+                       r'go (?:test|vet)|(?:\./)?gradlew test|'
+                       r'python(?:3)? tools/dev.py (?:lint|test))$')
+    for part in command.split('&&'):
+        try:
+            tokens = shlex.split(part)
+        except ValueError:
+            return False
+        if not tokens:
+            return False
+        matched = False
+        for prefix in prefixes:
+            expected = shlex.split(prefix)
+            canonical = list(expected)
+            if canonical[0] == Path(sys.executable).as_posix():
+                canonical[0] = 'python'
+            if not tests.fullmatch(' '.join(canonical)):
+                continue
+            if tokens[:len(expected)] != expected:
+                continue
+            if prefix.endswith(('tools/dev.py lint', 'tools/dev.py test')):
+                matched = tokens == expected
+            else:
+                # Reuse the existing strict argument grammar where available.
+                checked = canonical + tokens[len(expected):]
+                matched = (_check_tool_safety(checked) if checked[0] in
+                           ('python', 'python3', 'pytest', 'cargo', 'go', 'flutter', 'dart')
+                           else _arguments(tokens[len(expected):],
+                                           {'--', '--run', '--runInBand', '--watch=false', '--noEmit',
+                                            '--silent', '--coverage', '-q', '--quiet'}, set()))
+            if matched:
+                break
+        if not matched:
+            return False
+    return True
+
+
+def approve_safe(project: Path, tasks: list[roadmap.Task], actor: int, reason: str) -> list[str]:
+    """Bind safe commands to the exact snapshot supplied by the confirmed gateway."""
+    if any(key in os.environ for key in ('HEFESTO_ROLE', 'CLAUDECODE', 'GEMINI_CLI')) or not actor or not reason:
+        raise HefestoError('Solo el gateway puede aprobar verificaciones del encargo.', EXIT_BLOCKED)
+    expected = {t.id: verify_hash(t.verify) for t in tasks
+                if status(project, t) != 'trusted' and is_safe_project_verify(project, t.verify)}
+    approved = approve_tasks(project, expected, channel='telegram-confirmed')
+    data = load(project)
+    for task_id in approved:
+        data['verify'][task_id].update(actor=actor, reason=reason)
     if approved:
         atomic_write_json(trust_path(project), data)
     return approved

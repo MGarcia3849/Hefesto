@@ -1,0 +1,80 @@
+{
+  "attempts": 1,
+  "base_commit": "cbb1bd2d5c208e9f2bbb0bdd5e53477beff5d641",
+  "branch": "hefesto/fase-50-preguntas-claras-narracion-de-empresa-y-el-piloto-que-cierra-tareas",
+  "commit": "c91bc6af02303faac291636f8cfad5cf8911740e",
+  "contract": [],
+  "created_at": "2026-11-21T00:12:51+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "708da5cced8d4f7c99a4fa5972d4eec227ec4db65052c03a996db5964358d5eb"
+    },
+    {
+      "path": "hefesto/telegram_intent.py",
+      "sha256": "506216cf20375d4431b4442569400f19e4f5a337c926b30920721d839dd65559"
+    },
+    {
+      "path": "tests/test_telegram_rejected.py",
+      "sha256": "906d51236e7836206b98630a1c2856ea69f86d5e1eb5e8db92490670b0dc19ab"
+    }
+  ],
+  "phase": "Fase 50 — Preguntas claras, narración de empresa y el piloto que cierra tareas",
+  "prev_sha256": "a9f585f031d50b339d311d77493acea5409ffe53a6eb75896fb4922ff32a4864",
+  "prev_task_id": "TASK-5002",
+  "providers": [
+    "claude:sonnet",
+    "codex:gpt-6.1-sol"
+  ],
+  "review": {
+    "at": "2026-11-21T00:12:45+00:00",
+    "attempt": 0,
+    "authors": [
+      "claude:opus"
+    ],
+    "exception": null,
+    "notes": "Sin bucles por respuestas rechazadas ni mensajes viejos; encargos de revisión entendidos",
+    "reviewer": "codex:gpt-6.1-sol",
+    "run_id": "24b0b2549034",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "19cf262ae3e0",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "02bf8318bc33",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "80d7993b822d",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "reviewer",
+      "run_id": "24b0b2549034",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 193,
+  "task_id": "TASK-5005",
+  "title": "Sin bucles por respuestas rechazadas, sin reprocesar mensajes viejos y encargos de revisión entendidos",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_rejected tests.test_telegram tests.test_telegram_chat && python tools/dev.py lint",
+    "duration_seconds": 3.818,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5005-a1-2026-11-21T001250+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (166 ficheros Python)\nTelegram: mensaje antiguo ignorado (update 20).\n..Telegram: respuesta rechazada para el update 7; se omite. Telegram rechaz� sendMessage (HTTP 400).\nTelegram: respuesta rechazada para el update 8; se omite. Telegram rechaz� sendMessage (HTTP 400).\n......................Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la ra�z desde terminal: hefesto projects root RUTA.\n.\n----------------------------------------------------------------------\nRan 28 tests in 1.758s\n\nOK",
+    "sha256": "ca8f1a23fac54299f285bbb3c8a30abe9fefd766a7e51602f1ab9cca95463de6",
+    "trust": "auto"
+  }
+}

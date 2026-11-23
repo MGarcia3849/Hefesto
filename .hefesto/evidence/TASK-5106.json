@@ -1,0 +1,81 @@
+{
+  "attempts": 1,
+  "base_commit": "3984fc918d337c1b9f7ed94b06ee2bc8ea4e9021",
+  "branch": "hefesto/fase-51-autonomia-total-una-confirmacion-al-principio-y-nada-mas-hasta-terminar",
+  "commit": "1eef05245e59374b4a120541cc7a055d2707530f",
+  "contract": [],
+  "created_at": "2026-11-21T11:39:04+00:00",
+  "files": [
+    {
+      "path": "hefesto/adapters/claude_permissions.py",
+      "sha256": "c589d5c91f4f6361d704b03e072d985a7ddaa6a192a423adb29caefba1276585"
+    },
+    {
+      "path": "hefesto/packet.py",
+      "sha256": "867c33222d116a8b2b5e947cd79f6a37834232e3a8642b93725ef116c42d0d4b"
+    },
+    {
+      "path": "tests/test_agent_permissions.py",
+      "sha256": "b4b023fd6939ced1a1a6453b040f1a9214ce2cba935aa512f6748792cb9923c0"
+    }
+  ],
+  "phase": "Fase 51 — Autonomía total: una confirmación al principio y nada más hasta terminar",
+  "prev_sha256": "2fa7f06155275347e421b2e82c5ca6f18f9aecda9d090e7bcfe810d466344dc6",
+  "prev_task_id": "TASK-5104",
+  "providers": [
+    "claude:sonnet",
+    "codex:gpt-6.1-sol"
+  ],
+  "review": {
+    "at": "2026-11-21T11:38:59+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:default",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Utilidades de solo lectura encadenables y guía de un comando por llamada",
+    "reviewer": "claude:sonnet",
+    "run_id": "eb8b8abab9a5",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "d52f00a1434d",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "98140d6f04a0",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "5c0ce07daffc",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "eb8b8abab9a5",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 197,
+  "task_id": "TASK-5106",
+  "title": "Los agentes pueden encadenar comandos de solo lectura sin pedir aprobación",
+  "verify": {
+    "command": "python -m unittest tests.test_agent_permissions && python tools/dev.py lint",
+    "duration_seconds": 2.245,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5106-a1-2026-11-21T113902+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (170 ficheros Python)\n...............\n----------------------------------------------------------------------\nRan 15 tests in 0.063s\n\nOK",
+    "sha256": "04aaa272a37045f5a256ca82e03aaca14e279e3e5fc9150be2cd0c933956692d",
+    "trust": "auto"
+  }
+}
