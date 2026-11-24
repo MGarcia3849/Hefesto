@@ -57,3 +57,27 @@ class CompanyNarrationTests(HefestoTestCase):
     def test_completed_status_replaces_live_heartbeat(self) -> None:
         self.tracker.completed = True
         self.assertEqual(self.tracker.company_status(820, 720, 'TASK-013'), '✅ Terminado en 12 min')
+
+    def test_stale_active_process_before_tracker_init_is_ignored(self) -> None:
+        (self.active / 'old-run.json').write_text(json.dumps({
+            'run_id': 'old-run', 'pid': 555, 'role': 'runner', 'provider': 'claude',
+            'model_id': 'claude:sonnet', 'task_id': 'TASK-004',
+            'log_path': '.hefesto/logs/runs/run.log',
+        }), encoding='utf-8')
+        with mock.patch('hefesto.telegram_progress.lock.pid_alive', return_value=False):
+            tracker = progress.Tracker(self.project, 100, lambda: self.now[0])
+            self.assertIsNone(tracker.active())
+            status = tracker.company_status(100, 0, 'TASK-004')
+            self.assertNotIn('El agente se ha detenido', status)
+
+            # A new process created after tracker init whose PID dies reports agent_stopped
+            (self.active / 'new-run.json').write_text(json.dumps({
+                'run_id': 'new-run', 'pid': 666, 'role': 'runner', 'provider': 'claude',
+                'model_id': 'claude:sonnet', 'task_id': 'TASK-004',
+                'log_path': '.hefesto/logs/runs/run.log',
+            }), encoding='utf-8')
+            active = tracker.active()
+            self.assertIsNotNone(active)
+            self.assertFalse(active.get('_alive'))
+            status_after = tracker.company_status(100, 0, 'TASK-004')
+            self.assertEqual(status_after, '🔴 El agente se ha detenido · TASK-004 · agent_stopped')

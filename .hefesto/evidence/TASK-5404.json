@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "base_commit": "b3327c324c645f354e5ea12e547f311c78a31e06",
+  "branch": "hefesto/fase-54-orquestador-determinista-en-python-0-tokens-refactor-seguro-de-movimiento-preexistente-y-pausas-limpias-por-cuota",
+  "commit": "74a3cee647593de639af08bd1c951822a52cb042",
+  "contract": [],
+  "created_at": "2026-11-24T22:36:45+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "e353415a70f7ef7d75f89ae4cfe01c778b92d82df1c18717790d266a20b9f01d"
+    },
+    {
+      "path": "tests/test_deterministic_loop.py",
+      "sha256": "a4e8a8fc660059baac8ac2ec0b8b7162c36a0b02ce3f3897c3ea1c83316548cf"
+    }
+  ],
+  "phase": "Fase 54 — Orquestador determinista en Python (0 tokens), refactor seguro de movimiento preexistente y pausas limpias por cuota",
+  "prev_sha256": "d1f8168cb3a2bc0aef95dd9ecbe571cd0b99224544ab675a76f339b359abe16e",
+  "prev_task_id": "TASK-5403",
+  "providers": [
+    "gemini:gemini-3.8-flash-high",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-24T22:35:13+00:00",
+    "attempt": 0,
+    "authors": [
+      "gemini:gemini-3.8-flash-medium"
+    ],
+    "exception": "mismo proveedor (gemini) sin alternativa disponible; revisor gemini:gemini-3.8-flash-high superior a gemini:gemini-3.8-flash-medium",
+    "notes": "Ruta subproceso hefesto loop preservada en default_executor cuando orchestrator.default != python (90/90 + lint OK)",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "c7ea7d33388a",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "runner",
+      "run_id": "efdc57fe3224",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "c7ea7d33388a",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 218,
+  "task_id": "TASK-5404",
+  "title": "Preservar la ruta de subproceso `hefesto loop` en `default_executor` cuando `orchestrator.default != 'python'` para no romper los tests de cierre del piloto",
+  "verify": {
+    "command": "python -m unittest tests.test_deterministic_loop tests.test_telegram_autopilot tests.test_telegram_autopilot_close tests.test_telegram_projects tests.test_telegram_quiet && python tools/dev.py lint",
+    "duration_seconds": 82.099,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5404-a1-2026-11-24T223635+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: No se puede actualizar la confianza: .claude.json no existe o no es JSON válido. Abre Claude una vez; Hefesto no lo crea ni lo repara.\n.Aviso: confianza de Claude no actualizada: No se puede actualizar la confianza: .claude.json no existe o no es JSON válido. Abre Claude una vez; Hefesto no lo crea ni lo repara.\n.Aviso: confianza de Claude no actualizada: No se puede actualizar la confianza: .claude.json no existe o no es JSON válido. Abre Claude una vez; Hefesto no lo crea ni lo repara.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n........\n----------------------------------------------------------------------\nRan 90 tests in 79.833s\n\nOK",
+    "sha256": "497ce9b3f45059a9394a1247720b41ea71f0dfb1e5424db28ac9abe06503f48f",
+    "trust": "human"
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "attempts": 2,
+  "base_commit": "d55aa5a80b0d5330b85b7200b151bf4a7afd94ce",
+  "branch": "hefesto/fase-54-orquestador-determinista-en-python-0-tokens-refactor-seguro-de-movimiento-preexistente-y-pausas-limpias-por-cuota",
+  "commit": "09ce560a2e7a3be528559e6ada34ba16d52430f7",
+  "contract": [],
+  "created_at": "2026-11-24T18:40:26+00:00",
+  "files": [
+    {
+      "path": "hefesto/acceptance.py",
+      "sha256": "a99481c0e83e27eee9627f1d48bb509a3a3ce07829d72302ce130ac240d00e7e"
+    },
+    {
+      "path": "hefesto/config.py",
+      "sha256": "476848f61e864d9a1644c1d454009f647545d831e318fba3f3a84de87e5791fe"
+    },
+    {
+      "path": "hefesto/loop.py",
+      "sha256": "7e91dba8d967a3013c8d2388a2fe55b5eaa2b3a4da278b70f9dab55426dbb748"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "04ef3c6598c07c5a78c04912f0875ab91dc16fb1c3c6ea46e94508ea27b6fde1"
+    },
+    {
+      "path": "tests/test_deterministic_loop.py",
+      "sha256": "76a384dc0e6d759e861108c5dedd121ea5d9227686aa33c01c3d2609c765b852"
+    }
+  ],
+  "phase": "Fase 54 — Orquestador determinista en Python (0 tokens), refactor seguro de movimiento preexistente y pausas limpias por cuota",
+  "prev_sha256": "a3d0fdab4ea0563a4a0feaa9f632c6cda283f65bfc0fe5393163a2c90eef328d",
+  "prev_task_id": "TASK-5302",
+  "providers": [
+    "gemini:gemini-3.8-flash-high",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-24T18:38:32+00:00",
+    "attempt": 1,
+    "authors": [
+      "gemini:gemini-3.8-flash-medium"
+    ],
+    "exception": "mismo proveedor (gemini) sin alternativa disponible; revisor gemini:gemini-3.8-flash-high superior a gemini:gemini-3.8-flash-medium",
+    "notes": "Orquestador determinista en Python, integracion Telegram y check_independence por modelo verificados (90/90 + lint OK)",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "315c3a2e9214",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "runner",
+      "run_id": "a8eb5cf6d06c",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "runner",
+      "run_id": "9f42d48f58b1",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "runner",
+      "run_id": "4d06ca959c2b",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "77cac46fd1e0",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "runner",
+      "run_id": "e5e9e3f6ca93",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "315c3a2e9214",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 215,
+  "task_id": "TASK-5401",
+  "title": "Orquestador determinista en Python para `hefesto loop` y el piloto de Telegram (0 tokens de orquestación y relevo automático con Gemini)",
+  "verify": {
+    "command": "python -m unittest tests.test_deterministic_loop tests.test_environment_blocks tests.test_telegram_decisions tests.test_delivery_runtime tests.test_telegram_autonomy tests.test_telegram_autoapprove && python tools/dev.py lint",
+    "duration_seconds": 102.951,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5401-a2-2026-11-24T184015+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.\n----------------------------------------------------------------------\nRan 87 tests in 100.695s\n\nOK",
+    "sha256": "85480483a41c2c1de025f256ebef19f3de595827cc2537db7bf52fc3d073c686",
+    "trust": "auto"
+  }
+}

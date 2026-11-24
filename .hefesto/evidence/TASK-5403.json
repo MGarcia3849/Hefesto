@@ -1,0 +1,88 @@
+{
+  "attempts": 2,
+  "base_commit": "ec3aa143ab4d1cbf9684540648c91e54d666d01c",
+  "branch": "hefesto/fase-54-orquestador-determinista-en-python-0-tokens-refactor-seguro-de-movimiento-preexistente-y-pausas-limpias-por-cuota",
+  "commit": "9ca46e72fe17755ccfc4d7fb269c786599bd4f7c",
+  "contract": [],
+  "created_at": "2026-11-24T21:43:53+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "6f7471033b189b4b0ede48c704d053e2093126af72696b14a47e2cfea9b2ac21"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "ae92edb2c174d2f9cd790bbed54ca04b9292512864360d26991cae5b44a7b22d"
+    },
+    {
+      "path": "hefesto/telegram_progress.py",
+      "sha256": "e39858d6062299cd39490508e1f59104e5e9dba76b74da7d863f35288873bb48"
+    },
+    {
+      "path": "tests/test_telegram_company.py",
+      "sha256": "8625a6f20ac12affcdc2960ae9ef6d11f6d77c12162c5d63e0bab86bc5387ae2"
+    },
+    {
+      "path": "tests/test_telegram_quiet.py",
+      "sha256": "6232e6aedddbcdd6322ec558949cbfab427ff5027e0480d3612b517aa7fea7b3"
+    }
+  ],
+  "phase": "Fase 54 — Orquestador determinista en Python (0 tokens), refactor seguro de movimiento preexistente y pausas limpias por cuota",
+  "prev_sha256": "926e777528164f7258567998ac6c11c3888244a2eefe7bae772ec729abace8d1",
+  "prev_task_id": "TASK-5402",
+  "providers": [
+    "gemini:gemini-3.8-flash-high",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-24T21:42:20+00:00",
+    "attempt": 1,
+    "authors": [
+      "gemini:gemini-3.8-flash-medium"
+    ],
+    "exception": "mismo proveedor (gemini) sin alternativa disponible; revisor gemini:gemini-3.8-flash-high superior a gemini:gemini-3.8-flash-medium",
+    "notes": "Parada limpia por cuota sin reintentos, icono fallo y stale_active verificados (116/116 + lint OK)",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "2e4829569c92",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "runner",
+      "run_id": "60bcd16a84d4",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "runner",
+      "run_id": "60ccca5141f8",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "runner",
+      "run_id": "c60cb23f3180",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "2e4829569c92",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 217,
+  "task_id": "TASK-5403",
+  "title": "Parada limpia ante falta de cuota sin reintentos `Lo corrijo 1/2/3`, icono `❌ Encargo falló` y sin falsos `🔴 El agente se ha detenido` por ficheros `active` antiguos",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_quiet tests.test_telegram_company tests.test_telegram_autoapprove tests.test_telegram_autonomy tests.test_telegram_decisions tests.test_environment_blocks && python tools/dev.py lint",
+    "duration_seconds": 90.682,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5403-a2-2026-11-24T214351+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.....Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n..\n----------------------------------------------------------------------\nRan 82 tests in 88.130s\n\nOK",
+    "sha256": "a1cbe57d4f4f13e218723315adf4d3ec67a59d77c69baf8b41cac9990ec4f6bd",
+    "trust": "auto"
+  }
+}

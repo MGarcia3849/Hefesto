@@ -129,6 +129,22 @@ class Tracker:
                                    if p.is_file() and not p.is_symlink()})
         except OSError:
             pass
+        self.stale_active: set[tuple[str, int]] = set()
+        folder = activity.active_dir(self.project)
+        try:
+            for path in folder.glob('*.json'):
+                try:
+                    if path.is_symlink() or not path.resolve().is_relative_to(folder.resolve()):
+                        continue
+                    data = json.loads(path.read_text(encoding='utf-8'))
+                    if isinstance(data, dict):
+                        pid = data.get('pid')
+                        if isinstance(pid, int) and not isinstance(pid, bool) and not lock.pid_alive(pid):
+                            self.stale_active.add((path.name, pid))
+                except (OSError, ValueError, TypeError, json.JSONDecodeError):
+                    continue
+        except OSError:
+            pass
         self.markers = self._markers()
         self.verifies = self._verifies()
         self.workdir = self._workdir()
@@ -267,6 +283,8 @@ class Tracker:
                     continue
                 pid = data.get('pid')
                 if not isinstance(pid, int) or isinstance(pid, bool):
+                    continue
+                if (path.name, pid) in self.stale_active:
                     continue
                 key = str(data.get('run_id') or path.stem)
                 self.active_seen.setdefault(key, self.clock())

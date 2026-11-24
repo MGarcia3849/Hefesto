@@ -83,13 +83,20 @@ def _pending_role(project: Path) -> tuple[str | None, str]:
 def _choose(cfg: config.Config, requested: str) -> tuple[str, str] | None:
     entries = cfg.get("orchestrator", "use", default=[]) or []
     if requested != "auto":
+        if requested == "python":
+            return "python", "python"
         candidates = [e for e in entries if providers.split_entry(e)[0] == requested] or [requested]
         for entry in candidates:
+            name = providers.split_entry(entry)[0]
+            if name == "python":
+                return "python", entry
             if providers.available(cfg, requested, model=providers.entry_model(cfg, entry))[0]:
                 return requested, entry
         return None
     for entry in entries:
         name = providers.split_entry(entry)[0]
+        if name == "python":
+            return "python", entry
         if providers.available(cfg, name, model=providers.entry_model(cfg, entry))[0]:
             return name, entry
     return None
@@ -110,13 +117,174 @@ def _sleep_until(project: Path, until: str | None) -> bool:
 def _earliest_orchestrator_cooldown(cfg: config.Config, requested: str) -> str | None:
     entries = cfg.get("orchestrator", "use", default=[]) or []
     if requested == "auto":
-        candidates = [(providers.split_entry(e)[0], providers.entry_model(cfg, e)) for e in entries]
+        candidates = [(providers.split_entry(e)[0], providers.entry_model(cfg, e)) for e in entries
+                      if providers.split_entry(e)[0] != "python"]
     else:
+        if requested == "python":
+            return None
         candidates = [(requested, providers.entry_model(cfg, e)) for e in entries
                       if providers.split_entry(e)[0] == requested] or [(requested, None)]
     times = [quota.provider_state(name, model=model).get("cooldown_until") for name, model in candidates]
     valid = [t for t in times if t]
     return min(valid) if valid else None
+
+
+def _run_deterministic_step(
+    project: Path, cfg: config.Config, loop_id: str, max_turns: int | None = None
+) -> LoopResult:
+    from hefesto import acceptance, evidence, trust, workflow
+    from hefesto.util import atomic_write_json
+
+    if stop_path(project).exists():
+        return LoopResult(EXIT_OK, "Parado por .hefesto/STOP (bórralo para volver a lanzar el loop).", 0, 0)
+
+    data = state.load(project)
+    rm = roadmap.load_valid(project)
+
+    if data["status"] == "IN_PROGRESS":
+        task_id = data["current_task_id"]
+        task = rm.get(task_id)
+        if task is None:
+            return LoopResult(EXIT_BLOCKED, f"Tarea {task_id} no encontrada en ROADMAP.", 0, 0)
+    elif data["status"] == "BLOCKED_NEED_ARCHITECT_REVIEW":
+        return LoopResult(EXIT_BLOCKED, "Circuit breaker: tarea bloqueada; se necesita intervención humana.", 0, 0)
+    else:
+        task, reason = roadmap.next_task(rm)
+        if task is None:
+            code = EXIT_BLOCKED if "bloqueada" in reason else EXIT_OK
+            return LoopResult(code, f"Sin trabajo: {reason}.", 0, 0)
+        try:
+            data = workflow.start(project, task.id)
+        except HefestoError as exc:
+            return LoopResult(exc.code, str(exc), 0, 0)
+        task_id = task.id
+
+    workdir = Path(data.get("workdir") or project)
+
+    review_rec = data.get("review")
+    review_passed = (
+        isinstance(review_rec, dict)
+        and review_rec.get("verdict") == "pass"
+        and review_rec.get("attempt") == data.get("attempts")
+    )
+
+    if not review_passed:
+        runs = acceptance.runs_for_task(project, data.get("run_id"))
+        author_runs = [r for r in runs if r.get("role") in acceptance.AUTHOR_ROLES and r.get("success")]
+        last_failure = data.get("last_failure") or {}
+        prev_author_count = int(last_failure.get("author_runs", 0))
+        need_implementation = len(author_runs) <= prev_author_count
+
+        if need_implementation:
+            role = str(data.get("active_role") or task.role)
+            instruction = f"Implementa {task.id}: {task.title}."
+            if task.accept:
+                instruction += f"\n\nCriterios de aceptación:\n{task.accept}"
+            if task.files:
+                instruction += f"\n\nFicheros permitidos:\n{', '.join(task.files)}"
+            if data.get("last_error"):
+                instruction += f"\n\nError previo a corregir:\n{data['last_error']}"
+
+            outcome = router.run(project, role, instruction, task_id=task.id)
+            res = outcome.result
+
+            if outcome.code == EXIT_UNAVAILABLE or (res and res.error_type in ("quota", "rate_limit")):
+                return LoopResult(EXIT_UNAVAILABLE, res.summary if res else f"Pausa: ningún proveedor del rol `{role}` tiene cuota.", 0, 0)
+            if outcome.code == EXIT_BLOCKED or (res and (res.error_type in ("denied_by_policy", "auth") or res.error_class in ("setup", "approval"))):
+                return LoopResult(EXIT_BLOCKED, res.summary if res else "Bloqueado por política o permisos.", 0, 0)
+            if not res or not res.success:
+                reason = res.summary if res else "Fallo en la ejecución del rol"
+                code, next_role = workflow.register_failure(project, task.id, reason, source="fail")
+                if code == EXIT_BLOCKED or state.load(project)["status"] == "BLOCKED_NEED_ARCHITECT_REVIEW":
+                    return LoopResult(EXIT_BLOCKED, "Circuit breaker: tarea bloqueada; se necesita intervención humana.", 0, 0)
+                return LoopResult(EXIT_INPUT, f"Fallo en {role}. Rol del siguiente intento: {next_role}", 0, 0)
+
+            data = state.load(project)
+            workdir = Path(data.get("workdir") or project)
+
+        if stop_path(project).exists():
+            return LoopResult(EXIT_OK, "Parado por .hefesto/STOP (bórralo para volver a lanzar el loop).", 0, 0)
+
+        trusted = trust.status(project, task)
+        if trusted != "trusted":
+            auto_safe = bool(cfg.get("trust", "auto_safe", default=True))
+            extra = cfg.get("trust", "extra_safe_prefixes", default=[])
+            if auto_safe and trust.is_safe_verify(task.verify, extra_prefixes=extra):
+                tdata = trust.load(project)
+                tdata.setdefault("verify", {})[task.id] = {
+                    "sha256": trust.verify_hash(task.verify),
+                    "approved_at": now_iso(),
+                    "auto": True,
+                }
+                atomic_write_json(trust.trust_path(project), tdata)
+                trusted = "trusted"
+            else:
+                return LoopResult(EXIT_BLOCKED, f"El verify de {task.id} requiere aprobación humana (`hefesto trust`).", 0, 0)
+
+        timeout = int(cfg.get("limits", "verify_timeout_seconds", default=cfg.get("limits", "timeout_seconds", default=300)))
+        v_res = evidence.run_verify(project, workdir, task.id, task.verify, timeout, label=f"a{data['attempts'] + 1}")
+        if v_res.exit_code != 0:
+            code, next_role = workflow.register_failure(project, task.id, f"verify salió con {v_res.exit_code}:\n{v_res.summary}", source="verify")
+            if code == EXIT_BLOCKED or state.load(project)["status"] == "BLOCKED_NEED_ARCHITECT_REVIEW":
+                return LoopResult(EXIT_BLOCKED, "Circuit breaker: tarea bloqueada; se necesita intervención humana.", 0, 0)
+            return LoopResult(EXIT_INPUT, f"verify en rojo (exit {v_res.exit_code}). Rol del siguiente intento: {next_role}", 0, 0)
+
+        changed = acceptance.code_changes(workdir, data.get("task_base"))
+        if changed:
+            review_rec = state.load(project).get("review")
+            review_passed = (
+                isinstance(review_rec, dict)
+                and review_rec.get("verdict") == "pass"
+                and review_rec.get("attempt") == state.load(project)["attempts"]
+            )
+            if not review_passed:
+                if stop_path(project).exists():
+                    return LoopResult(EXIT_OK, "Parado por .hefesto/STOP (bórralo para volver a lanzar el loop).", 0, 0)
+
+                reviewer_instruction = (
+                    f"Revisa en solo lectura {task.id}: {task.title}. Accept: {task.accept or ''}. "
+                    "No modifiques ficheros ni ejecutes review, done, finish, push o deploy. "
+                    "No uses herramientas de shell ni Bash, no crees artefactos ni plan.md. "
+                    "Comprueba el diff y los criterios de aceptación. "
+                    "Termina obligatoriamente con una única línea:\nVEREDICTO: pass\no\nVEREDICTO: fail"
+                )
+                r_outcome = router.run(project, "reviewer", reviewer_instruction, task_id=task.id)
+                r_res = r_outcome.result
+
+                if r_outcome.code == EXIT_UNAVAILABLE or (r_res and r_res.error_type in ("quota", "rate_limit")):
+                    return LoopResult(EXIT_UNAVAILABLE, "Pausa: ningún revisor disponible con cuota.", 0, 0)
+                if r_outcome.code == EXIT_BLOCKED or (r_res and (r_res.error_type in ("denied_by_policy", "auth") or r_res.error_class in ("setup", "approval"))):
+                    return LoopResult(EXIT_BLOCKED, r_res.summary if r_res else "Bloqueado por política o permisos.", 0, 0)
+
+                summary = r_res.summary if r_res else ""
+                verdicts = re.findall(r'(?im)^\s*VEREDICTO:\s*(pass|fail)\s*$', re.sub(r'[*`]', '', summary))
+                verdict = verdicts[0].lower() if len(verdicts) == 1 else "fail"
+                run_id = r_outcome.run_id
+
+                try:
+                    r_code, r_msg = acceptance.review(project, task.id, verdict, notes=summary[:500], run_id=run_id, reviewer_flag=None, author_flags=[])
+                except HefestoError as exc:
+                    if exc.code == EXIT_BLOCKED:
+                        return LoopResult(EXIT_BLOCKED, str(exc), 0, 0)
+                    r_code, r_msg = exc.code, str(exc)
+
+                if verdict != "pass" or r_code != EXIT_OK:
+                    if state.load(project)["status"] == "BLOCKED_NEED_ARCHITECT_REVIEW":
+                        return LoopResult(EXIT_BLOCKED, "Circuit breaker: tarea bloqueada; se necesita intervención humana.", 0, 0)
+                    return LoopResult(EXIT_INPUT, f"Revisión negativa registrada: {r_msg}", 0, 0)
+
+    if stop_path(project).exists():
+        return LoopResult(EXIT_OK, "Parado por .hefesto/STOP (bórralo para volver a lanzar el loop).", 0, 0)
+
+    try:
+        d_code, d_msg = acceptance.done(project, task.id)
+        if d_code != EXIT_OK:
+            if d_code == EXIT_BLOCKED or state.load(project)["status"] == "BLOCKED_NEED_ARCHITECT_REVIEW":
+                return LoopResult(EXIT_BLOCKED, d_msg, 0, 0)
+            return LoopResult(d_code, d_msg, 0, 0)
+        return LoopResult(EXIT_OK, d_msg, 1, 0)
+    except HefestoError as exc:
+        return LoopResult(exc.code, str(exc), 0, 0)
 
 
 def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turns: int | None,
@@ -174,25 +342,70 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
             if role is None:
                 code = EXIT_BLOCKED if "bloqueada" in reason else EXIT_OK
                 return LoopResult(code, f"Sin trabajo: {reason}.", completed, iterations)
-            if not any(h.outcome == "elegido" for h in router.plan_route(cfg, role)):
+            if not any(h.outcome.startswith("elegido") for h in router.plan_route(cfg, role, project=project)):
                 when = router.earliest_cooldown(cfg, role)
                 if wait and _sleep_until(project, when):
                     continue
                 return LoopResult(EXIT_UNAVAILABLE, f"Pausa: ningún proveedor del rol `{role}` tiene cuota. "
                                   f"Vuelve a haber hacia {when or 'desconocido'}.", completed, iterations)
-            chosen = _choose(cfg, requested)
-            if chosen is None:
-                when = _earliest_orchestrator_cooldown(cfg, requested)
-                if wait and _sleep_until(project, when):
-                    continue
-                return LoopResult(EXIT_UNAVAILABLE, f"Pausa: ningún orquestador disponible ({requested}). "
-                                  f"Vuelve a haber hacia {when or 'desconocido'}.", completed, iterations)
-            name, entry = chosen
+            use_python = False
+            if requested == "python":
+                use_python = True
+            else:
+                chosen = _choose(cfg, requested)
+                if chosen is not None and chosen[0] == "python":
+                    use_python = True
+                elif requested == "auto" and chosen is None:
+                    use_python = True
+                elif chosen is None:
+                    when = _earliest_orchestrator_cooldown(cfg, requested)
+                    if wait and _sleep_until(project, when):
+                        continue
+                    return LoopResult(EXIT_UNAVAILABLE, f"Pausa: ningún orquestador disponible ({requested}). "
+                                      f"Vuelve a haber hacia {when or 'desconocido'}.", completed, iterations)
+
             iterations += 1
             if iterations > max_iterations:
                 return LoopResult(EXIT_INPUT, "Tope de iteraciones alcanzado sin completar las tareas.",
                                   completed, iterations)
             before_done = _done_count(project)
+
+            if use_python:
+                before_fp = _fingerprint(project)
+                step_res = _run_deterministic_step(project, cfg, loop_id, max_turns=max_turns)
+                log.record(project, "loop", {"loop_id": loop_id, "iteration": iterations, "orchestrator": "python",
+                                             "run_id": new_run_id(), "success": step_res.code == EXIT_OK,
+                                             "error_type": "quota" if step_res.code == EXIT_UNAVAILABLE else None,
+                                             "error_class": "approval" if step_res.code == EXIT_BLOCKED else None,
+                                             "summary": step_res.message[:300]})
+                if step_res.code == EXIT_UNAVAILABLE:
+                    when = router.earliest_cooldown(cfg, role)
+                    if wait and _sleep_until(project, when):
+                        continue
+                    return LoopResult(EXIT_UNAVAILABLE, step_res.message, completed, iterations)
+                if step_res.code == EXIT_BLOCKED:
+                    return LoopResult(EXIT_BLOCKED, step_res.message, completed, iterations)
+                advanced = max(0, _done_count(project) - before_done)
+                completed += advanced
+                if step_res.code == EXIT_OK:
+                    stalls = 0
+                    if completed >= max_tasks:
+                        return LoopResult(EXIT_OK, f"Tope de {max_tasks} tareas alcanzado.", completed, iterations)
+                    continue
+                if state.load(project)["status"] == "BLOCKED_NEED_ARCHITECT_REVIEW":
+                    return LoopResult(EXIT_BLOCKED, "Circuit breaker: tarea bloqueada; se necesita intervención humana.",
+                                      completed, iterations)
+                after_fp = _fingerprint(project)
+                if after_fp == before_fp and not advanced:
+                    stalls += 1
+                else:
+                    stalls = 0
+                if stalls >= STALL_LIMIT:
+                    return LoopResult(EXIT_OK, f"El orquestador python no avanza ({stalls} iteraciones sin cambios). "
+                                      f"Última respuesta: {step_res.message}", completed, iterations)
+                continue
+
+            name, entry = chosen
             run_id = new_run_id()
             call = Call(role="core", prompt=prompt, task_id=None, run_id=run_id,
                         model=providers.split_entry(entry)[1],

@@ -48,7 +48,7 @@ def check_independence(cfg: config.Config, authors: list[str], reviewer: str) ->
     for entry in cfg.role_chain("reviewer"):
         prov = providers.split_entry(entry)[0]
         if prov != rprov and prov not in {a.split(":", 1)[0] for a in authors}:
-            ok, _ = providers.available(cfg, prov)
+            ok, _ = providers.available(cfg, prov, model=providers.entry_model(cfg, entry))
             if ok:
                 alternatives.append(prov)
     if alternatives:

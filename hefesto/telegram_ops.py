@@ -44,6 +44,15 @@ class _AutoPaused(Exception):
         self.result = result
 
 
+_QUOTA_TEXT_RE = re.compile(r'(?i)ning[uú]n orquestador disponible|ning[uú]n proveedor[^\n]*tiene cuota|\bsin cuota\b')
+
+
+def _is_quota_result(result: dict) -> bool:
+    return (result.get('error_class') == 'quota'
+            or result.get('error_type') in ('quota', 'rate_limit')
+            or bool(_QUOTA_TEXT_RE.search(str(result.get('summary') or ''))))
+
+
 def decision_request(summary: str) -> dict | None:
     """Recognize an explicit human choice without consulting a model."""
     text = guard.redact(readable(summary))
@@ -1170,6 +1179,12 @@ class Store:
                 op['instruction'] += '\n' + body
             if not confirmed and action == 'run' and re.search(r'\b2 iteraciones sin completar tareas\b', result['summary']):
                 raise _AutoPaused(self._pause_auto(op, project, 'continue', result['summary']))
+            if not result['ok'] and _is_quota_result(result):
+                result['ok'] = False
+                result['error_class'] = 'quota'
+                result.setdefault('error_type', 'quota')
+                self._auto_update(op['id'], last_result=result)
+                raise _AutoPaused(self._pause_auto(op, project, 'continue', result['summary']))
             external = (result.get('error_class') in ('setup', 'auth', 'quota')
                         or result.get('error_type') in ('auth', 'quota', 'rate_limit'))
             untrusted = re.search(r'(?i)Claude no confía en la carpeta|this workspace has not been trusted',
@@ -1505,6 +1520,35 @@ def _confirmed_core(root: Path, instruction: str) -> dict:
     from hefesto.workflow import new_run_id
 
     cfg = config.load(root)
+    if cfg.get('orchestrator', 'default') == 'python' or loop._choose(cfg, 'auto') is None:
+        loop_res = loop.run(root, 'python', max_tasks=1, max_turns=6, wait=False)
+        success = loop_res.code == util.EXIT_OK
+        error_type = None
+        error_class = None
+        if not success:
+            if loop_res.code == util.EXIT_UNAVAILABLE or 'sin cuota' in loop_res.message.lower() or 'cuota' in loop_res.message.lower():
+                error_type = 'quota'
+                error_class = 'quota'
+            elif (
+                'denied_by_policy' in loop_res.message
+                or 'hefesto approval' in loop_res.message.lower()
+                or 'aprobación' in loop_res.message.lower()
+                or 'movimiento' in loop_res.message.lower()
+                or loop_res.code == util.EXIT_BLOCKED
+            ):
+                error_type = 'denied_by_policy'
+                error_class = 'approval'
+            else:
+                error_type = 'failure'
+                error_class = 'task'
+        return {
+            'success': success,
+            'summary': loop_res.message,
+            'error_type': error_type,
+            'error_class': error_class,
+            'run_id': new_run_id(),
+            'provider': 'python',
+        }
     selected = loop._choose(cfg, 'auto')
     if selected is None:
         return {'success': False, 'summary': 'No hay orquestador disponible.',
@@ -1584,7 +1628,10 @@ def default_executor(op: dict) -> dict:
                 raise HefestoError('La autorreparación no puede ejecutar una tarea ajena: ' + active, EXIT_BLOCKED)
         if action == 'run' and op.get('repair_of') and not op.get('repair_tasks'):
             raise HefestoError('La autorreparación debe crear su propia tarea antes de ejecutarla.', EXIT_BLOCKED)
-        if action == 'run' and (op.get('confirmed_brief') or op.get('eligible_tasks') is not None):
+        cfg_exec = config.load(root)
+        returncode = None
+        if action == 'run' and (op.get('confirmed_brief') or op.get('eligible_tasks') is not None
+                                or cfg_exec.get('orchestrator', 'default') == 'python'):
             turn = _confirmed_core(root, instruction)
             ok = turn['success']
             output = guard.redact(json.dumps(turn, ensure_ascii=False))
@@ -1592,6 +1639,7 @@ def default_executor(op: dict) -> dict:
             proc = subprocess.run([sys.executable, "-m", "hefesto", "-C", str(root), *args], cwd=workdir,
                                   capture_output=True, text=True, encoding="utf-8", errors="replace",
                                   timeout=3600, shell=False)
+            returncode = proc.returncode
             ok = proc.returncode == 0
             output = guard.redact(proc.stdout + proc.stderr)
         try:
@@ -1603,6 +1651,9 @@ def default_executor(op: dict) -> dict:
                         if envelope.get(key)}
             if envelope.get('success') is False:
                 ok = False
+        if not ok and (returncode == util.EXIT_UNAVAILABLE or _QUOTA_TEXT_RE.search(output)):
+            metadata.setdefault('error_class', 'quota')
+            metadata.setdefault('error_type', 'quota')
         summary = readable(output)[-6000:]
         if action == 'run':
             closure = _pilot_close_task(root, workdir, project.id, summary,

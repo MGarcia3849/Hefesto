@@ -253,6 +253,19 @@ _DEPENDENCY_CACHES = {"node_modules", ".dart_tool", ".gradle", "Pods", ".venv", 
 _MAX_UNTRACKED_TEXT = 5 * 1024 * 1024
 
 
+def _consume_simplified_animation_controller(normalized: str, removed: Counter[str]) -> bool:
+    added_core = normalized.rstrip(";").strip()
+    for cand in list(removed):
+        if removed[cand] > 0 and "AnimationController(" in cand:
+            cand_core = cand.rstrip(";").strip()
+            if (cand_core.startswith(added_core)
+                    and len(cand_core) > len(added_core)
+                    and cand_core[len(added_core):].lstrip().startswith(".")):
+                removed[cand] -= 1
+                return True
+    return False
+
+
 def detect_motion(diff_text: str) -> list[dict[str, Any]]:
     """Detecta adiciones; una retirada equivalente solo compensa una adición del mismo fichero."""
     files: dict[str, dict[str, Any]] = {}
@@ -337,6 +350,9 @@ def detect_motion(diff_text: str) -> list[dict[str, Any]]:
                 effect for effect, matches in spans.items() if any(a < end and b > start for a, b in matches)]
             if resource_effect and resource_effect not in effects:
                 effects.append(resource_effect)
+            if effects == ["animation"] and "AnimationController(" in normalized:
+                if _consume_simplified_animation_controller(normalized, removed):
+                    continue
             for effect in effects:
                 fingerprint = hashlib.sha256(f"{path}\0{effect}\0{normalized}".encode("utf-8")).hexdigest()
                 if fingerprint not in seen:

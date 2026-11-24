@@ -45,3 +45,84 @@ class StaticFontMotionTests(HefestoTestCase):
                 self.assertEqual(findings[0]["effect"], "video" if name.endswith(".mp4") else
                                  "3d" if name.endswith(".glb") else
                                  "motion-graphic")
+
+
+class PreexistingAnimationControllerRefactorTests(HefestoTestCase):
+    """Refactorización segura de AnimationController preexistente (TASK-5402)."""
+
+    def test_exact_casino_stats_marquee_diff_removes_repeat_for_reduced_motion(self) -> None:
+        diff = (
+            "diff --git a/lib/ui/views/shared/casino_stats_marquee.dart b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "index 1111111..2222222 100644\n"
+            "--- a/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "+++ b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "@@ -20,7 +20,15 @@\n"
+            "   void initState() {\n"
+            "     super.initState();\n"
+            "-    _controller = AnimationController(vsync: this, duration: _clock)..repeat();\n"
+            "+    _controller = AnimationController(vsync: this, duration: _clock);\n"
+            "   }\n"
+            "+\n"
+            "+  @override\n"
+            "+  void didChangeDependencies() {\n"
+            "+    super.didChangeDependencies();\n"
+            "+    if (!QasesMotion.reduced(context)) {\n"
+            "+      _controller.repeat();\n"
+            "+    }\n"
+            "+  }\n"
+        )
+        self.assertEqual(approval.detect_motion(diff), [])
+
+    def test_adding_new_animation_controller_without_removal_detects_motion(self) -> None:
+        diff = (
+            "diff --git a/lib/ui/views/shared/casino_stats_marquee.dart b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "index 1111111..2222222 100644\n"
+            "--- a/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "+++ b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "@@ -20,6 +20,7 @@\n"
+            "   void initState() {\n"
+            "     super.initState();\n"
+            "+    _controller = AnimationController(vsync: this, duration: _clock);\n"
+            "   }\n"
+        )
+        findings = approval.detect_motion(diff)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["effect"], "animation")
+        self.assertEqual(findings[0]["path"], "lib/ui/views/shared/casino_stats_marquee.dart")
+
+    def test_adding_repeat_to_animation_controller_detects_motion(self) -> None:
+        diff = (
+            "diff --git a/lib/ui/views/shared/casino_stats_marquee.dart b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "index 1111111..2222222 100644\n"
+            "--- a/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "+++ b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "@@ -20,7 +20,7 @@\n"
+            "   void initState() {\n"
+            "     super.initState();\n"
+            "-    _controller = AnimationController(vsync: this, duration: _clock);\n"
+            "+    _controller = AnimationController(vsync: this, duration: _clock)..repeat();\n"
+            "   }\n"
+        )
+        findings = approval.detect_motion(diff)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["effect"], "animation")
+        self.assertEqual(findings[0]["path"], "lib/ui/views/shared/casino_stats_marquee.dart")
+
+    def test_removing_one_animation_controller_and_adding_two_reports_second_as_finding(self) -> None:
+        diff = (
+            "diff --git a/lib/ui/views/shared/casino_stats_marquee.dart b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "index 1111111..2222222 100644\n"
+            "--- a/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "+++ b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "@@ -20,7 +20,8 @@\n"
+            "   void initState() {\n"
+            "     super.initState();\n"
+            "-    _controller = AnimationController(vsync: this, duration: _clock)..repeat();\n"
+            "+    _controller = AnimationController(vsync: this, duration: _clock);\n"
+            "+    _second = AnimationController(vsync: this, duration: _clock);\n"
+            "   }\n"
+        )
+        findings = approval.detect_motion(diff)
+        self.assertEqual(len(findings), 1)
+        self.assertEqual(findings[0]["effect"], "animation")
+        self.assertIn("_second", findings[0]["evidence"])

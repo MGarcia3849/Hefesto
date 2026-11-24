@@ -39,7 +39,7 @@ FREE_TABLES: dict[tuple[str, ...], type] = {
 }
 
 ENUMS: dict[tuple[str, ...], tuple[str, ...]] = {
-    ("orchestrator", "default"): ORCHESTRATORS + ("auto",),
+    ("orchestrator", "default"): ORCHESTRATORS + ("auto", "python"),
     ("adapters", "gemini", "binary"): ("auto", "gemini", "agy"),
     ("limits", "stop_policy"): ("finish_running", "cancel_running"),
     ("execution", "branch_mode"): ("phase", "task"),
@@ -243,7 +243,8 @@ def _chain_errors(chain: Any, label: str) -> list[str]:
             errors.append(f"{label}: entrada inválida {entry!r}")
             continue
         provider = entry.split(":", 1)[0]
-        if provider not in PROVIDERS:
+        allowed = PROVIDERS + (("python",) if label == "orchestrator.use" else ())
+        if provider not in allowed:
             errors.append(f"{label}: proveedor desconocido `{provider}` en `{entry}`")
     return errors
 
@@ -321,7 +322,11 @@ def validate(cfg: Config) -> list[str]:
         errors += _chain_errors(cfg.get("roles", role, "use"), f"roles.{role}.use")
     errors += _chain_errors(cfg.get("orchestrator", "use"), "orchestrator.use")
     for entry in cfg.get("orchestrator", "use", default=[]) or []:
-        if isinstance(entry, str) and entry.split(":", 1)[0] not in ORCHESTRATORS:
+        if (
+            isinstance(entry, str)
+            and entry.split(":", 1)[0] not in ORCHESTRATORS
+            and entry.split(":", 1)[0] != "python"
+        ):
             errors.append(f"orchestrator.use: `{entry}` no puede orquestar")
     for keys, allowed in ENUMS.items():
         value = cfg.get(*keys)

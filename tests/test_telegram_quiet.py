@@ -46,6 +46,23 @@ class QuietTelegramTests(HefestoTestCase):
         self.assertNotIn('OP-secret', text)
         self.assertNotIn('/approve', text)
 
+    def test_result_text_failed_shows_cross_instead_of_check(self) -> None:
+        for confirmed in (True, False):
+            with self.subTest(confirmed=confirmed):
+                done = {
+                    'id': 'a1b2c3d4e5f6',
+                    'action': 'auto',
+                    'project': 'demo',
+                    'status': 'failed',
+                    'scope': {'confirmed_brief': 'brief'} if confirmed else {},
+                    'result': {'ok': False, 'branch': 'hefesto/fase-51', 'files': ['a.py'],
+                               'diff': '', 'tests': 'No ejecutadas',
+                               'summary': 'Error en la ejecución'},
+                }
+                text = telegram.Gateway._result_text(done)
+                self.assertIn('❌ Encargo falló', text)
+                self.assertNotIn('✅ Encargo falló', text)
+
     def test_auto_summary_discards_repeated_technical_blocks_and_pauses(self) -> None:
         for status in ('done', 'paused'):
             with self.subTest(status=status):
@@ -234,3 +251,60 @@ class QuietGatewayTests(OpsCase):
         self.assertNotIn('a1b2c3d4e5f6', text)
         self.assertNotIn('/approve', text)
         self.assertIn('Pruebas: 2 tests OK', text)
+
+    def test_auto_confirmed_brief_quota_stops_immediately_without_repairs(self) -> None:
+        op = self.create('auto', confirmed_brief='Alcance confirmado')
+        self.store.approve(op['id'], OWNER, GROUP, 10)
+        executor_calls = []
+        notifications = []
+
+        def fake_executor(call):
+            executor_calls.append(call)
+            return {'ok': False, 'branch': 'main', 'files': [], 'diff': '', 'tests': '',
+                    'summary': 'Pausa: ningún orquestador disponible (auto).'}
+
+        def notify(msg):
+            notifications.append(msg)
+
+        res = self.store.execute(op, fake_executor, notify=notify)
+        self.assertEqual(len(executor_calls), 1)
+        self.assertFalse(any('Lo corrijo' in n for n in notifications))
+        self.assertEqual(res['status'], 'paused')
+        self.assertEqual(self.store.get(op['id'])['status'], 'paused')
+
+    def test_default_executor_tags_quota_error(self) -> None:
+        import subprocess
+        import sys
+        from hefesto import config, telegram_ops, util
+        op = self.create('run')
+        self.store.approve(op['id'], OWNER, GROUP, 10)
+        running_op = self.store.enqueue(op)
+
+        real_run = subprocess.run
+        proc_unavailable = mock.Mock(returncode=util.EXIT_UNAVAILABLE, stdout='', stderr='Pausa sin cuota')
+
+        def side_effect_unavailable(*args, **kwargs):
+            if args and isinstance(args[0], (list, tuple)) and len(args[0]) > 0 and args[0][0] == sys.executable:
+                return proc_unavailable
+            return real_run(*args, **kwargs)
+
+        with mock.patch('hefesto.loop._choose', return_value=('claude', 'claude')), \
+             mock.patch('subprocess.run', side_effect=side_effect_unavailable):
+            res = telegram_ops.default_executor(running_op)
+            self.assertFalse(res['ok'])
+            self.assertEqual(res.get('error_class'), 'quota')
+            self.assertEqual(res.get('error_type'), 'quota')
+
+        proc_text = mock.Mock(returncode=1, stdout='ningún orquestador disponible', stderr='')
+
+        def side_effect_text(*args, **kwargs):
+            if args and isinstance(args[0], (list, tuple)) and len(args[0]) > 0 and args[0][0] == sys.executable:
+                return proc_text
+            return real_run(*args, **kwargs)
+
+        with mock.patch('hefesto.loop._choose', return_value=('claude', 'claude')), \
+             mock.patch('subprocess.run', side_effect=side_effect_text):
+            res2 = telegram_ops.default_executor(running_op)
+            self.assertFalse(res2['ok'])
+            self.assertEqual(res2.get('error_class'), 'quota')
+            self.assertEqual(res2.get('error_type'), 'quota')

@@ -388,7 +388,7 @@ class Gateway:
             summary = summary[len(header):]
         if confirmed or done['action'] == 'auto':
             status = 'completado' if done['status'] == 'done' else 'pausado' if done['status'] == 'paused' else 'falló'
-            fields = ['⏸ Piloto pausado' if status == 'pausado' else f"✅ Encargo {status}"]
+            fields = ['⏸ Piloto pausado' if status == 'pausado' else '❌ Encargo falló' if status == 'falló' else '✅ Encargo completado']
             deployment = ''
             for raw in summary[-3500:].splitlines():
                 line = raw.strip()

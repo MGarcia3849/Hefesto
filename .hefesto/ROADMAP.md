@@ -1869,6 +1869,42 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - parallel: false
   - accept: detectado en `hefesto finish` de Fase 53 (2026-11-24): con ~1950 tests en serie en Windows la suite completa superó por poco los 1800 s y salió con exit 124; subir `config.limits.verify_timeout_seconds` a `3600` en `.hefesto/settings.json` manteniendo la configuración válida (`hefesto config validate` y `lint` en verde)
 
+## Fase 54 — Orquestador determinista en Python (0 tokens), refactor seguro de movimiento preexistente y pausas limpias por cuota
+- [x] TASK-5401: Orquestador determinista en Python para `hefesto loop` y el piloto de Telegram (0 tokens de orquestación y relevo automático con Gemini)
+  - verify: `python -m unittest tests.test_deterministic_loop tests.test_environment_blocks tests.test_telegram_decisions tests.test_delivery_runtime tests.test_telegram_autonomy tests.test_telegram_autoapprove && python tools/dev.py lint`
+  - files: hefesto/loop.py, hefesto/config.py, hefesto/telegram_ops.py, hefesto/acceptance.py, .hefesto/hefesto.toml, tests/test_deterministic_loop.py
+  - role: runner
+  - depends_on: TASK-5302
+  - size: M
+  - parallel: false
+  - accept: detectado en Q-ASES (2026-11-24): `hefesto loop` gastaba cuota semanal de Codex/Claude abriendo un orquestador LLM en cada iteración (llegando a repetir 6 notas de pausa seguidas) y al agotarse Claude/Codex se detenía con «ningún orquestador disponible» aunque Gemini tenía cuota para implementar y revisar; ahora `orchestrator.default` y `orchestrator.use` aceptan `"python"` (orquestador determinista en Python sin llamadas LLM de orquestación) y en modo `"auto"` cuando no queda ningún orquestador LLM disponible pero sí hay proveedor para el rol de la tarea (p. ej. Gemini) o cuando `orchestrator.default == "python"`, `hefesto loop` ejecuta el ciclo determinista en Python: `start` → `router.run(rol)` → `verify` → `router.run("reviewer")` → `acceptance.review` → `acceptance.done`, respetando `.hefesto/STOP`, el escalado de intentos (1-2 runner → 3 forge → circuit breaker), la independencia del revisor, los gates de movimiento/seguridad y sin repetir bucles ante `denied_by_policy` (`EXIT_BLOCKED`) ni contar falta de cuota (`EXIT_UNAVAILABLE`) como fallo de tarea; además en `telegram_ops.py` (`default_executor`/`_confirmed_core`), si `orchestrator.default == "python"` o no hay orquestador LLM con cuota, `run` usa el bucle determinista en Python en vez de fallar con «No hay orquestador disponible»; actualizar `[roles.reviewer]` en `.hefesto/hefesto.toml` a `gemini:gemini-3.8-flash-high` antes de los respaldos; tests completos offline en `tests/test_deterministic_loop.py` sin romper ningún test existente
+- [x] TASK-5402: Permitir refactorización segura de un `AnimationController` preexistente (p. ej. quitar `..repeat()` para respetar `reduced-motion`) sin romper el contrato de movimiento
+  - verify: `python -m unittest tests.test_approval_static_fonts tests.test_addon_approval tests.test_motion_gate_android tests.test_motion_gate_robust && python tools/dev.py lint`
+  - files: hefesto/approval.py, tests/test_approval_static_fonts.py
+  - role: runner
+  - depends_on: TASK-5401
+  - size: S
+  - parallel: false
+  - accept: detectado en Q-ASES TASK-004 (2026-11-24): al migrar `casino_stats_marquee.dart` a tokens y añadir soporte de `QasesMotion.reduced(context)`, el diff sustituyó `- _controller = AnimationController(vsync: this, duration: _clock)..repeat();` por `+ _controller = AnimationController(vsync: this, duration: _clock);` y `approval.detect_motion()` lo bloqueó como nueva animación aunque únicamente retiraba `..repeat()` de un `AnimationController` ya existente; ahora `detect_motion()` reconoce cuando una línea añadida con `AnimationController(...)` es una subcadena o simplificación directa (sin añadir nuevas llamadas ni nuevos efectos) de una línea `AnimationController(...)` eliminada en el mismo fichero, conservando intactas todas las detecciones de movimiento nuevo y todos los tests de contrato de `tests/test_addon_approval.py`; añadir regresión exacta del diff de `casino_stats_marquee.dart` y caso negativo (añadir un `AnimationController` nuevo en fichero sin él sigue bloqueándose) en `tests/test_approval_static_fonts.py`
+- [x] TASK-5403: Parada limpia ante falta de cuota sin reintentos `Lo corrijo 1/2/3`, icono `❌ Encargo falló` y sin falsos `🔴 El agente se ha detenido` por ficheros `active` antiguos
+  - verify: `python -m unittest tests.test_telegram_quiet tests.test_telegram_company tests.test_telegram_autoapprove tests.test_telegram_autonomy tests.test_telegram_decisions tests.test_environment_blocks && python tools/dev.py lint`
+  - files: hefesto/telegram.py, hefesto/telegram_ops.py, hefesto/telegram_progress.py, tests/test_telegram_quiet.py, tests/test_telegram_company.py
+  - role: runner
+  - depends_on: TASK-5402
+  - size: S
+  - parallel: false
+  - accept: detectado en vivo en Q-ASES (2026-11-24): 1) en `hefesto/telegram.py` (`_result_text`), cuando `done['status'] == 'failed'` mostraba `✅ Encargo falló` con marca verde; ahora muestra `❌ Encargo falló`; 2) en `hefesto/telegram_progress.py`, `Tracker.active()` leía ficheros `.json` antiguos dejados en `.hefesto/logs/active/` por ejecuciones muertas anteriores al inicio de la operación, mostrando `🔴 El agente se ha detenido · TASK-004 · agent_stopped` a los 0 min; ahora ignora los ficheros `active/*.json` cuyo PID ya estaba muerto antes de arrancar el `Tracker` (conservando la detección cuando un agente arrancado durante esta operación muere sin terminar); 3) en `hefesto/telegram_ops.py`, `default_executor` marca `error_class='quota'` y `error_type='quota'` cuando `loop` sale con `EXIT_UNAVAILABLE` o devuelve «ningún orquestador disponible» / «ningún proveedor… tiene cuota» / «sin cuota», y `_execute_auto` detiene la operación limpia a la primera (sin invocar `repair()` 3 veces con «Lo corrijo (intento 1/2/3 de 3)»), también en encargos `confirmed`; tests de regresión en `tests/test_telegram_quiet.py` y `tests/test_telegram_company.py`
+- [x] TASK-5404: Preservar la ruta de subproceso `hefesto loop` en `default_executor` cuando `orchestrator.default != 'python'` para no romper los tests de cierre del piloto
+  - verify: `python -m unittest tests.test_deterministic_loop tests.test_telegram_autopilot tests.test_telegram_autopilot_close tests.test_telegram_projects tests.test_telegram_quiet && python tools/dev.py lint`
+  - files: hefesto/telegram_ops.py, tests/test_deterministic_loop.py
+  - role: runner
+  - depends_on: TASK-5403
+  - size: S
+  - parallel: false
+  - accept: detectado en `hefesto finish` de Fase 54 (2026-11-24): en `hefesto/telegram_ops.py` (`default_executor`), la condición `or loop._choose(cfg_exec, 'auto') is None` desviaba encargos `run` no confirmados a `_confirmed_core()` en proceso saltándose `subprocess.run([..., "hefesto", ..., "loop", ...])` cuando en entornos offline sin binarios LLM `_choose` devolvía `None`, causando 10 fallos y 1 error en `test_telegram_autopilot`, `test_telegram_autopilot_close` y `test_telegram_projects`; ahora `default_executor` entra en `_confirmed_core()` solo cuando `op.get('confirmed_brief') or op.get('eligible_tasks') is not None or cfg_exec.get('orchestrator', 'default') == 'python'` (mientras que el subproceso `hefesto loop` ya aplica por sí mismo el relevo automático a Python si no hay orquestador LLM); actualizar `test_default_executor_uses_python_loop_on_run_without_orchestrator` en `tests/test_deterministic_loop.py` para comprobar la ruta directa cuando `orchestrator.default == 'python'` y la ruta `loop` CLI cuando es `'auto'`; los 5 módulos de verify y `lint` en verde
+
+
+
 
 
 
