@@ -11,7 +11,7 @@
       "pr": true
     },
     "limits": {
-      "verify_timeout_seconds": 1800
+      "verify_timeout_seconds": 3600
     }
   },
   "visual": {

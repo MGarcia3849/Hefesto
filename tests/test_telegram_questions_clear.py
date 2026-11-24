@@ -7,6 +7,7 @@ from hefesto.util import HefestoError
 from tests.test_telegram import FakeTransport, OWNER
 from tests.test_telegram_ops import OpsCase, ok_result
 from tests.test_workspaces import GROUP, topic
+from tests.helpers import tty
 
 
 COMPLETED = ('Ejecución completada.\nHe cerrado TASK-001: el verify flutter test --exclude-tags contract '
@@ -75,6 +76,39 @@ class ClearQuestionsTests(OpsCase):
                 self.assertNotIn('Consultando a Hermes…', sends[0]['text'])
                 self.assertEqual(sends[0]['chat_id'], GROUP)
                 self.assertEqual(sends[0]['message_thread_id'], 10)
+
+    def add_q_ases(self):
+        folder = self.tmp / 'q-ases'
+        folder.mkdir()
+        with tty(True, []):
+            return workspaces.add_project('q-ases', folder, name='Q ASES')
+
+    def test_named_progress_questions_match_project_key_without_hermes(self):
+        project = self.add_q_ases()
+        expected = workspaces.project_status(project)
+        for question in ('Como va q ases?', 'estado de q-ases', 'estado del proyecto Q ASES'):
+            with self.subTest(question=question):
+                self.transport.calls.clear()
+                self.executor.reset_mock()
+                reply = self.say(question)
+                self.assertTrue(reply.startswith(expected))
+                self.executor.assert_not_called()
+                sends = [params for method, params in self.transport.calls if method == 'sendMessage']
+                self.assertEqual(len(sends), 1)
+                self.assertNotIn('Consultando a Hermes…', sends[0]['text'])
+
+    def test_named_progress_in_locked_topic_refuses_other_project(self):
+        self.add_q_ases()
+        workspaces.bind(GROUP, 10, 'demo', locked=True)
+        reply = self.say('Como va q ases?')
+        self.assertEqual(reply, 'Este tema es solo de demo; usa el General')
+        self.executor.assert_not_called()
+
+    def test_unregistered_generic_progress_question_keeps_hermes_flow(self):
+        self.transport.calls.clear()
+        self.say('¿Cómo va mi proyecto?')
+        sends = [params for method, params in self.transport.calls if method == 'sendMessage']
+        self.assertTrue(any(params['text'] == '💭 Consultando a Hermes…' for params in sends))
 
     def test_explicit_inline_choice_names_two_recognized_options(self):
         request = telegram_ops.decision_request('Decide: ¿nuevo o anterior?')

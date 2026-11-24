@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "base_commit": "c88a4d871060c4c7830cd44fab9513dd5ecf4757",
+  "branch": "hefesto/fase-53-estado-instantaneo-por-nombre-de-proyecto-sin-pasar-por-hermes",
+  "commit": "f31b2e3a89ad6dedb7cfb337c7a4e36bfdbaa27d",
+  "contract": [],
+  "created_at": "2026-11-24T08:17:19+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "2cf93e832b4d76a13a027f44361631904554cf966d9e8f04ab9be194518fc35c"
+    },
+    {
+      "path": "tests/test_telegram_questions_clear.py",
+      "sha256": "5271db18da9e70d36e79d1743422a54bbeb50907b19132707f0f7ae85c41b16d"
+    }
+  ],
+  "phase": "Fase 53 — Estado instantáneo por nombre de proyecto sin pasar por Hermes",
+  "prev_sha256": "a5facac0c517095aabf857a27800af44ee5cc7a094c4dec324fe5f512cca0e40",
+  "prev_task_id": "TASK-5202",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-24T08:16:25+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini OK: _quick_status_reply instantaneo por proyecto respetando --lock y sin romper Hermes",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "762ad8d3bf20",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "97ff9693124f",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "762ad8d3bf20",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 213,
+  "task_id": "TASK-5301",
+  "title": "Responder «Cómo va <proyecto>» y «estado de <proyecto>» desde el estado local sin esperar a Hermes",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_questions_clear tests.test_telegram_narration tests.test_telegram_questions tests.test_telegram_restart && python tools/dev.py lint",
+    "duration_seconds": 45.025,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5301-a1-2026-11-24T081711+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.....................\n----------------------------------------------------------------------\nRan 40 tests in 42.554s\n\nOK",
+    "sha256": "22029d1cc3a8fe769e1c4eebea22e0e3d86fcffdf372a8e6cffad37cea0a3c50",
+    "trust": "auto"
+  }
+}

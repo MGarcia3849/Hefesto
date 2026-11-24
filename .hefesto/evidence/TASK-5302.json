@@ -1,0 +1,55 @@
+{
+  "attempts": 1,
+  "base_commit": "40997c328fe7a576f0e775c3efefd7c559accde6",
+  "branch": "hefesto/fase-53-estado-instantaneo-por-nombre-de-proyecto-sin-pasar-por-hermes",
+  "commit": "aefd366694959b385e7038d33837371c959c6552",
+  "contract": [],
+  "created_at": "2026-11-24T09:56:17+00:00",
+  "files": [],
+  "phase": "Fase 53 — Estado instantáneo por nombre de proyecto sin pasar por Hermes",
+  "prev_sha256": "18de78ad76878f04cf1adda9a816ac2569b02db1de28346d8d1f241b53260db5",
+  "prev_task_id": "TASK-5301",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-24T09:56:13+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini OK: verify_timeout_seconds=3600 en .hefesto/settings.json",
+    "reviewer": "gemini:gemini-3.8-flash-medium",
+    "run_id": "0d90419c2072",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "522d6214e2a0",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "reviewer",
+      "run_id": "0d90419c2072",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 214,
+  "task_id": "TASK-5302",
+  "title": "Subir verify_timeout_seconds de 1800 a 3600 en .hefesto/settings.json para que la suite completa de finish no caduque en Windows",
+  "verify": {
+    "command": "python -m unittest tests.test_config && python tools/dev.py lint",
+    "duration_seconds": 2.206,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5302-a1-2026-11-24T095615+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (179 ficheros Python)\n...\n----------------------------------------------------------------------\nRan 3 tests in 0.044s\n\nOK",
+    "sha256": "72a8a4511143606bd0d58919bc4c5ad975896b804792443e4d79d5dd71cee6c5",
+    "trust": "auto"
+  }
+}

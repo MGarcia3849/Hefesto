@@ -1187,6 +1187,33 @@ class Gateway:
         return (workspaces.open_in_vscode(active)[1] if not argument else
                 workspaces.open_in_editor(active, argument)[1])
 
+    def _quick_status_reply(self, text: str, session: int, thread: int | None,
+                            chat_type: str) -> str | None:
+        plain = text.casefold().strip(' ¿?¡!.')
+        if plain in ('cómo va', 'como va', 'cómo vas', 'como vas'):
+            return self._project_command('status', '', session, thread, chat_type)
+
+        normalized = telegram_intent.normalize(plain)
+        match = re.fullmatch(r'(?:como va|como vas) (.+)|estado (?:de|del) (.+)', normalized)
+        if match is None:
+            return None
+        requested = next(part for part in match.groups() if part is not None)
+        requested = re.sub(r'^(?:el proyecto|proyecto) ', '', requested).strip()
+        if not requested:
+            return None
+        key = telegram_intent.project_key(requested)
+        targets = [project for project in workspaces.list_projects()
+                   if key in (telegram_intent.project_key(project.id),
+                              telegram_intent.project_key(project.name))]
+        if len(targets) != 1:
+            return None
+        target = targets[0]
+        bound = workspaces.active(session, thread)
+        if (workspaces.locked(session, thread) and bound is not None and bound.id != target.id):
+            return f'Este tema es solo de {bound.id}; usa el General'
+        return (workspaces.project_status(target) + '\n' + _provider_status(target.path)
+                + self._running_status(session))
+
     @staticmethod
     def _voice_message(message: dict[str, Any]) -> bool:
         return any(key in message for key in ("voice", "audio", "video_note"))
@@ -1748,13 +1775,13 @@ class Gateway:
                 elif command in (*telegram_ops.ACTIONS, "clone", "approve", "reject", "diff", "tasks", "stop", "texto", "open_file"):
                     try:
                         starter = None
-                        progress = (command == 'texto' and isinstance(text, str)
-                                    and text.casefold().strip(' ¿?¡!.') in (
-                                        'cómo va', 'como va', 'cómo vas', 'como vas'))
+                        quick_status = (self._quick_status_reply(
+                            text, session, thread, chat.get('type', ''))
+                                        if command == 'texto' and isinstance(text, str) else None)
                         if command == 'texto':
                             starter = ('📋 Preparando la propuesta…' if telegram_intent.has_work_verb(text) else
                                        '🔎 Buscando el proyecto…' if telegram_intent.is_project_request(text) else
-                                       None if progress else '💭 Consultando a Hermes…')
+                                       None if quick_status is not None else '💭 Consultando a Hermes…')
                         elif command == 'clone':
                             starter = '🔎 Buscando el proyecto…'
                         elif command == 'open':
@@ -1768,8 +1795,8 @@ class Gateway:
                                                                **({'message_thread_id': thread} if thread else {})})
                             except Exception:
                                 pass
-                        reply = (self._project_command('status', '', session, thread, chat.get('type', ''))
-                                 if progress else self._natural_decision(text, actor, session, thread, chat.get('type', ''))
+                        reply = (quick_status if quick_status is not None else
+                                 self._natural_decision(text, actor, session, thread, chat.get('type', ''))
                                  if command == 'texto' and isinstance(text, str) else None)
                         if reply is None:
                             reply = self._operation_command(command, argument, text, actor, session,

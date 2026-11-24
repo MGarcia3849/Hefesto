@@ -1851,5 +1851,24 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - parallel: false
   - accept: detectado en vivo en Q-ASES (2026-11-23): `Add-Content .hefesto/DECISIONS.md` en Windows PowerShell 5.1 escribió bytes `cp1252` (`0x97`) y provocó `UnicodeDecodeError` en `packet.py:_memory_entries`, tumbando todas las delegaciones posteriores del proyecto; ahora `_memory_entries` y las lecturas de texto en `hefesto/packet.py` (líneas 76, 189, 313) usan `errors="replace"` (o `_read_text`) para nunca abortar la construcción del paquete por bytes mal codificados; test de regresión en `tests/test_packet_contracts.py` con bytes `0x97` en `DECISIONS.md` y `LEARNINGS.md` confirmando que `packet.build()` construye el paquete correctamente sin lanzar `UnicodeDecodeError`
 
+## Fase 53 — Estado instantáneo por nombre de proyecto sin pasar por Hermes
+- [x] TASK-5301: Responder «Cómo va <proyecto>» y «estado de <proyecto>» desde el estado local sin esperar a Hermes
+  - verify: `python -m unittest tests.test_telegram_questions_clear tests.test_telegram_narration tests.test_telegram_questions tests.test_telegram_restart && python tools/dev.py lint`
+  - files: hefesto/telegram.py, tests/test_telegram_questions_clear.py
+  - role: runner
+  - depends_on: TASK-5202
+  - size: S
+  - parallel: false
+  - accept: detectado en vivo (2026-11-24): «Como va q ases?» no entraba en el atajo instantáneo de TASK-5110 (que solo comprobaba «cómo va»/«como vas» a secas) y despertaba a Hermes (~2 min); ahora en `hefesto/telegram.py`, las consultas breves de estado que nombran un proyecto registrado («cómo va <proyecto>», «como va <proyecto>», «estado de [el proyecto] <proyecto>», tolerando espacios/guiones mediante `telegram_intent.project_key`, p. ej. «Como va q ases?» → `q-ases`) responden al instante con `workspaces.project_status(target) + "\n" + _provider_status(target.path) + self._running_status(session)` sin iniciar Hermes ni enviar «Consultando a Hermes…»; en un tema bloqueado con `--lock`, nombrar otro proyecto sigue respondiendo «Este tema es solo de <proyecto>; usa el General.»; frases sin proyecto registrado como «¿Cómo va mi proyecto?» conservan su comportamiento actual (sin romper `test_telegram_narration`); tests en `tests/test_telegram_questions_clear.py`
+- [x] TASK-5302: Subir verify_timeout_seconds de 1800 a 3600 en .hefesto/settings.json para que la suite completa de finish no caduque en Windows
+  - verify: `python -m unittest tests.test_config && python tools/dev.py lint`
+  - files: .hefesto/settings.json
+  - role: runner
+  - depends_on: TASK-5301
+  - size: S
+  - parallel: false
+  - accept: detectado en `hefesto finish` de Fase 53 (2026-11-24): con ~1950 tests en serie en Windows la suite completa superó por poco los 1800 s y salió con exit 124; subir `config.limits.verify_timeout_seconds` a `3600` en `.hefesto/settings.json` manteniendo la configuración válida (`hefesto config validate` y `lint` en verde)
+
+
 
 
