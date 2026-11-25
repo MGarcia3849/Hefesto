@@ -299,13 +299,72 @@ def project_status(project: Project) -> str:
     branch = git("branch", "--show-current") or "sin rama"
     changes = len(git("status", "--porcelain").splitlines())
     task = "sin estado Hefesto"
+    lines = [f"{project.id} — {project.name}", f"Rama: {branch}", f"Cambios sin confirmar: {changes}"]
     if (root / ".hefesto").is_dir():
         try:
             data = state.load(root)
             task = f"{data['status']} {data.get('current_task_id') or ''}".strip()
+            if data.get('branch') and data['branch'] != branch:
+                lines[1] += f" (Hefesto: {data['branch']})"
+            tid = data.get('current_task_id')
+            title = ''
+            board = None
+            if (root / '.hefesto' / 'ROADMAP.md').is_file():
+                try:
+                    from hefesto import roadmap
+                    board = roadmap.load_valid(root)
+                    title = board.get(tid).title if tid and board.get(tid) else ''
+                    tasks = board.tasks
+                    done = sum(t.marker == 'x' for t in tasks)
+                    blocked = sum(t.marker == '!' for t in tasks)
+                    in_prog = sum(t.marker == '~' for t in tasks)
+                    pending = sum(t.marker == ' ' for t in tasks)
+                    progress = f'Progreso: {done}/{len(tasks)} hechas'
+                    if blocked: progress += f' · {blocked} bloqueada(s)'
+                    if in_prog: progress += f' · {in_prog} en curso'
+                    if pending: progress += f' · {pending} pendientes'
+                    lines.append(progress)
+                except (HefestoError, OSError, ValueError):
+                    pass
+            if data['status'] == 'BLOCKED_NEED_ARCHITECT_REVIEW' and tid:
+                lines.append(f'Bloqueada: {tid}' + (f' — {title}' if title else ''))
+                history = data.get('error_history')
+                failure = None
+                if isinstance(history, list) and history:
+                    latest = history[-1]
+                    if isinstance(latest, dict):
+                        failure = latest.get('error') or latest.get('message')
+                    else:
+                        failure = str(latest)
+                if not failure:
+                    latest = data.get('last_failure')
+                    if isinstance(latest, str):
+                        failure = latest
+                    elif isinstance(latest, dict):
+                        failure = latest.get('error') or latest.get('message')
+                        if not failure:
+                            details = []
+                            if latest.get('source'):
+                                details.append(str(latest['source']))
+                            if latest.get('attempt') is not None:
+                                details.append(f"intento {latest['attempt']}")
+                            failure = ', '.join(details)
+                if failure:
+                    from hefesto import guard
+                    reason = ' '.join(guard.redact(str(failure)).split())[:280]
+                    lines.append('Motivo: ' + reason)
+                lines.append(f'Para desbloquearla desde Telegram di «desbloquea {project.id}» (o «desbloquea»).')
+            elif data['status'] == 'IN_PROGRESS' and tid:
+                lines.append(f'En curso: {tid}' + (f' — {title}' if title else ''))
+            elif data['status'] == 'IDLE' and board:
+                next_task = next((t for t in board.tasks if t.marker == ' '), None)
+                if next_task: lines.append(f'Siguiente: {next_task.id} — {next_task.title}')
+            elif data['status'] == 'COMPLETED':
+                lines.append('✅ Todas las tareas completadas.')
         except (HefestoError, OSError):
             task = "estado Hefesto no disponible"
-    return f"{project.id} — {project.name}\nRama: {branch}\nCambios sin confirmar: {changes}\nHefesto: {task}"
+    lines.insert(3, f'Hefesto: {task}')
+    return '\n'.join(lines)
 
 
 def has_desktop() -> bool:

@@ -7,6 +7,7 @@ import hmac
 import json
 import contextlib
 import math
+import os
 import re
 import secrets
 import subprocess
@@ -239,6 +240,11 @@ def scope(action: str, project: workspaces.Project, instruction: str = "") -> di
 
 def _action_scope(action: str, project: workspaces.Project, instruction: str = "") -> dict:
     root = project.path
+    if action == 'unblock':
+        data = state.load(root)
+        if data.get('status') != 'BLOCKED_NEED_ARCHITECT_REVIEW' or not data.get('current_task_id'):
+            raise HefestoError('No hay ninguna tarea bloqueada en este proyecto.', util.EXIT_CONFLICT)
+        return {'task': data['current_task_id'], 'instruction': instruction or 'Desbloqueada por el propietario desde Telegram'}
     if action in ("plan", "run", "auto", "continue", "prepare"):
         return {"instruction": instruction}
     if action == "trust":
@@ -367,7 +373,8 @@ class Store:
                thread: int | None = None, instruction: str = "", *, incident: dict | None = None,
                ttl: int | None = DEFAULT_TTL, supersede: bool = False,
                confirmed_brief: str = '', brief_revision: int = 0,
-               planned_changes: dict | None = None, media: list[str] | None = None) -> dict:
+               planned_changes: dict | None = None, media: list[str] | None = None,
+               resume: bool = False) -> dict:
         limits = project.paths
         project = workspaces.restrict(workspaces.resolve(project.id), limits)
         bound = workspaces.active(chat, thread)
@@ -376,6 +383,10 @@ class Store:
         if "write" not in project.capabilities:
             raise HefestoError("Proyecto sin permiso de escritura.", EXIT_BLOCKED)
         exact = scope(action, project, instruction)
+        if resume:
+            if action != 'unblock':
+                raise HefestoError('La continuación solo puede acompañar a unblock.', EXIT_INPUT)
+            exact['resume'] = True
         if media:
             if action != 'auto':
                 raise HefestoError('Los adjuntos requieren una operación auto.', EXIT_INPUT)
@@ -408,6 +419,12 @@ class Store:
 
     @staticmethod
     def describe(op: dict) -> str:
+        if op['action'] == 'unblock':
+            text = f"🔓 Desbloquear {op['scope']['task']} en {op['project']}"
+            if op['scope'].get('resume'):
+                text += ' y continuar el ROADMAP'
+            return (text + f"\nPulsa ✅ Adelante o ❌ Cancelar, o responde sí/no.\n"
+                    f"También puedes aprobar con /approve {op['id']}")
         if op['action'] == 'auto' and op['scope'].get('confirmed_brief'):
             if op['scope'].get('planned_changes'):
                 return ('📋 Estos son los cambios planificados\n'
@@ -488,6 +505,8 @@ class Store:
         if self._expired(op) and not (op['action'] == 'auto' and op['status'] == 'running'):
             raise HefestoError("Operación caducada.", EXIT_BLOCKED)
         expected = scope(op['action'], project, op['instruction'])
+        if op['action'] == 'unblock' and op['scope'].get('resume'):
+            expected['resume'] = True
         if op['scope'].get('media'):
             if op['action'] != 'auto':
                 raise HefestoError('Adjuntos fuera de una operación auto.', EXIT_BLOCKED)
@@ -1583,6 +1602,12 @@ def default_executor(op: dict) -> dict:
         raise HefestoError("Operación sin ejecutar aprobada.", EXIT_BLOCKED)
     summary, tests, ok = "", "No ejecutadas (operación administrativa).", True
     metadata: dict = {}
+    if action == 'unblock':
+        if os.environ.get('HEFESTO_ROLE'):
+            raise HefestoError('unblock solo puede ejecutarse fuera de HEFESTO_ROLE.', EXIT_BLOCKED)
+        from hefesto import workflow
+        summary = workflow.unblock(root, op['scope']['task'], op['scope']['instruction'], yes=True)
+        return _result(True, str(summary) or 'Tarea desbloqueada.') | {'tests': 'Desbloqueo aprobado por el propietario.'}
     if action == 'prepare' or (action == 'plan' and not (root / '.hefesto').is_dir()):
         initialized = (root / '.hefesto').is_dir()
         if not initialized and gitops.out(root, 'status', '--porcelain').strip():

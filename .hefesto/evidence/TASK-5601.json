@@ -1,0 +1,96 @@
+{
+  "attempts": 2,
+  "base_commit": "40f2ca2fe40689d462178e299c8659fd34b125d7",
+  "branch": "hefesto/fase-56-desbloqueo-de-tareas-desde-telegram-por-el-propietario-y-resumen-claro-de-progreso",
+  "commit": "96fd6a8220b541dab07b9121d7b108bf35b67f69",
+  "contract": [],
+  "created_at": "2026-11-25T19:07:24+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "5576ce562a3166937477c028d846aad08812db80fb9452fbd6a7d9ada82cd4ce"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "3a20159541f176c58b47204042dde8338017dd3806ab4b8b062a205efd04be2c"
+    },
+    {
+      "path": "hefesto/workspaces.py",
+      "sha256": "eacc0f0d0c7ed99d603ec5e988babd5ce57e390bf67f15b4eef8bfafcaf1cb80"
+    },
+    {
+      "path": "tests/test_telegram_questions_clear.py",
+      "sha256": "accdefa113b4896a8a6f06cf7a17dc89a36d24a9f26d6006a4d1e34e61759096"
+    }
+  ],
+  "phase": "Fase 56 — Desbloqueo de tareas desde Telegram por el propietario y resumen claro de progreso",
+  "prev_sha256": "1e7bcb26de3328da697c97e39a340c4e53aa1f9e3fb870586f7422d1a35dcca7",
+  "prev_task_id": "TASK-5502",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-25T19:06:00+00:00",
+    "attempt": 1,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Desbloqueo por propietario desde Telegram, resumen humano de estado, permisos y --lock verificados (128/128 + lint OK, revision gemini:gemini-3.8-flash-high pass)",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "c54c64ad4281",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "2b4701401716",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "aa81231e136f",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "dbb56c27acfb",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "c96a0cfdf092",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "82453e91d331",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "c54c64ad4281",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 221,
+  "task_id": "TASK-5601",
+  "title": "Permitir desbloquear tareas (`unblock`) desde Telegram por el propietario (con opción de continuar automáticamente) y enriquecer el resumen de progreso de «Cómo va»",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_questions_clear tests.test_telegram_ops tests.test_workspaces tests.test_telegram tests.test_telegram_quiet tests.test_telegram_questions && python tools/dev.py lint",
+    "duration_seconds": 74.141,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5601-a2-2026-11-25T190714+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.....................Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.................\n----------------------------------------------------------------------\nRan 128 tests in 71.866s\n\nOK",
+    "sha256": "bff6eb69c72cdb8f1c3e8d0b21c26c977f91a49239c0877ecb022630bdd08dea",
+    "trust": "human"
+  }
+}

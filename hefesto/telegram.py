@@ -536,6 +536,16 @@ class Gateway:
             self._incident_state(done, 'terminada' if done['status'] == 'done' else 'fallida')
         elif done['status'] == 'failed':
             self._incident_state(tracked, 'fallida')
+        if done['action'] == 'unblock' and done['status'] == 'done' and done['scope'].get('resume'):
+            project = workspaces.resolve(done['project'])
+            continuation = self.ops.create('auto', project, done['actor'], done['chat'], done['thread'],
+                                           instruction=f"Continuar el ROADMAP de {project.id} tras desbloquear {done['scope']['task']}",
+                                           supersede=True)
+            approved = self.ops.approve(continuation['id'], done['actor'], done['chat'], done['thread'])
+            if self.background:
+                self._enqueue(approved, immediate=True)
+            else:
+                self._execute_operation(approved)
         if done.get('repair_of') and done['status'] in ('done', 'failed'):
             parent = self.ops.get(done['repair_of'])
             self.ops._repair_audit(done, done['status'])
@@ -760,6 +770,8 @@ class Gateway:
         general_room = thread is None and chat_type != 'private' and project is None
         if command == 'open_file':
             return open_office_file(argument)
+        if command == 'unblock':
+            return self._unblock_request('nota:' + argument, actor, session, thread, chat_type)
         if general_room and command not in ('texto', 'approve', 'reject'):
             return READ_ONLY_REPLY
         if command == 'clone':
@@ -1200,9 +1212,11 @@ class Gateway:
     def _quick_status_reply(self, text: str, session: int, thread: int | None,
                             chat_type: str) -> str | None:
         plain = text.casefold().strip(' ¿?¡!.')
-        if plain in ('cómo va', 'como va', 'cómo vas', 'como vas',
+        if plain in ('cómo va', 'como va', 'cómo vas', 'como vas', 'pero cómo va', 'pero como va',
+                     'cómo va esto', 'como va esto', 'qué tal', 'que tal', 'qué tal va', 'que tal va',
                      'cómo lo llevas', 'como lo llevas', 'cómo llevas esto', 'como llevas esto'):
-            return self._project_command('status', '', session, thread, chat_type)
+            active = workspaces.active(session, thread)
+            return ((workspaces.project_status(active) if active else self.status()) + self._running_status(session))
 
         normalized = telegram_intent.normalize(plain)
         match = re.fullmatch(r'(?:como va|como vas(?: con)?|como llevas|que tal va) (.+)|estado (?:de|del) (.+)', normalized)
@@ -1222,8 +1236,52 @@ class Gateway:
         bound = workspaces.active(session, thread)
         if (workspaces.locked(session, thread) and bound is not None and bound.id != target.id):
             return f'Este tema es solo de {bound.id}; usa el General'
-        return (workspaces.project_status(target) + '\n' + _provider_status(target.path)
-                + self._running_status(session))
+        return workspaces.project_status(target) + self._running_status(session)
+
+    def _unblock_request(self, text: str, actor: int, session: int, thread: int | None,
+                         chat_type: str) -> str:
+        if actor not in self.settings.allowed_users:
+            return 'Esta acción está reservada al propietario.'
+        is_command_note = text.startswith('nota:')
+        command_note = text[5:].strip() if is_command_note else ''
+        phrase = '' if is_command_note else telegram_intent.normalize(text).strip()
+        resume = bool(re.search(r'\b(sigue|continua|dale|todo)\b', phrase))
+        requested = re.sub(r'^(?:desbloquea(?:r|lo)?|desbloquealo|desbloquea todo|el proyecto)\s*', '', phrase).strip()
+        task_id = ''
+        if re.fullmatch(r'task-\d+', requested, re.I):
+            task_id, requested = requested.upper(), ''
+        if requested in ('y sigue', 'y continua', 'y continúa') or not requested:
+            requested = ''
+        if phrase in ('desbloquea todo',):
+            requested = ''
+            resume = True
+        project = None
+        if requested:
+            requested = re.sub(r'\s+y\s+(?:sigue|continua|continúa)$', '', requested).strip()
+            key = telegram_intent.project_key(requested)
+            matches = [p for p in workspaces.list_projects() if key in
+                       (telegram_intent.project_key(p.id), telegram_intent.project_key(p.name))]
+            if len(matches) != 1:
+                return 'No encuentro ese proyecto.'
+            project = matches[0]
+        else:
+            project = workspaces.active(session, thread)
+        bound = workspaces.active(session, thread)
+        if workspaces.locked(session, thread) and bound and project and project.id != bound.id:
+            return f'Este tema es solo de {bound.id}; usa el General'
+        if project is None:
+            return '¿En qué proyecto?'
+        from hefesto import state
+        data = state.load(project.path)
+        if task_id and data.get('current_task_id') != task_id:
+            return f'No hay ninguna tarea bloqueada como {task_id} en {project.id}.'
+        if data.get('status') != 'BLOCKED_NEED_ARCHITECT_REVIEW' or not data.get('current_task_id'):
+            return f'No hay ninguna tarea bloqueada en {project.id}.'
+        note = command_note if is_command_note and command_note else text.strip()
+        note = note or 'Desbloqueada por el propietario desde Telegram'
+        op = self.ops.create('unblock', project, actor, session, thread, instruction=note,
+                             resume=resume, supersede=True)
+        return self._describe(op)
 
     @staticmethod
     def _voice_message(message: dict[str, Any]) -> bool:
@@ -1377,6 +1435,8 @@ class Gateway:
         pending = [op for op in self.ops.pending(actor, session, thread) if op.get('decision_request')]
         if len(pending) == 1:
             return self._answer_choice(pending[0], text, actor, session, thread, chat_type)
+        if actor in self.settings.allowed_users and re.match(r'(?i)^\s*desbloquea(?:r|lo)?(?:\s|$)', text):
+            return self._unblock_request(text, actor, session, thread, chat_type)
         go = self._go_request(text, actor, session, thread, chat_type)
         if go is not None:
             return go
@@ -1431,6 +1491,8 @@ class Gateway:
             return None
         project = workspaces.active(session, thread)
         if target is not None:
+            if workspaces.locked(session, thread) and project is not None and project.id != target.id:
+                return f'Este tema es solo de {project.id}; usa el General'
             target = self._actor_project(actor, target)
             if project is None or project.id != target.id:
                 if actor not in self.settings.allowed_users and chat_type != 'private':
@@ -1443,6 +1505,14 @@ class Gateway:
         if project is None:
             return '¿En qué proyecto? Dime por ejemplo "dale con q-ases"'
         project = self._actor_project(actor, project)
+        current = workspaces.state.load(project.path) if hasattr(workspaces, 'state') else None
+        if current and current.get('status') == 'BLOCKED_NEED_ARCHITECT_REVIEW' and current.get('current_task_id'):
+            if actor not in self.settings.allowed_users:
+                return 'Solo el propietario puede desbloquear una tarea bloqueada.'
+            op = self.ops.create('unblock', project, actor, session, thread,
+                                 instruction='Desbloqueada por el propietario desde Telegram', resume=True,
+                                 supersede=True)
+            return self._describe(op)
         pending = self.ops.pending(actor, session, thread)
         if len(pending) > 1:
             return '¿Cuál operación? Elige con sus botones:\n' + '\n\n'.join(self._describe(op) for op in pending)
@@ -1487,7 +1557,7 @@ class Gateway:
                     and any(r['id'] == op['actor'] and r['project'] == op['project']
                             for r in workspaces.list_users()))
         project = workspaces.active(session, thread)
-        if project is None or project.id != op['project'] or op['action'] == 'deploy':
+        if project is None or project.id != op['project'] or op['action'] in ('deploy', 'unblock'):
             raise HefestoError('Operación fuera de tu proyecto o reservada al propietario.')
         project = self._actor_project(actor, project)
         paths = op['scope'].get('paths', ())
@@ -1507,7 +1577,7 @@ class Gateway:
                                                                or message.get('caption') or message.get('video') or message.get('sticker')):
                 return self._report_incident(project, message, actor, session, thread)
             return explanation
-        if command in ('bind', 'unbind', 'deploy', 'clone', 'projects', 'open_file', 'close'):
+        if command in ('bind', 'unbind', 'deploy', 'clone', 'projects', 'open_file', 'close', 'unblock'):
             return 'Esta acción está reservada al propietario. Puedes trabajar y aprobar cambios en tu proyecto.'
         if command == 'project':
             target = self._actor_project(actor, workspaces.resolve(argument))
@@ -1811,7 +1881,7 @@ class Gateway:
                         result = "ok"
                     except HefestoError as exc:
                         reply, result = str(exc), "denied"
-                elif command in (*telegram_ops.ACTIONS, "clone", "approve", "reject", "diff", "tasks", "stop", "texto", "open_file"):
+                elif command in (*telegram_ops.ACTIONS, "unblock", "clone", "approve", "reject", "diff", "tasks", "stop", "texto", "open_file"):
                     try:
                         starter = None
                         quick_status = (self._quick_status_reply(

@@ -79,6 +79,128 @@ class ClearQuestionsTests(OpsCase):
                 self.assertEqual(sends[0]['chat_id'], GROUP)
                 self.assertEqual(sends[0]['message_thread_id'], 10)
 
+    def test_human_status_aliases_omit_provider_diagnostics(self):
+        for question in ('Pero como va?', 'como va esto', 'que tal', 'que tal va'):
+            with self.subTest(question=question):
+                reply = self.say(question)
+                self.assertTrue(reply.startswith(workspaces.project_status(workspaces.active(GROUP, 10))))
+                self.assertNotIn('Proveedor', reply)
+
+    def test_owner_can_propose_and_approve_unblock(self):
+        from hefesto import state
+        import os
+        os.environ.pop('HEFESTO_ROLE', None)
+        data = state.load(self.project)
+        data = state.transition(data, 'IN_PROGRESS')
+        data['current_task_id'] = 'TASK-001'
+        data['attempts'] = 1
+        data = state.transition(data, 'BLOCKED_NEED_ARCHITECT_REVIEW')
+        state.save(self.project, data)
+        task = self.store.create('unblock', self.ws_project, OWNER, GROUP, 10,
+                                 instruction='Revisado con el propietario')
+        self.assertIn('Desbloquear TASK-001 en demo', self.store.describe(task))
+        approved = self.store.approve(task['id'], OWNER, GROUP, 10)
+        result = self.store.execute(approved, telegram_ops.default_executor)
+        self.assertEqual(result['status'], 'done', result)
+        self.assertEqual(state.load(self.project)['status'], 'IDLE')
+        self.assertIn('Desbloqueo de TASK-001', (self.project / '.hefesto' / 'DECISIONS.md').read_text(encoding='utf-8'))
+
+    def block_demo(self):
+        from hefesto import state
+        data = state.load(self.project)
+        if data.get('status') == 'BLOCKED_NEED_ARCHITECT_REVIEW':
+            data['status'] = 'IDLE'
+        data = state.transition(data, 'IN_PROGRESS')
+        data['current_task_id'] = 'TASK-001'
+        data['attempts'] = 1
+        state.save(self.project, state.transition(data, 'BLOCKED_NEED_ARCHITECT_REVIEW'))
+
+    def test_unblock_commands_and_natural_language_resume_auto(self):
+        import os
+        from hefesto import state
+        os.environ.pop('HEFESTO_ROLE', None)
+        self.add_q_ases()
+        for phrase, resume in (('/unblock revisado', False), ('desbloquea', False),
+                               ('desbloquea q-ases', False), ('desbloquea q-ases y sigue', True)):
+            with self.subTest(phrase=phrase):
+                self.block_demo()
+                workspaces.select(GROUP, 'demo')
+                reply = self.say(phrase)
+                op = next(o for o in self.store.list() if o['action'] == 'unblock' and o['status'] == 'pending')
+                self.assertEqual(bool(op['scope'].get('resume')), resume)
+                self.assertIn('desbloquear', reply.lower())
+                self._approve_unblock(op)
+                self.assertEqual(state.load(self.project)['status'], 'IDLE')
+                self.assertIn('Desbloqueo de TASK-001', (self.project / '.hefesto' / 'DECISIONS.md').read_text(encoding='utf-8'))
+                if resume:
+                    self.assertTrue(any(o['action'] == 'auto' and o['project'] == op['project']
+                                        for o in self.store.list()))
+
+    def test_dale_con_blocked_project_proposes_resuming_unblock(self):
+        import os
+        os.environ.pop('HEFESTO_ROLE', None)
+        self.block_demo()
+        self.add_q_ases()
+        reply = self.say('dale con q-ases')
+        op = next(o for o in self.store.list() if o['action'] == 'unblock' and o['status'] == 'pending')
+        self.assertTrue(op['scope']['resume'])
+        self.assertIn('desbloquear', reply.lower())
+        self._approve_unblock(op)
+        self.assertTrue(any(o['action'] == 'auto' and o['project'] == 'q-ases' for o in self.store.list()))
+
+    def _approve_unblock(self, op):
+        import os
+        os.environ.pop('HEFESTO_ROLE', None)
+        approved = self.store.approve(op['id'], OWNER, GROUP, 10)
+        self.gateway.executor = telegram_ops.default_executor
+        self.gateway.background = True
+        self.gateway._enqueue = mock.Mock()
+        result = self.gateway._execute_operation(approved)
+        self.assertEqual(result['status'], 'done', result)
+        if op['scope'].get('resume'):
+            self.gateway._enqueue.assert_called_once()
+
+    def test_collaborator_cannot_propose_or_approve_unblock(self):
+        import os
+        os.environ.pop('HEFESTO_ROLE', None)
+        self.block_demo()
+        with tty(True, []):
+            workspaces.add_user(222, 'demo', name='colaborador')
+        replies = []
+        for phrase in ('/unblock', 'desbloquea', 'dale'):
+            replies.append(' '.join(self.gateway.handle(topic(phrase, 10, user=222))))
+        self.assertTrue(any('propietario' in text.lower() for text in replies))
+        self.assertFalse(any(o['action'] == 'unblock' for o in self.store.list()))
+        op = self.store.create('unblock', self.ws_project, OWNER, GROUP, 10,
+                               instruction='nota', resume=True)
+        with self.assertRaises(HefestoError):
+            self.gateway._decision_access(op, 222, GROUP, 10)
+
+    def test_locked_topic_refuses_named_unblock_and_dale_target(self):
+        self.block_demo()
+        self.add_q_ases()
+        workspaces.bind(GROUP, 10, 'demo', locked=True)
+        for phrase in ('desbloquea q-ases', 'dale con q-ases'):
+            with self.subTest(phrase=phrase):
+                reply = self.say(phrase)
+                self.assertEqual(reply, 'Este tema es solo de demo; usa el General')
+        self.assertFalse(any(o['action'] == 'unblock' for o in self.store.list()))
+
+    def test_blocked_status_prefers_human_readable_error_history(self):
+        from hefesto import state
+        data = state.load(self.project)
+        data = state.transition(data, 'IN_PROGRESS')
+        data['current_task_id'] = 'TASK-001'
+        data = state.transition(data, 'BLOCKED_NEED_ARCHITECT_REVIEW')
+        data['last_failure'] = {'source': 'verify', 'attempt': 2, 'at': '2026-11-25'}
+        data['error_history'] = ['verify salio con 1: error de compilacion']
+        state.save(self.project, data)
+
+        text = workspaces.project_status(self.ws_project)
+
+        self.assertIn('Motivo: verify salio con 1: error de compilacion', text)
+        self.assertNotIn('{', text)
+
     def add_project_multi(self, pid: str, name: str):
         folder = self.tmp / pid
         folder.mkdir(parents=True, exist_ok=True)
@@ -86,7 +208,8 @@ class ClearQuestionsTests(OpsCase):
             return workspaces.add_project(pid, folder, name=name)
 
     def add_q_ases(self):
-        return self.add_project_multi('q-ases', 'Q ASES')
+        with tty(True, []):
+            return workspaces.add_project('q-ases', self.project, name='Q ASES')
 
     def test_multiterm_projects_intent_recognition(self):
         self.add_project_multi('mi-tienda-online', 'Mi Tienda Online')
