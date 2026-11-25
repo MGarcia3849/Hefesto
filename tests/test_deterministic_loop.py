@@ -175,6 +175,47 @@ class DeterministicLoopCase(HefestoTestCase):
 
 
 class TestDeterministicExecution(DeterministicLoopCase):
+    def test_role_for_attempt_escalates_visual_to_forge_on_final_attempt(self) -> None:
+        self.assertEqual(workflow.role_for_attempt("visual", 3, 3), "forge")
+        self.assertEqual(workflow.role_for_attempt("visual", 2, 3), "visual")
+
+    def test_transient_timeout_retries_without_spending_attempt(self) -> None:
+        calls: list[str] = []
+        successful_runner = self._mock_success_runner()
+
+        def flaky_router(proj, role, instruction, task_id=None, **kwargs):
+            calls.append(role)
+            if len(calls) <= 2:
+                result = AdapterResult(False, "codex", "default", "timeout", "timeout", "{}", "log.txt")
+                return RunOutcome(util.EXIT_INPUT, f"timeout-{len(calls)}", result)
+            return successful_runner(proj, role, instruction, task_id=task_id, **kwargs)
+
+        verify_res = evidence.VerifyResult(0, 0.1, "OK", "log.txt")
+        with mock.patch.object(router, "run", side_effect=flaky_router), \
+                mock.patch.object(evidence, "run_verify", return_value=verify_res), \
+                mock.patch.object(loop, "_sleep"):
+            res = loop.run(self.project, "python", max_tasks=1, max_turns=6, wait=False)
+
+        self.assertEqual(res.code, util.EXIT_OK)
+        self.assertEqual(res.completed, 1)
+        self.assertEqual(calls.count("runner"), 3)
+        self.assertEqual(state.load(self.project)["attempts"], 0)
+
+    def test_transient_timeout_capped_at_two_retries(self) -> None:
+        calls: list[str] = []
+
+        def always_timeout(proj, role, instruction, task_id=None, **kwargs):
+            calls.append(role)
+            result = AdapterResult(False, "codex", "default", "timeout", "timeout", "{}", "log.txt")
+            return RunOutcome(util.EXIT_INPUT, f"timeout-{len(calls)}", result)
+
+        with mock.patch.object(router, "run", side_effect=always_timeout), mock.patch.object(loop, "_sleep"):
+            res = loop._run_deterministic_step(self.project, config.load(self.project), "test-loop")
+
+        self.assertEqual(res.code, util.EXIT_INPUT)
+        self.assertEqual(calls, ["runner"] * 3)
+        self.assertEqual(state.load(self.project)["attempts"], 1)
+
     def test_full_deterministic_cycle_success(self) -> None:
         fake_router = self._mock_success_runner()
         verify_res = evidence.VerifyResult(0, 0.1, "OK", "log.txt")

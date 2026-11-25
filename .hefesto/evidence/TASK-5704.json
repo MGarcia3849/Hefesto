@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "base_commit": "e97df01fae308e1bcb018c63511f335a54a24177",
+  "branch": "hefesto/fase-57-resiliencia-ante-timeouts-escalado-de-visual-a-forge-y-relevo-de-chat-hermes-a-gemini",
+  "commit": "7981c47027ef5f8d8fe6a69e8ac88e49e944a137",
+  "contract": [],
+  "created_at": "2026-11-25T22:58:27+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "7a008495c472a014ff36dacb867e92c09478ee0da480b0f7994dc3c992050bd6"
+    },
+    {
+      "path": "tests/test_telegram_quiet.py",
+      "sha256": "ee2424ea9c1a4fd78558e887580f6060a6858a3e8cafb5a3b7f9bfbd64a266e2"
+    }
+  ],
+  "phase": "Fase 57 — Resiliencia ante timeouts, escalado de `visual` a `forge` y relevo de chat Hermes a Gemini",
+  "prev_sha256": "d23fd7fd8b9e376d4fbceb7abf29a66bde5a62e82bd748c1b86ed3aa13e3326d",
+  "prev_task_id": "TASK-5703",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-25T22:56:29+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Encolado sincrono en _decision y supresion de editMessageText redundante verificados (121/121 + lint OK, revision gemini:gemini-3.8-flash-high pass)",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "147f8fcd648f",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "2758e4f651d0",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "147f8fcd648f",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 225,
+  "task_id": "TASK-5704",
+  "title": "Encolar `_decision` síncronamente antes de devolver `handle()` en botones `ok:`/`no:` para preservar `self._queues` en background sin ediciones redundantes",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_autopilot tests.test_telegram_quiet tests.test_telegram_background tests.test_telegram_decisions tests.test_telegram_questions_clear tests.test_telegram && python tools/dev.py lint",
+    "duration_seconds": 114.608,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5704-a1-2026-11-25T225824+0000.log",
+    "output_summary": "Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.....................\n----------------------------------------------------------------------\nRan 121 tests in 112.053s\n\nOK",
+    "sha256": "1ba2ee90cbe12ab4cc2163b4dcca6c35c407d85abb142364c88b371553ea50bb",
+    "trust": "human"
+  }
+}

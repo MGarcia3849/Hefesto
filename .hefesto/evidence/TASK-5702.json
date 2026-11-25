@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "base_commit": "e27b3275617033f9ba8be3c6fa61c61dc6c1b730",
+  "branch": "hefesto/fase-57-resiliencia-ante-timeouts-escalado-de-visual-a-forge-y-relevo-de-chat-hermes-a-gemini",
+  "commit": "d0614f7ca64c123952d74c30756d0245ea1cf06f",
+  "contract": [],
+  "created_at": "2026-11-25T20:05:27+00:00",
+  "files": [
+    {
+      "path": "hefesto/hermes_bridge.py",
+      "sha256": "69e4162d2564c0f4ddf47c2ecd3ab5753027588394ae2342ca7da11e6a0cc346"
+    },
+    {
+      "path": "tests/test_hermes_telegram.py",
+      "sha256": "de9ca5ae9a2b26eeb0bac5464949fd128a7d3b599609db382be6f4edced510aa"
+    }
+  ],
+  "phase": "Fase 57 — Resiliencia ante timeouts, escalado de `visual` a `forge` y relevo de chat Hermes a Gemini",
+  "prev_sha256": "7bd757512e39c35d58d691f63ac86b8a82791f2fd5d48def4ea38a366f7d9f5d",
+  "prev_task_id": "TASK-5701",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-25T20:05:16+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Relevo automatico a Gemini solo lectura en hermes_bridge ante cuota de ChatGPT/Hermes verificado (49/49 + lint OK, revision gemini:gemini-3.8-flash-high pass)",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "a8c021bfdc4c",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "42df89cc8614",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "a8c021bfdc4c",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 223,
+  "task_id": "TASK-5702",
+  "title": "Relevo automático del chat de Telegram (`hermes_bridge.ask` en modo lectura) a Gemini cuando ChatGPT/Hermes se queda sin cuota",
+  "verify": {
+    "command": "python -m unittest tests.test_hermes_bridge tests.test_hermes_identity tests.test_hermes_telegram && python tools/dev.py lint",
+    "duration_seconds": 8.437,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5702-a1-2026-11-25T200525+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (180 ficheros Python)\n.................................................\n----------------------------------------------------------------------\nRan 49 tests in 6.073s\n\nOK",
+    "sha256": "ed4dfcfca5b7b775074e8d0474d615a662b8837b0ee33feeeb7cfaa886f54d5d",
+    "trust": "human"
+  }
+}

@@ -38,6 +38,8 @@ AUTONOMY = """
 """
 WAIT_POLL_SECONDS = 5.0
 STALL_LIMIT = 2
+_sleep = time.sleep
+_MAX_TRANSIENT_RETRIES = 2
 
 
 @dataclass
@@ -187,6 +189,21 @@ def _run_deterministic_step(
 
             outcome = router.run(project, role, instruction, task_id=task.id)
             res = outcome.result
+
+            if (outcome.code not in (EXIT_UNAVAILABLE, EXIT_BLOCKED) and res is not None
+                    and not res.success and (res.error_type == "timeout" or res.error_class == "transient")):
+                backoff = float(cfg.get("limits", "retry_backoff_seconds", default=5) or 5)
+                for retry_num in range(1, _MAX_TRANSIENT_RETRIES + 1):
+                    if stop_path(project).exists():
+                        return LoopResult(EXIT_OK, "Parado por .hefesto/STOP (bórralo para volver a lanzar el loop).", 0, 0)
+                    _sleep(min(backoff * retry_num, 5))
+                    if stop_path(project).exists():
+                        return LoopResult(EXIT_OK, "Parado por .hefesto/STOP (bórralo para volver a lanzar el loop).", 0, 0)
+                    outcome = router.run(project, role, instruction, task_id=task.id)
+                    res = outcome.result
+                    if (outcome.code in (EXIT_UNAVAILABLE, EXIT_BLOCKED) or res is None or res.success
+                            or not (res.error_type == "timeout" or res.error_class == "transient")):
+                        break
 
             if outcome.code == EXIT_UNAVAILABLE or (res and res.error_type in ("quota", "rate_limit")):
                 return LoopResult(EXIT_UNAVAILABLE, res.summary if res else f"Pausa: ningún proveedor del rol `{role}` tiene cuota.", 0, 0)

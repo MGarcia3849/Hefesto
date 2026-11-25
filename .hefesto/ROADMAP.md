@@ -1931,6 +1931,43 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - parallel: false
   - accept: pedido en vivo (2026-11-25): 1) en `hefesto/workspaces.py` (`project_status`), enriquecer el resumen para proyectos con `.hefesto` manteniendo la rama y cambios sin confirmar (sin romper `test_workspaces.py`), añadiendo: rama de Hefesto si difiere, progreso del ROADMAP (`Progreso: X/Y hechas · Z bloqueada(s) · W pendientes`), la tarea activa/bloqueada/siguiente con su título (p. ej. `Bloqueada: TASK-007 — <título>` o `En curso: ...` o `Siguiente: ...`), el motivo redactado si está bloqueada (`Motivo: ...`, primeros 280 caracteres) y la pista `Para desbloquearla desde Telegram di «desbloquea <id>» (o «desbloquea»).`; 2) en `hefesto/telegram.py` (`_quick_status_reply`), reconocer también «pero cómo va», «pero como va», «cómo va esto», «como va esto», «qué tal», «que tal», «qué tal va», y devolver el resumen humano limpio `workspaces.project_status(target) + self._running_status(session)` sin el bloque técnico de proveedores (conservando `/status` intacto); 3) en `hefesto/telegram_ops.py`, sin alterar la constante de contrato `ACTIONS`, soportar la acción `unblock` en `_action_scope`, `Store.create` (con parámetro opcional `resume: bool = False`), `Store._validate`, `Store.describe` y `default_executor` llamando a `workflow.unblock(root, task_id, note, yes=True)` (solo fuera de `HEFESTO_ROLE`, registrando el desbloqueo en `DECISIONS.md`); 4) en `hefesto/telegram.py`, permitir al propietario (`role == 'owner'`, nunca colaboradores/informadores/desconocidos, respetando `--lock`) desbloquear mediante `/unblock [nota]` o lenguaje natural (`desbloquea`, `desbloquear`, `desbloquea <proyecto>`, `desbloquea el proyecto <proyecto>`, `desbloquea TASK-XXX`, `desbloquea todo`, `desbloquea <proyecto> y sigue`) y también cuando diga `dale con <proyecto>`/`dale` sobre un proyecto bloqueado; al aprobar `unblock` con `resume=True` (p. ej. «desbloquea y sigue», «desbloquea todo» o «dale» sobre bloqueado), tras desbloquear crea/aprueba y encola automáticamente la continuación `auto` para seguir el ROADMAP; tests offline completos en `tests/test_telegram_questions_clear.py` sin modificar ningún test de contrato
 
+## Fase 57 — Resiliencia ante timeouts, escalado de `visual` a `forge` y relevo de chat Hermes a Gemini
+- [x] TASK-5701: No gastar intentos de código ante timeouts/errores transitorios (máx. 2 reintentos con espera) y escalar `visual` a `forge` en el intento final
+  - verify: `python -m unittest tests.test_deterministic_loop tests.test_state tests.test_parallel tests.test_visual && python tools/dev.py lint`
+  - files: hefesto/loop.py, hefesto/workflow.py, tests/test_deterministic_loop.py
+  - role: runner
+  - depends_on: TASK-5601
+  - size: S
+  - parallel: false
+  - accept: consenso Claude + ChatGPT (2026-11-25): 1) en `hefesto/workflow.py` (`role_for_attempt`), escalar también `visual` a `forge` cuando `attempt >= max_attempts` (`task_role in ("runner", "visual")`), conservando todos los demás roles intactos; 2) en `hefesto/loop.py` (`_python_step`), cuando `router.run(...)` falle con `error_type == "timeout"` o `error_class == "transient"`, reintentar hasta un máximo de 2 veces con espera acotada (`_sleep`) respetando `.hefesto/STOP` **sin llamar a `workflow.register_failure`** mientras queden reintentos transitorios; si un reintento tiene éxito, la tarea continúa con 0 intentos penalizados; si agota los 2 reintentos transitorios, registra 1 único fallo para escalar al siguiente intento sin bucle infinito; tests offline en `tests/test_deterministic_loop.py`
+- [x] TASK-5702: Relevo automático del chat de Telegram (`hermes_bridge.ask` en modo lectura) a Gemini cuando ChatGPT/Hermes se queda sin cuota
+  - verify: `python -m unittest tests.test_hermes_bridge tests.test_hermes_identity tests.test_hermes_telegram && python tools/dev.py lint`
+  - files: hefesto/hermes_bridge.py, tests/test_hermes_telegram.py
+  - role: runner
+  - depends_on: TASK-5701
+  - size: S
+  - parallel: false
+  - accept: pedido del propietario (2026-11-25): en `hefesto/hermes_bridge.py` (`ask`), únicamente en `mode == "lectura"` (nunca en `mode == "accion"`), si Hermes está instalado y falla con error de cuota/rate-limit/429/cooldown (`_QUOTA_ERROR_RE`), invocar automáticamente como respaldo en solo lectura al adaptador `gemini` (`gemini:gemini-3.8-flash-medium`, rol `reviewer` para modo solo lectura sin shell ni escrituras, si `providers.available` está disponible) con `soul_text("lectura")` y devolver su respuesta redactada con `ok=True`; si el error no es de cuota o Gemini no está disponible, devolver el error original de Hermes sin cambios; tests offline en `tests/test_hermes_telegram.py` (sin tocar el contrato `tests/test_hermes_bridge.py`) cubriendo relevo en lectura, no-relevo en acción y no-relevo ante errores que no sean de cuota
+- [x] TASK-5703: Respuesta instantánea en los botones de Telegram (`answerCallbackQuery` inmediato en `dec:`/`fix:`, sin ediciones redundantes ni bloqueos en el bucle `getUpdates`)
+  - verify: `python -m unittest tests.test_telegram_quiet tests.test_telegram_questions_clear tests.test_telegram_background tests.test_telegram_decisions tests.test_telegram && python tools/dev.py lint`
+  - files: hefesto/telegram.py, tests/test_telegram_quiet.py
+  - role: runner
+  - depends_on: TASK-5702
+  - size: S
+  - parallel: false
+  - accept: pedido del propietario (2026-11-25): en `hefesto/telegram.py`: 1) en botones `dec:` y `fix:`, enviar `answerCallbackQuery` de inmediato tras validar el botón (antes de ejecutar `_answer_choice` o `_correct_brief`) y marcar `callback_answered = True` para que el reloj del botón desaparezca al instante; 2) en `ok:`/`no:` cuando `self.background` es True, evitar emitir un segundo `editMessageText` idéntico o redundante si el mensaje ya quedó en su texto de transición cuando `_decision` solo encola, y despachar la tramitación lenta (`_decision`) en segundo plano si `self.background` es True tras `answerCallbackQuery` + primer `editMessageText` para no bloquear `getUpdates` (conservando el comportamiento síncrono exacto cuando `self.background` es False para todos los tests existentes); tests en `tests/test_telegram_quiet.py` verificando que `answerCallbackQuery` se llama antes de `_answer_choice`/`_correct_brief` y que todos los tests existentes de botones y background pasan en verde
+- [x] TASK-5704: Encolar `_decision` síncronamente antes de devolver `handle()` en botones `ok:`/`no:` para preservar `self._queues` en background sin ediciones redundantes
+  - verify: `python -m unittest tests.test_telegram_autopilot tests.test_telegram_quiet tests.test_telegram_background tests.test_telegram_decisions tests.test_telegram_questions_clear tests.test_telegram && python tools/dev.py lint`
+  - files: hefesto/telegram.py, tests/test_telegram_quiet.py
+  - role: runner
+  - depends_on: TASK-5703
+  - size: S
+  - parallel: false
+  - accept: detectado en `hefesto finish` de Fase 57 (2026-11-25): en `hefesto/telegram.py`, despachar `self._decision` en un hilo aparte en botones `ok:`/`no:` devolvía `handle()` antes de que `_enqueue` poblara `self._queues`, rompiendo `tests.test_telegram_autopilot.AutopilotTests.test_background_worker_releases_queue_while_waiting_for_trust` (`'pending' != 'paused'`); como `_decision` en modo background solo aprueba y encola (~ms) y `answerCallbackQuery` ya se envió al principio, mantener `self._decision` síncrono (eliminando el hilo `decide_in_background` y `_accepted_callback_worker`) conservando `answerCallbackQuery` inmediato en `dec:`/`fix:`/`ok:`/`no:` y omitiendo el segundo `editMessageText` redundante cuando el texto ya coincide o en `background=True` tras el texto de transición `'⏳ En marcha:'` de `ok:` (sin romper ningún test de `test_telegram_autopilot`, `test_telegram_background` ni `test_telegram_quiet`)
+
+
+
+
 
 
 

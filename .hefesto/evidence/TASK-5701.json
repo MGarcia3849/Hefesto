@@ -1,0 +1,68 @@
+{
+  "attempts": 1,
+  "base_commit": "7d8a5becdce0b6f792db5ae8b3194d10aa35c2b5",
+  "branch": "hefesto/fase-57-resiliencia-ante-timeouts-escalado-de-visual-a-forge-y-relevo-de-chat-hermes-a-gemini",
+  "commit": "989b6617e08d6d527ccf3ada10fa74d4d2b2d9e2",
+  "contract": [],
+  "created_at": "2026-11-25T19:58:58+00:00",
+  "files": [
+    {
+      "path": "hefesto/loop.py",
+      "sha256": "e9263ab43e05effe0a5e803e0207d58a68cf414daae49d61d0a10d9f8bfb23f6"
+    },
+    {
+      "path": "hefesto/workflow.py",
+      "sha256": "fed2100330825631e81d879393faec2643b8b197595913ef1b8aae5612ebafe1"
+    },
+    {
+      "path": "tests/test_deterministic_loop.py",
+      "sha256": "384c121ad40e9cb5046761a002b3faaa36a0d1b665b49ed5eb28dbb9cfa744de"
+    }
+  ],
+  "phase": "Fase 57 — Resiliencia ante timeouts, escalado de `visual` a `forge` y relevo de chat Hermes a Gemini",
+  "prev_sha256": "7dccefe87591f262c4a1419bf8d31dad0f9a16063147aa1688d785cad8b096b6",
+  "prev_task_id": "TASK-5601",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-25T19:56:03+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Reintentos transitorios sin penalizar intento (max 2) y escalado visual->forge verificados (135/135 + lint OK, revision gemini:gemini-3.8-flash-high pass)",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "1147125428c4",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "7161519990f0",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "1147125428c4",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 222,
+  "task_id": "TASK-5701",
+  "title": "No gastar intentos de código ante timeouts/errores transitorios (máx. 2 reintentos con espera) y escalar `visual` a `forge` en el intento final",
+  "verify": {
+    "command": "python -m unittest tests.test_deterministic_loop tests.test_state tests.test_parallel tests.test_visual && python tools/dev.py lint",
+    "duration_seconds": 172.369,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5701-a1-2026-11-25T195856+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (180 ficheros Python)\n......................Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n..............................................................Aviso: playwright-cli no está instalado; se omiten las capturas\n...............................................\n----------------------------------------------------------------------\nRan 135 tests in 170.022s\n\nOK",
+    "sha256": "f004ba57e78dcd37c4233352115a72be60d49d88596b487123feebfe44fe0a71",
+    "trust": "human"
+  }
+}

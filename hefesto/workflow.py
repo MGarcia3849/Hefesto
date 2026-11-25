@@ -14,7 +14,7 @@ from hefesto.util import EXIT_BLOCKED, EXIT_CONFLICT, EXIT_INPUT, HefestoError, 
 
 def role_for_attempt(task_role: str, attempt: int, max_attempts: int) -> str:
     """Escalado: Runner → Runner con el error previo → Forge en el último intento."""
-    if attempt >= max_attempts and task_role == "runner":
+    if attempt >= max_attempts and task_role in ("runner", "visual"):
         return "forge"
     return task_role
 

@@ -130,6 +130,74 @@ class QuietGatewayTests(OpsCase):
             ops=self.store, audit_path=self.tmp / 'quiet-audit.jsonl')
         self.addCleanup(self.gateway.close)
 
+    def test_dec_callback_is_answered_before_processing_choice(self) -> None:
+        op_id = 'a' * 12
+        saved = {'id': op_id, 'actor': OWNER, 'chat': GROUP, 'thread': 10, 'status': 'pending',
+                 'scope': {}, 'decision_request': {'options': ['Sí', 'No']}}
+        order = []
+        original = self.gateway.transport
+
+        def transport(method, params):
+            if method == 'answerCallbackQuery':
+                order.append('callback')
+            return original(method, params)
+
+        self.gateway.transport = transport
+        with mock.patch.object(self.store, 'get', return_value=saved), \
+             mock.patch.object(self.store, 'check_pending', return_value=saved), \
+             mock.patch.object(self.gateway, '_decision_access', return_value=False), \
+             mock.patch.object(self.gateway, '_answer_choice', side_effect=lambda *a, **k: order.append('choice') or 'Hecho'):
+            self.gateway.handle({'callback_query': {'id': 'dec-order', 'from': {'id': OWNER},
+                'message': topic('Propuesta', 10)['message'], 'data': f'dec:{op_id}:0'}})
+        self.assertEqual(order, ['callback', 'choice'])
+        self.assertEqual(sum(method == 'answerCallbackQuery' for method, _ in self.transport.calls), 1)
+
+    def test_fix_callback_is_answered_before_correcting_brief(self) -> None:
+        op_id = 'b' * 12
+        saved = {'id': op_id, 'actor': OWNER, 'chat': GROUP, 'thread': 10, 'status': 'pending',
+                 'scope': {'confirmed_brief': 'brief'}}
+        order = []
+        original = self.gateway.transport
+
+        def transport(method, params):
+            if method == 'answerCallbackQuery':
+                order.append('callback')
+            return original(method, params)
+
+        self.gateway.transport = transport
+        with mock.patch.object(self.store, 'get', return_value=saved), \
+             mock.patch.object(self.gateway, '_decision_access', return_value=False), \
+             mock.patch.object(self.gateway, '_correct_brief', side_effect=lambda *a: order.append('fix') or 'Corrige'):
+            self.gateway.handle({'callback_query': {'id': 'fix-order', 'from': {'id': OWNER},
+                'message': topic('Propuesta', 10)['message'], 'data': f'fix:{op_id}'}})
+        self.assertEqual(order, ['callback', 'fix'])
+        self.assertEqual(sum(method == 'answerCallbackQuery' for method, _ in self.transport.calls), 1)
+
+    def test_ok_callback_is_answered_before_sync_decision_without_redundant_edit(self) -> None:
+        op = self.create('auto')
+        self.gateway.background = True
+        order = []
+        original = self.gateway.transport
+
+        def transport(method, params):
+            if method == 'answerCallbackQuery':
+                order.append('callback')
+            return original(method, params)
+
+        self.gateway.transport = transport
+
+        def decide(*_args):
+            order.append('decision')
+            return '⏳ En marcha: auto en demo.'
+
+        with mock.patch.object(self.gateway, '_decision', side_effect=decide):
+            self.gateway.handle({'callback_query': {'id': 'ok-order', 'from': {'id': OWNER},
+                'message': topic('Propuesta', 10)['message'], 'data': 'ok:' + op['id']}})
+        self.assertEqual(order, ['callback', 'decision'])
+        edits = [params for method, params in self.transport.calls if method == 'editMessageText']
+        self.assertEqual(len(edits), 1)
+        self.assertTrue(edits[0]['text'].startswith('⏳ Lanzando'))
+
     def test_continue_uses_generic_scope_but_preserves_pause_reason(self) -> None:
         op = self.create('auto')
         reason = 'Error externo: dependencia ausente'

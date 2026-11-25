@@ -20,6 +20,9 @@ from hefesto.util import EXIT_BLOCKED, EXIT_INPUT, EXIT_UNAVAILABLE, HefestoErro
 MODES = ("lectura", "accion")
 PROFILES = {"lectura": "hefesto-lectura", "accion": "hefesto-accion"}
 GO_HINT = 'dime "dale" y lo pongo en marcha'
+_QUOTA_ERROR_RE = re.compile(
+    r'(?i)quota|rate.?limit|429|too many requests|usage limit|sin cuota|cooldown|exhausted|insufficient_quota|billing|limit reached'
+)
 CONVERSATION_RULE = (
     'Hefesto ejecuta el trabajo por sí mismo cuando el usuario lo pide, mediante su circuito de aprobación. '
     'Nunca indiques al usuario comandos como /run, /project, /approve, /plan ni /bind. '
@@ -247,6 +250,34 @@ def _authorize(instruction: str, approved_operation: str | None) -> None:
                            EXIT_BLOCKED)
 
 
+def _gemini_chat_fallback(instruction: str, folder: Path, timeout: float) -> Result | None:
+    from hefesto import adapters, providers, workflow
+    from hefesto.adapters.base import Call
+
+    try:
+        cfg = _config()
+        available, _reason = providers.available(cfg, 'gemini', model='gemini-3.8-flash-medium')
+        if not available:
+            return None
+        call = Call(
+            role='reviewer',
+            prompt=soul_text('lectura') + '\nResponde directamente en español sin ejecutar comandos de shell ni modificar ficheros.\n\n' + instruction,
+            task_id=None,
+            run_id=workflow.new_run_id(),
+            model='gemini-3.8-flash-medium',
+            model_id='gemini:gemini-3.8-flash-medium',
+            workdir=folder,
+            project=folder,
+            timeout=int(min(timeout, 120)),
+        )
+        res = adapters.get(cfg, 'gemini').run(call)
+        if res.success and res.summary.strip():
+            return Result(True, guard.redact(res.summary.strip()), [], 0)
+    except Exception:
+        return None
+    return None
+
+
 def ask(instruction: str, mode: str = "lectura", workdir: Path | None = None,
         approved_operation: str | None = None, timeout: float | None = None) -> Result:
     if mode not in MODES:
@@ -282,14 +313,28 @@ def ask(instruction: str, mode: str = "lectura", workdir: Path | None = None,
         if isinstance(event, dict) and event.get("type") == "result":
             result = event
     if result is None:
-        return Result(False, guard.redact(completed.stderr or "Hermes no devolvió un evento result."),
-                      files, completed.returncode or 1)
+        error = Result(False, guard.redact(completed.stderr or "Hermes no devolvió un evento result."),
+                       files, completed.returncode or 1)
+        error_text = (completed.stderr or '')
+        if mode == 'lectura' and _QUOTA_ERROR_RE.search(error_text):
+            fallback = _gemini_chat_fallback(instruction, folder, limit)
+            if fallback is not None:
+                return fallback
+        return error
     code = result.get("exit_code")
     if type(code) is not int:
         code = 1
     text = result.get("text", "")
-    return Result(completed.returncode == 0 and code == 0, guard.redact(text if isinstance(text, str) else ""),
-                  files, code or completed.returncode)
+    output = text if isinstance(text, str) else ""
+    answer = Result(completed.returncode == 0 and code == 0, guard.redact(output),
+                    files, code or completed.returncode)
+    if not answer.ok and mode == 'lectura':
+        error_text = output + '\n' + (completed.stderr or '')
+        if _QUOTA_ERROR_RE.search(error_text):
+            fallback = _gemini_chat_fallback(instruction, folder, limit)
+            if fallback is not None:
+                return fallback
+    return answer
 
 
 def status() -> str:

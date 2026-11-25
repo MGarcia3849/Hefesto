@@ -61,6 +61,56 @@ class DocsTests(HefestoTestCase):
         self.assertIn("Hermes queda como motor subordinado", decisions)
 
 
+class HermesQuotaFallbackTests(HefestoTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.folder = self.tmp / 'Oficina'
+        self.folder.mkdir()
+        self.completed = subprocess.CompletedProcess(
+            ['hermes'], 1,
+            stdout=json.dumps({'type': 'result', 'exit_code': 1, 'text': 'rate limit exceeded'}),
+            stderr='',
+        )
+        self.gemini_result = mock.Mock(success=True, summary='Respuesta de Gemini token=ghp_' + 'A' * 36)
+        self.adapter = mock.Mock()
+        self.adapter.run.return_value = self.gemini_result
+
+    def invoke(self, mode='lectura'):
+        with mock.patch.object(bridge, 'find_hermes', return_value='hermes'), \
+                mock.patch.object(bridge, '_snapshot', return_value={}), \
+                mock.patch.object(bridge.subprocess, 'run', return_value=self.completed), \
+                mock.patch.object(bridge, '_config', return_value=mock.Mock()), \
+                mock.patch('hefesto.providers.available', return_value=(True, '')), \
+                mock.patch('hefesto.adapters.get', return_value=self.adapter):
+            return bridge.ask('resume el correo', mode=mode, workdir=self.folder, timeout=90)
+
+    def test_reading_quota_failure_uses_read_only_gemini_and_redacts(self) -> None:
+        result = self.invoke()
+        self.assertTrue(result.ok)
+        self.assertIn('Respuesta de Gemini', result.text)
+        self.assertNotIn('ghp_' + 'A' * 36, result.text)
+        call = self.adapter.run.call_args.args[0]
+        self.assertEqual(call.role, 'reviewer')
+        self.assertTrue(call.read_only)
+        self.assertEqual(call.model_id, 'gemini:gemini-3.8-flash-medium')
+        self.assertIn(bridge.soul_text('lectura'), call.prompt)
+        self.assertIn('sin ejecutar comandos de shell ni modificar ficheros', call.prompt)
+
+    def test_action_quota_failure_never_uses_gemini(self) -> None:
+        with mock.patch.object(bridge, '_authorize'):
+            result = self.invoke(mode='accion')
+        self.assertFalse(result.ok)
+        self.adapter.run.assert_not_called()
+
+    def test_non_quota_reading_failure_preserves_hermes_error(self) -> None:
+        self.completed = subprocess.CompletedProcess(
+            ['hermes'], 1, stdout=json.dumps({'type': 'result', 'exit_code': 1, 'text': 'error interno'}), stderr=''
+        )
+        result = self.invoke()
+        self.assertFalse(result.ok)
+        self.assertEqual(result.text, 'error interno')
+        self.adapter.run.assert_not_called()
+
 class IntentTests(HefestoTestCase):
     def test_general_reading_and_actions(self) -> None:
         for text in ('redacta un informe en Word sobre las ventas', 'mira mi correo y resume lo urgente',

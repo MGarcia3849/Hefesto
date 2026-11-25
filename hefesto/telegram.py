@@ -746,6 +746,11 @@ class Gateway:
             self._closed = True
             for session in self._login_sessions.values():
                 session.cancel()
+            # Accepted button decisions may still be creating their project queue.
+            # Let those short dispatchers finish before placing worker sentinels.
+            for worker in list(self._workers):
+                if worker.name.startswith('telegram-decision-'):
+                    worker.join()
             for jobs in self._queues.values():
                 jobs.put(None)
         for worker in self._workers:
@@ -1812,6 +1817,9 @@ class Gateway:
                         saved = self.ops.get(op_id)
                         access = self._decision_access(saved, actor, session, thread)
                         saved = self.ops.check_pending(op_id, actor, session, thread, authorized=access)
+                        self.transport('answerCallbackQuery', {'callback_query_id': callback['id'],
+                                                               'text': 'Recibido.'})
+                        callback_answered = True
                         options = saved['decision_request']['options']
                         index = int(number)
                         if index == len(options):
@@ -1865,6 +1873,10 @@ class Gateway:
                                                                'message_id': message['message_id'],
                                                                'text': initial,
                                                                'reply_markup': {'inline_keyboard': []}})
+                        if callback_owned and choice == 'fix':
+                            self.transport('answerCallbackQuery', {'callback_query_id': callback['id'],
+                                                                   'text': 'Corrigiendo…'})
+                            callback_answered = True
                         reply = (self._correct_brief(saved, actor, session, thread) if choice == 'fix' else
                                  self._decision(op_id, choice == 'ok', actor, session, thread, chat.get('type', '')))
                         result = 'ok'
@@ -1935,8 +1947,14 @@ class Gateway:
                                                        'text': 'Recibido.' if result == 'ok' else 'No permitido.'})
             # A foreign or malformed callback must not alter the owner's proposal.
             if callback_owned and replies and not self._proposals:
-                self.transport('editMessageText', {'chat_id': session, 'message_id': message['message_id'],
-                                                  'text': replies[0], 'reply_markup': {'inline_keyboard': []}})
+                transition_text = None
+                if callback.get('data', '').startswith(('ok:', 'no:')) and self.background:
+                    transition_text = locals().get('initial')
+                already_transitioned = (self.background and transition_text is not None
+                                         and replies[0].startswith('⏳ En marcha:'))
+                if replies[0] != transition_text and not already_transitioned:
+                    self.transport('editMessageText', {'chat_id': session, 'message_id': message['message_id'],
+                                                      'text': replies[0], 'reply_markup': {'inline_keyboard': []}})
                 # Follow-up proposals (for example after cloning) still need their own buttons.
                 if not self._proposals:
                     for chunk in replies[1:]:
