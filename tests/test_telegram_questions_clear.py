@@ -1,8 +1,9 @@
 """Regresiones de preguntas y respuestas legibles del piloto en Telegram."""
 
+from types import SimpleNamespace
 from unittest import mock
 
-from hefesto import telegram, telegram_ops, workspaces
+from hefesto import telegram, telegram_intent, telegram_ops, workspaces
 from hefesto.util import HefestoError
 from tests.test_telegram import FakeTransport, OWNER
 from tests.test_telegram_ops import OpsCase, ok_result
@@ -64,7 +65,8 @@ class ClearQuestionsTests(OpsCase):
     def test_progress_questions_return_project_status_without_hermes(self):
         project = workspaces.active(GROUP, 10)
         expected = workspaces.project_status(project)
-        for question in ('Como vas?', '¿Cómo vas?', 'cómo va'):
+        for question in ('Como vas?', '¿Cómo vas?', 'cómo va', 'cómo lo llevas', 'como lo llevas',
+                         'cómo llevas esto', 'como llevas esto'):
             with self.subTest(question=question):
                 self.transport.calls.clear()
                 self.executor.reset_mock()
@@ -77,11 +79,76 @@ class ClearQuestionsTests(OpsCase):
                 self.assertEqual(sends[0]['chat_id'], GROUP)
                 self.assertEqual(sends[0]['message_thread_id'], 10)
 
-    def add_q_ases(self):
-        folder = self.tmp / 'q-ases'
-        folder.mkdir()
+    def add_project_multi(self, pid: str, name: str):
+        folder = self.tmp / pid
+        folder.mkdir(parents=True, exist_ok=True)
         with tty(True, []):
-            return workspaces.add_project('q-ases', folder, name='Q ASES')
+            return workspaces.add_project(pid, folder, name=name)
+
+    def add_q_ases(self):
+        return self.add_project_multi('q-ases', 'Q ASES')
+
+    def test_multiterm_projects_intent_recognition(self):
+        self.add_project_multi('mi-tienda-online', 'Mi Tienda Online')
+        self.add_project_multi('club-padel', 'Club Pádel')
+        self.add_project_multi('q-ases', 'Q ASES')
+        projects = workspaces.list_projects()
+        folders = [SimpleNamespace(name='otra-carpeta-local')]
+
+        # (a) telegram_intent.parse reconoce los proyectos multipalabra
+        res1 = telegram_intent.parse('Como llevas el proyecto mi tienda online?', projects, folders=folders)
+        self.assertEqual(res1.kind, 'question')
+        self.assertEqual(res1.project_id, 'mi-tienda-online')
+
+        res2 = telegram_intent.parse('Arregla el login en el proyecto club padel', projects, folders=folders)
+        self.assertEqual(res2.kind, 'work')
+        self.assertEqual(res2.project_id, 'club-padel')
+
+        res3 = telegram_intent.parse('Como llevas el proyecto q ases?', projects, folders=folders)
+        self.assertEqual(res3.kind, 'question')
+        self.assertEqual(res3.project_id, 'q-ases')
+
+        # Carpetas locales multipalabra escritas con espacios
+        res_folder = telegram_intent.parse('Abre el proyecto otra carpeta local', projects, folders=folders)
+        self.assertEqual(res_folder.kind, 'unregistered')
+        self.assertEqual(telegram_intent.project_key(res_folder.requested_name), telegram_intent.project_key('otra-carpeta-local'))
+
+        res_folder_phrase = telegram_intent.parse('haz algo en otra carpeta local', projects, folders=folders)
+        self.assertEqual(res_folder_phrase.kind, 'unregistered')
+        self.assertEqual(res_folder_phrase.requested_name, 'otra-carpeta-local')
+
+        # Sigue devolviendo unregistered para un proyecto inexistente
+        res_none = telegram_intent.parse('Como llevas el proyecto inexistente?', projects, folders=folders, strict=True)
+        self.assertEqual(res_none.kind, 'unregistered')
+
+    def test_multiterm_projects_gateway_instant_status_and_lock(self):
+        # (b) Gateway responde al instante sin despertar a Hermes para proyectos multipalabra y respeta --lock
+        p_tienda = self.add_project_multi('mi-tienda-online', 'Mi Tienda Online')
+        p_club = self.add_project_multi('club-padel', 'Club Pádel')
+        p_qases = self.add_project_multi('q-ases', 'Q ASES')
+
+        cases = (
+            ('Como llevas el proyecto mi tienda online?', p_tienda),
+            ('¿Cómo vas con club padel?', p_club),
+            ('¿Qué tal va q ases?', p_qases),
+        )
+        for question, project in cases:
+            with self.subTest(question=question):
+                self.transport.calls.clear()
+                self.executor.reset_mock()
+                reply = self.say(question)
+                expected = workspaces.project_status(project)
+                self.assertTrue(reply.startswith(expected))
+                self.executor.assert_not_called()
+                sends = [params for method, params in self.transport.calls if method == 'sendMessage']
+                self.assertEqual(len(sends), 1)
+                self.assertNotIn('Consultando a Hermes…', sends[0]['text'])
+
+        # Respeta --lock
+        workspaces.bind(GROUP, 10, 'demo', locked=True)
+        reply = self.say('Como llevas el proyecto mi tienda online?')
+        self.assertEqual(reply, 'Este tema es solo de demo; usa el General')
+        self.executor.assert_not_called()
 
     def test_named_progress_questions_match_project_key_without_hermes(self):
         project = self.add_q_ases()

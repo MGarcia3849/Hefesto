@@ -1,0 +1,72 @@
+{
+  "attempts": 1,
+  "base_commit": "b6def953d9003c6da01af50a848af029615e7ec3",
+  "branch": "hefesto/fase-55-reconocimiento-general-de-proyectos-multipalabra-en-telegram-y-flag-cli-orchestrator-python",
+  "commit": "2c5bc9225901281cb48d54747ce4ac0dd3d7cae3",
+  "contract": [],
+  "created_at": "2026-11-25T14:50:37+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "991c38e19563ded8531cbd4995c965d7d930af8cf7b07d29c02de1bc18742788"
+    },
+    {
+      "path": "hefesto/telegram_incidents.py",
+      "sha256": "83abe4aad5a4e26920809aff9fec864d361088bcbf899e90feff8c4842995b5d"
+    },
+    {
+      "path": "hefesto/telegram_intent.py",
+      "sha256": "d05823f46a5c4f2ec756ae13da47ac379e425ee17e4934a7d2d072ccf54d7a23"
+    },
+    {
+      "path": "tests/test_hermes_telegram.py",
+      "sha256": "fe1a42c08e0b5fce46a32fc162cfaa492719c1ba5ae818a9205b340f6fd65849"
+    }
+  ],
+  "phase": "Fase 55 — Reconocimiento general de proyectos multipalabra en Telegram y flag CLI `--orchestrator python`",
+  "prev_sha256": "cec5ed262de54f6d345e1a84c582b449e94f5f8d8abd220c6f485561c4318065",
+  "prev_task_id": "TASK-5501",
+  "providers": [
+    "claude:sonnet",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-25T14:49:52+00:00",
+    "attempt": 0,
+    "authors": [
+      "gemini:gemini-3.8-flash-medium"
+    ],
+    "exception": null,
+    "notes": "Asistente general ampliado a descargas, presentaciones y documentos adjuntos seguros en Oficina/inbox (125/125 + lint OK, revision claude:sonnet pass)",
+    "reviewer": "claude:sonnet",
+    "run_id": "a863624ff95b",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "runner",
+      "run_id": "0663c1f795c5",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "a863624ff95b",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 220,
+  "task_id": "TASK-5502",
+  "title": "Ampliar el asistente general de Telegram a descargas, presentaciones y documentos adjuntos (PDF/Word/Excel/TXT/EML) en Oficina",
+  "verify": {
+    "command": "python -m unittest tests.test_hermes_telegram tests.test_telegram_media tests.test_telegram_questions tests.test_telegram_questions_clear tests.test_telegram_chat tests.test_telegram_rejected && python tools/dev.py lint",
+    "duration_seconds": 42.512,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5502-a1-2026-11-25T145035+0000.log",
+    "output_summary": "Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Telegram: mensaje antiguo ignorado (update 20).\n..Telegram: respuesta rechazada para el update 7; se omite. Telegram rechazó sendMessage (HTTP 400).\nTelegram: respuesta rechazada para el update 8; se omite. Telegram rechazó sendMessage (HTTP 400).\n..\n----------------------------------------------------------------------\nRan 83 tests in 40.147s\n\nOK",
+    "sha256": "88239bc9adea5f703d324881e364474064f7d5609b9edd87167f1ac3519d3c3a",
+    "trust": "human"
+  }
+}

@@ -14,10 +14,12 @@ _NON_PROJECT_NAMES = frozenset(('el', 'la', 'que', 'android', 'studio', 'vscode'
                                 'powerpoint', 'pdf', 'correo', 'gmail', 'outlook', 'telegram',
                                 'google', 'internet', 'web'))
 _GENERAL = re.compile(r'\b(redact\w*|escrib\w*|informe|word|excel|correo|email|mail|contest\w*|'
-                      r'respond\w*|busc\w*|resum\w*|calendario|archivos?|carpetas?|descarg\w*)\b')
+                      r'respond\w*|busc\w*|resum\w*|calendario|archivos?|carpetas?|descarg\w*|'
+                      r'presentacion(?:es)?|powerpoint|pptx?|docx?|xlsx?|pdf|documentos?|'
+                      r'diapositiv\w*|cancion\w*|music\w*|mp3|audio|youtube|spotify|playlist)\b')
 _GENERAL_VERB = re.compile(r'\b(redact\w*|escrib\w*|contest\w*|respond\w*|busc\w*|resum\w*|descarg\w*)\b')
 _EFFECT = re.compile(r'\b(envi\w*|mand\w*|borr\w*|elimin\w*|muev\w*|mov\w*|instal\w*|'
-                     r'ejecut\w*|public\w*|compr\w*|contest\w*|respond\w*)\b')
+                     r'ejecut\w*|public\w*|compr\w*|contest\w*|respond\w*|descarg\w*)\b')
 _PROJECT = re.compile(r'\b(proyecto|repositorio|hefesto|roadmap|commit|git|codigo|bug|fallo)\b|'
                       r'/(?:deploy|run|finish|push)\b|^(?:corrige|arregla)\b')
 _WORK = re.compile(r'\b(arregla\w*|corrige\w*|implementa\w*|anade\w*|agrega\w*|cambia\w*|'
@@ -82,6 +84,11 @@ def project_key(text: str) -> str:
     return normalize(text).replace(' ', '')
 
 
+def _matches_project_name(normalized_text: str, name: str) -> bool:
+    norm = normalize(name)
+    return bool(norm and re.search(r'(?<!\w)' + re.escape(norm) + r'(?!\w)', normalized_text))
+
+
 def go_command(text: str) -> tuple[str, str | None] | None:
     """Reconoce únicamente órdenes breves de continuar; nunca preguntas ni encargos libres."""
     if not isinstance(text, str) or any(c in text for c in '¿?'):
@@ -138,15 +145,36 @@ def parse(text: str, projects: list, repos: list[dict] | None = None, folders: l
         return Intent()
     match = _REQUEST.match(text) or _OPEN.match(text)
     if not match:
+        normalized = normalize(text)
         known = {project_key(n) for p in projects for n in (p.id, p.name)}
         known.update(project_key(p.name) for p in folders or [])
         known.update(project_key(r['name']) for r in repos or [])
-        reference = next((ref for ref in _NAMED.finditer(text)
-                          if not ref[0].lower().startswith('en ') or (
-                              normalize(ref[1]) not in _NON_PROJECT_NAMES
-                              and project_key(ref[1]) in known)), None)
-        if reference:
-            found = parse('haz el proyecto ' + reference[1], projects, repos, folders, strict=strict)
+        raw_known = [n for p in projects for n in (p.id, p.name)] + [p.name for p in folders or []] + [r['name'] for r in repos or []]
+        seen_norm: set[str] = set()
+        known_names: list[str] = []
+        for n in sorted(raw_known, key=lambda x: len(normalize(x)), reverse=True):
+            norm = normalize(n)
+            if norm and norm not in seen_norm:
+                seen_norm.add(norm)
+                known_names.append(n)
+        reference_candidate = None
+        for ref in _NAMED.finditer(text):
+            tail = re.split(r'[?!.,;:\n]', text[ref.start(1):], maxsplit=1)[0]
+            tail_norm = normalize(tail)
+            candidate = ref[1]
+            for n in known_names:
+                norm = normalize(n)
+                if tail_norm == norm or tail_norm.startswith(norm + ' '):
+                    candidate = n
+                    break
+            if ref[0].lower().startswith('en ') and (
+                normalize(candidate) in _NON_PROJECT_NAMES or project_key(candidate) not in known
+            ):
+                continue
+            reference_candidate = candidate
+            break
+        if reference_candidate is not None:
+            found = parse('haz el proyecto ' + reference_candidate, projects, repos, folders, strict=strict)
             # Los registrados conservan la clasificación de encargo/pregunta de abajo.
             if not found.project_id:
                 return Intent(found.kind, found.project_id, found.repo_url, found.editor, text.strip(),
@@ -156,14 +184,12 @@ def parse(text: str, projects: list, repos: list[dict] | None = None, folders: l
         for name in [*(p.name for p in folders or []), *(r['name'] for r in repos or [])]:
             if project_key(name) in registered:
                 continue
-            if any(project_key(word) == project_key(name) for word in re.findall(r'[\w-]+', text)):
+            if _matches_project_name(normalized, name):
                 found = parse('haz el proyecto ' + name, projects, repos, folders, strict=strict)
                 return Intent(found.kind, found.project_id, found.repo_url, found.editor, text.strip(),
                               found.options, found.requested_name)
     if not match:
-        normalized = normalize(text)
-        named = [p for p in projects if any(re.search(r'(?<!\w)' + re.escape(normalize(n)) + r'(?!\w)',
-                                                      normalized) for n in (p.id, p.name) if normalize(n))]
+        named = [p for p in projects if any(_matches_project_name(normalized, n) for n in (p.id, p.name))]
         if len(named) > 1:
             return Intent('ambiguous', options=[p.id for p in named])
         if named:

@@ -2031,7 +2031,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(func=cmd_handoff)
 
     p = sub.add_parser("loop", help="ciclo headless con topes, STOP y relevo automático")
-    p.add_argument("--orchestrator", choices=["claude", "codex", "gemini", "auto"])
+    p.add_argument("--orchestrator", choices=["claude", "codex", "gemini", "python", "auto"])
     p.add_argument("--max-tasks", type=int)
     p.add_argument("--max-turns", type=int)
     p.add_argument("--wait", action="store_true", help="si no hay cuota, espera al primer cooldown_until")

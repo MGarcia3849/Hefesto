@@ -22,7 +22,7 @@ import subprocess
 import sys
 from unittest import mock
 
-from hefesto import acceptance, config, evidence, gitops, log, loop, roadmap, router, state, telegram_ops, trust, util, workflow
+from hefesto import acceptance, cli, config, evidence, gitops, log, loop, roadmap, router, state, telegram_ops, trust, util, workflow
 from hefesto.adapters.base import AdapterResult
 from hefesto.router import RunOutcome
 from tests.helpers import HefestoTestCase, git, tty
@@ -45,6 +45,11 @@ ROADMAP_CONTENT = """# ROADMAP
 class TestConfigSupport(HefestoTestCase):
     def test_orchestrators_constant_intact(self) -> None:
         self.assertEqual(config.ORCHESTRATORS, ("claude", "codex", "gemini"))
+
+    def test_loop_cli_accepts_python_orchestrator(self) -> None:
+        parser = cli.build_parser()
+        args = parser.parse_args(["loop", "--orchestrator", "python"])
+        self.assertEqual(args.orchestrator, "python")
 
     def test_orchestrator_default_accepts_python(self) -> None:
         self.init_project()

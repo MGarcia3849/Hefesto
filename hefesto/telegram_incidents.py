@@ -26,6 +26,92 @@ STATES = ('recibida', 'en_revision', 'propuesta', 'aprobada', 'rechazada',
 LABELS = dict(zip(STATES, ('recibida', 'en revisión', 'propuesta enviada al responsable',
                           'aprobada', 'rechazada', 'desarrollando', 'terminado', 'fallida')))
 IMAGE_TYPES = {'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp'}
+OFFICE_DOC_EXTS = frozenset(('.pdf', '.docx', '.doc', '.xlsx', '.xls', '.csv', '.pptx', '.ppt',
+                             '.txt', '.md', '.rtf', '.odt', '.eml', '.json', '.xml'))
+OFFICE_MIME_TYPES = {
+    'application/pdf': '.pdf',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx',
+    'application/msword': '.doc',
+    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+    'application/vnd.ms-excel': '.xls',
+    'text/csv': '.csv',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation': '.pptx',
+    'application/vnd.ms-powerpoint': '.ppt',
+    'text/plain': '.txt',
+    'text/markdown': '.md',
+    'application/rtf': '.rtf',
+    'text/rtf': '.rtf',
+    'application/vnd.oasis.opendocument.text': '.odt',
+    'message/rfc822': '.eml',
+    'application/json': '.json',
+    'application/xml': '.xml',
+    'text/xml': '.xml',
+}
+
+
+def is_office_document(message: dict) -> bool:
+    if not isinstance(message, dict):
+        return False
+    doc = message.get('document')
+    if not isinstance(doc, dict):
+        return False
+    mime = doc.get('mime_type')
+    if mime in IMAGE_TYPES:
+        return False
+    file_name = doc.get('file_name')
+    if not isinstance(file_name, str) or not file_name:
+        return False
+    ext = Path(file_name).suffix.lower()
+    if ext and ext not in OFFICE_DOC_EXTS:
+        return False
+    return mime in OFFICE_MIME_TYPES or ext in OFFICE_DOC_EXTS
+
+
+def capture_office_document(message: dict, transport) -> Path:
+    if not is_office_document(message):
+        raise HefestoError('Solo admito documentos de Oficina de hasta 20 MB.')
+    doc = message['document']
+    file_size = doc.get('file_size')
+    if type(file_size) is not int or not 0 < file_size <= MAX_VIDEO:
+        raise HefestoError('Solo admito documentos de Oficina de hasta 20 MB.')
+    file_name = doc.get('file_name')
+    ext = Path(file_name).suffix.lower() if isinstance(file_name, str) else ''
+    if ext not in OFFICE_DOC_EXTS:
+        ext = OFFICE_MIME_TYPES.get(doc.get('mime_type'), '')
+    if ext not in OFFICE_DOC_EXTS:
+        raise HefestoError('Solo admito documentos de Oficina de hasta 20 MB.')
+    try:
+        result = transport('getFile', {'file_id': doc['file_id']})['result']
+        remote = file_path(result['file_path'])
+        size = result.get('file_size', file_size)
+        if type(size) is not int or not 0 < size <= MAX_VIDEO:
+            raise HefestoError('El documento supera el tamaño permitido.')
+        download = getattr(transport, 'download_video', transport.download_file)
+        content = download(remote)
+        if not isinstance(content, bytes) or not 0 < len(content) <= MAX_VIDEO:
+            raise HefestoError('El documento supera el tamaño permitido o está vacío.')
+        office_root = hermes_bridge.office_dir()
+        if office_root.is_symlink():
+            raise HefestoError('Directorio de Oficina no permitido.')
+        inbox = office_root / 'inbox'
+        if inbox.is_symlink():
+            raise HefestoError('Buzón de Oficina no permitido.')
+        inbox.mkdir(parents=True, exist_ok=True)
+        if inbox.is_symlink():
+            raise HefestoError('Buzón de Oficina no permitido.')
+        target = inbox / (secrets.token_hex(16) + ext)
+        if not target.resolve().is_relative_to(office_root.resolve()):
+            raise HefestoError('Ruta de documento no permitida.')
+        with target.open('xb') as stream:
+            stream.write(content)
+        return target
+    except HefestoError as exc:
+        msg = str(exc)
+        if 'http' in msg.casefold() or 'bot' in msg.casefold():
+            raise HefestoError('No pude guardar el documento de Telegram.') from None
+        raise
+    except (OSError, KeyError, TypeError, AttributeError):
+        raise HefestoError('No pude guardar el documento de Telegram.') from None
 
 
 def clean(value: str) -> str:

@@ -1,0 +1,82 @@
+{
+  "attempts": 2,
+  "base_commit": "c71d7fd797685a7ac28fd532438986d56ac97424",
+  "branch": "hefesto/fase-55-reconocimiento-general-de-proyectos-multipalabra-en-telegram-y-flag-cli-orchestrator-python",
+  "commit": "4851f77037d98535d36cb5e1b53475b0fdd6c864",
+  "contract": [],
+  "created_at": "2026-11-25T12:22:58+00:00",
+  "files": [
+    {
+      "path": "hefesto/cli.py",
+      "sha256": "34cce5c1ab3f27176a2e9cfffd7d23f8edf34fe67a79da6b8d2e5376d0daf0b9"
+    },
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "fa96d3ff1d692fc6573b7858e6cdf52d7ef99253a450c4e05490f6d1c99f328b"
+    },
+    {
+      "path": "hefesto/telegram_intent.py",
+      "sha256": "f6d0a0c69c52dee8bc70f2915321e7f1625f2b04ad1439c809aef945779dd17c"
+    },
+    {
+      "path": "tests/test_deterministic_loop.py",
+      "sha256": "b8217abcfacb88205d3bec45923f6df6e697d1c3c197bce45a301e5916e1c0c8"
+    },
+    {
+      "path": "tests/test_telegram_questions_clear.py",
+      "sha256": "d23abb16ff143695a5d31189b0e36e3536930012defbd721b5a633844bff14a3"
+    }
+  ],
+  "phase": "Fase 55 — Reconocimiento general de proyectos multipalabra en Telegram y flag CLI `--orchestrator python`",
+  "prev_sha256": "169860128cfebe8c05b1dd30f0354a2c2cd35516b3453a008fab5c1bf53fc3d1",
+  "prev_task_id": "TASK-5404",
+  "providers": [
+    "claude:sonnet",
+    "gemini:gemini-3.8-flash-medium"
+  ],
+  "review": {
+    "at": "2026-11-25T12:21:51+00:00",
+    "attempt": 1,
+    "authors": [
+      "gemini:gemini-3.8-flash-medium"
+    ],
+    "exception": null,
+    "notes": "Reconocimiento general multipalabra, atajos como llevas/que tal va y --orchestrator python verificados (128/128 + lint OK, revision claude:sonnet pass)",
+    "reviewer": "claude:sonnet",
+    "run_id": "bc1f3ebc0154",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "runner",
+      "run_id": "b85bce3c0d06",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-medium",
+      "role": "runner",
+      "run_id": "770430fbf021",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "bc1f3ebc0154",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 219,
+  "task_id": "TASK-5501",
+  "title": "Reconocer cualquier proyecto con espacios o guiones tras «proyecto»/«en» y en consultas rápidas («cómo llevas…», «qué tal va…»), y aceptar `--orchestrator python` en CLI",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_questions_clear tests.test_telegram_questions tests.test_telegram_projects tests.test_telegram_chat tests.test_telegram_editors tests.test_telegram_narration tests.test_deterministic_loop && python tools/dev.py lint",
+    "duration_seconds": 61.731,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5501-a2-2026-11-25T122254+0000.log",
+    "output_summary": "Aviso: confianza de Claude no actualizada: Confianza rechazada para HOME, raíz o carpeta padre.\n.Aviso: confianza de Claude no actualizada: La carpeta no es un proyecto registrado ni un worktree de Hefesto autorizado.\nAviso: confianza de Claude no actualizada: Confianza rechazada para HOME, raíz o carpeta padre.\nAviso: confianza de Claude no actualizada: Confianza rechazada para HOME, raíz o carpeta padre.\nAviso: confianza de Claude no actualizada: Confianza rechazada para HOME, raíz o carpeta padre.\n.Aviso: confianza de Claude no actualizada: La carpeta no es un proyecto registrado ni un worktree de Hefesto autorizado.\nAviso: confianza de Claude no actualizada: Confianza rechazada para HOME, raíz o carpeta padre.\n.......Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.......................Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.\n----------------------------------------------------------------------\nRan 104 tests in 59.340s\n\nOK",
+    "sha256": "5386dd3a84695b00a48e1466aa23ba9400fac255214d174dbbd666f2a266843e",
+    "trust": "human"
+  }
+}
