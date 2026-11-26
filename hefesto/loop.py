@@ -263,7 +263,7 @@ def _run_deterministic_step(
                     "No modifiques ficheros ni ejecutes review, done, finish, push o deploy. "
                     "No uses herramientas de shell ni Bash, no crees artefactos ni plan.md. "
                     "Comprueba el diff y los criterios de aceptación. "
-                    "Termina obligatoriamente con una única línea:\nVEREDICTO: pass\no\nVEREDICTO: fail"
+                    "Incluye una sola vez una línea propia con VEREDICTO: pass o VEREDICTO: fail."
                 )
                 r_outcome = router.run(project, "reviewer", reviewer_instruction, task_id=task.id)
                 r_res = r_outcome.result
@@ -274,12 +274,20 @@ def _run_deterministic_step(
                     return LoopResult(EXIT_BLOCKED, r_res.summary if r_res else "Bloqueado por política o permisos.", 0, 0)
 
                 summary = r_res.summary if r_res else ""
-                verdicts = re.findall(r'(?im)^\s*VEREDICTO:\s*(pass|fail)\s*$', re.sub(r'[*`]', '', summary))
-                verdict = verdicts[0].lower() if len(verdicts) == 1 else "fail"
+                full_text = (getattr(r_res, "text", "") or getattr(r_res, "summary", "") or "") if r_res else ""
+                unique_verdicts = {
+                    v.lower() for v in re.findall(
+                        r'(?im)^\s*VEREDICTO:\s*(pass|fail)\s*$', re.sub(r'[*`]', '', full_text)
+                    )
+                }
+                verdict = next(iter(unique_verdicts)) if len(unique_verdicts) == 1 else "fail"
                 run_id = r_outcome.run_id
 
                 try:
-                    r_code, r_msg = acceptance.review(project, task.id, verdict, notes=summary[:500], run_id=run_id, reviewer_flag=None, author_flags=[])
+                    r_code, r_msg = acceptance.review(
+                        project, task.id, verdict, notes=(summary or full_text)[:500], run_id=run_id,
+                        reviewer_flag=None, author_flags=[]
+                    )
                 except HefestoError as exc:
                     if exc.code == EXIT_BLOCKED:
                         return LoopResult(EXIT_BLOCKED, str(exc), 0, 0)

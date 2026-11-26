@@ -175,6 +175,72 @@ class DeterministicLoopCase(HefestoTestCase):
 
 
 class TestDeterministicExecution(DeterministicLoopCase):
+    def _run_with_reviewer_result(self, reviewer_result: AdapterResult):
+        def fake_router(proj, role, instruction, task_id=None, **kwargs):
+            workdir = Path(state.load(proj).get("workdir") or proj)
+            run_id = workflow.new_run_id()
+            if role in ("runner", "forge"):
+                (workdir / "src").mkdir(parents=True, exist_ok=True)
+                (workdir / "src" / "modulo.py").write_text("print('test')\n", encoding="utf-8")
+                result = AdapterResult(True, "codex", "default", "OK", None, "{}", "log.txt")
+            elif role == "reviewer":
+                result = reviewer_result
+            else:
+                result = AdapterResult(True, "codex", "default", "OK", None, "{}", "log.txt")
+            log.record(proj, "runs", {
+                "task_run_id": state.load(proj)["run_id"], "run_id": run_id, "role": role,
+                "model_id": "gemini:default" if role == "reviewer" else "codex:default", "success": True,
+            })
+            return RunOutcome(util.EXIT_OK, run_id, result)
+
+        verify_res = evidence.VerifyResult(0, 0.1, "OK", "log.txt")
+        with mock.patch.object(router, "run", side_effect=fake_router), \
+                mock.patch.object(evidence, "run_verify", return_value=verify_res):
+            return loop.run(self.project, "python", max_tasks=1, max_turns=6, wait=False)
+
+    def test_duplicate_pass_verdicts_are_accepted(self) -> None:
+        reviewer = AdapterResult(
+            True, "gemini", "default", "VEREDICTO: pass\nRevisión conforme.\nVEREDICTO: pass",
+            None, "{}", "log.txt",
+        )
+        res = self._run_with_reviewer_result(reviewer)
+
+        self.assertEqual(res.code, util.EXIT_OK)
+        self.assertEqual(res.completed, 1)
+        self.assertEqual(roadmap.load_valid(self.project).get("TASK-101").marker, "x")
+
+    def test_inline_markdown_verdicts_are_accepted(self) -> None:
+        reviewer = AdapterResult(
+            True, "gemini", "default", "`VEREDICTO: pass`\n*`VEREDICTO: pass`*",
+            None, "{}", "log.txt",
+        )
+        res = self._run_with_reviewer_result(reviewer)
+
+        self.assertEqual(res.code, util.EXIT_OK)
+        self.assertEqual(res.completed, 1)
+        self.assertEqual(roadmap.load_valid(self.project).get("TASK-101").marker, "x")
+
+    def test_contradictory_verdicts_fail_closed(self) -> None:
+        reviewer = AdapterResult(
+            True, "gemini", "default", "VEREDICTO: pass\nRevisión no conforme.\nVEREDICTO: fail",
+            None, "{}", "log.txt",
+        )
+        res = self._run_with_reviewer_result(reviewer)
+
+        self.assertEqual(res.code, util.EXIT_BLOCKED)
+        self.assertEqual(roadmap.load_valid(self.project).get("TASK-101").marker, "!")
+
+    def test_final_verdict_is_read_from_full_reviewer_text(self) -> None:
+        full_text = "x" * 1700 + "\nVEREDICTO: pass"
+        reviewer = AdapterResult(
+            True, "gemini", "default", full_text[:1500], None, "{}", "log.txt", text=full_text,
+        )
+        res = self._run_with_reviewer_result(reviewer)
+
+        self.assertEqual(res.code, util.EXIT_OK)
+        self.assertEqual(res.completed, 1)
+        self.assertEqual(roadmap.load_valid(self.project).get("TASK-101").marker, "x")
+
     def test_role_for_attempt_escalates_visual_to_forge_on_final_attempt(self) -> None:
         self.assertEqual(workflow.role_for_attempt("visual", 3, 3), "forge")
         self.assertEqual(workflow.role_for_attempt("visual", 2, 3), "visual")
