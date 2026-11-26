@@ -1,0 +1,76 @@
+{
+  "attempts": 2,
+  "base_commit": "7444897334564290777c5354710ac6a0c34a3c60",
+  "branch": "hefesto/fase-63-emparejado-1-a-1-de-primitivas-de-animacion-dart-preexistentes-en-hefesto-approval-py",
+  "commit": "aaf9847d0ae2e7a123f0dd1cfb3bb1787456ec80",
+  "contract": [],
+  "created_at": "2026-11-26T22:12:02+00:00",
+  "files": [
+    {
+      "path": "hefesto/approval.py",
+      "sha256": "4c28524aa876e1b4968684a69af68ef2d3151ecd55f68fdc96f019326ff5143a"
+    },
+    {
+      "path": "tests/test_approval_static_fonts.py",
+      "sha256": "1c0fe5f2b04fc72db79762a041f0b49b97210ad4c0700d8a8c3298a5370185b2"
+    }
+  ],
+  "phase": "Fase 63 — Emparejado 1 a 1 de primitivas de animación Dart preexistentes en `hefesto/approval.py`",
+  "prev_sha256": "f5a56e2784165223285c2e29a7b84068d624a12e99bd111c0f74d99a52e69606",
+  "prev_task_id": "TASK-6201",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-26T22:10:31+00:00",
+    "attempt": 1,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Emparejado atomico 1 a 1 de primitivas Dart preexistentes con guarda _NON_DART_ANIMATION_RE y repeat en approval.py verificada (114/114 tests + lint OK + Q-ASES TASK-010 0 hallazgos, revision gemini:gemini-3.8-flash-high pass)",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "c7b0f76cfe93",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "aa12371e3112",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "97b0198a3eda",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "6c4d1e0ed909",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "c7b0f76cfe93",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 232,
+  "task_id": "TASK-6301",
+  "title": "Permitir refactorización/formateo 1 a 1 de `AnimationController`, `.animate(` y `animation:`/`transition:` preexistentes en ficheros `.dart` sin debilitar la detección de animaciones nuevas",
+  "verify": {
+    "command": "python -m unittest tests.test_approval_static_fonts tests.test_addon_approval tests.test_addon_visual_bypass tests.test_motion_gate_android tests.test_motion_gate_robust && python tools/dev.py lint",
+    "duration_seconds": 81.521,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-6301-a2-2026-11-26T221152+0000.log",
+    "output_summary": "  kind: web\n  effect: animation\n  id: PROP-4C15FF82622B\n  sha256: 82e017263a702fa61eddf807e776426b37b71da022ed7edb85ccf5769df727d6\n  description: Latido suave del aviso urgente\nÁmbito exacto de aprobación:\n  project: proyecto-57208c333220\n  page: a.webp\n  kind: web\n  effect: motion-graphic\n  id: PROP-CDDBB9AA969E\n  sha256: efc09b045c64b9d4d3e767742f7e0e731f34b4657c069f17927e62fb9ebeaca4\n  description: Asset animation\nlint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (182 ficheros Python)\n..................................................................................................................\n----------------------------------------------------------------------\nRan 114 tests in 79.300s\n\nOK",
+    "sha256": "c16b67c3872ec0dfa7236c584d56b4b48273e2ef50c0018baf6b00c8e2984a48",
+    "trust": "human"
+  }
+}

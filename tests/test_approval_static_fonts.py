@@ -128,6 +128,60 @@ class PreexistingAnimationControllerRefactorTests(HefestoTestCase):
         self.assertIn("_second", findings[0]["evidence"])
 
 
+class PreexistingDartAnimationPrimitiveRefactorTests(HefestoTestCase):
+    def diff(self, removed: list[str], added: list[str]) -> str:
+        path = "lib/ui/views/board/premium_board_view.dart"
+        body = "".join(f"-{line}\n" for line in removed) + "".join(f"+{line}\n" for line in added)
+        return (f"diff --git a/{path} b/{path}\nindex 1111111..2222222 100644\n"
+                f"--- a/{path}\n+++ b/{path}\n@@ -1,{len(removed)} +1,{len(added)} @@\n{body}")
+
+    def assert_animation_finding(self, diff: str) -> None:
+        findings = approval.detect_motion(diff)
+        self.assertTrue(findings)
+        self.assertTrue(all(finding["effect"] == "animation" for finding in findings))
+
+    def test_premium_board_duration_token_and_formatting_is_preexisting(self) -> None:
+        diff = self.diff(
+            ["    _pulse = AnimationController(vsync: this, duration: const Duration(milliseconds: 900));"],
+            ["    _pulse =", "        AnimationController(vsync: this, duration: _PremiumMotion.roundPulse);"])
+        self.assertEqual(approval.detect_motion(diff), [])
+
+    def test_reformatted_animate_and_animation_argument_match_one_to_one(self) -> None:
+        cases = (
+            (["    final curved = _controller.animate(CurvedAnimation(parent: _controller, curve: curve));"],
+             ["    final curved = _controller.animate(",
+              "        CurvedAnimation(parent: _controller, curve: curve));"]),
+            (["    animation: _controller,"], ["    animation:", "        _controller,"]),
+            (["    transition: _controller,"], ["    transition:", "        _controller,"]),
+        )
+        for removed, added in cases:
+            with self.subTest(removed=removed):
+                self.assertEqual(approval.detect_motion(self.diff(removed, added)), [])
+
+    def test_new_or_duplicate_primitives_and_new_repeat_remain_blocked(self) -> None:
+        controller = "    final controller = AnimationController(vsync: this, duration: _clock);"
+        cases = (
+            ([], ["    final effect = _controller.animate(CurvedAnimation(parent: _controller));"]),
+            ([], ["    animation: _controller,"]),
+            ([], [controller]),
+            ([controller], [controller, "    final second = AnimationController(vsync: this);"]),
+            ([controller], ["    final controller = AnimationController(vsync: this, duration: _clock)..repeat();"]),
+        )
+        for removed, added in cases:
+            with self.subTest(removed=removed, added=added):
+                self.assert_animation_finding(self.diff(removed, added))
+
+    def test_dart_primitive_cannot_consume_removal_when_combined_with_non_dart_motion(self) -> None:
+        removed = ["    final controller = AnimationController(vsync: this);"]
+        for other_motion in ("requestAnimationFrame(tick);", "@keyframes pulse { from { opacity: 0 } }"):
+            with self.subTest(other_motion=other_motion):
+                diff = self.diff(removed, [
+                    f"    final controller = AnimationController(vsync: this); {other_motion}",
+                ])
+                findings = approval.detect_motion(diff)
+                self.assertEqual([finding["effect"] for finding in findings], ["animation"])
+
+
 class DartAnimatedBuilderMotionRegressionTests(HefestoTestCase):
     """Los argumentos Dart animation: no deben absorber widgets estáticos (TASK-6001)."""
 
