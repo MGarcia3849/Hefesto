@@ -374,7 +374,7 @@ class Store:
                ttl: int | None = DEFAULT_TTL, supersede: bool = False,
                confirmed_brief: str = '', brief_revision: int = 0,
                planned_changes: dict | None = None, media: list[str] | None = None,
-               resume: bool = False) -> dict:
+               resume: bool = False, debate: dict | None = None) -> dict:
         limits = project.paths
         project = workspaces.restrict(workspaces.resolve(project.id), limits)
         bound = workspaces.active(chat, thread)
@@ -395,6 +395,11 @@ class Store:
             if action != 'auto':
                 raise HefestoError('El resumen confirmado requiere un piloto.', EXIT_INPUT)
             exact['confirmed_brief'] = confirmed_brief
+        if debate is not None:
+            if action != 'auto' or not confirmed_brief:
+                raise HefestoError('El debate requiere una operaci\u00f3n auto con resumen confirmado.', EXIT_INPUT)
+            self._validate_debate(debate)
+            exact['debate'] = dict(debate)
         if planned_changes:
             if action != 'auto' or not confirmed_brief:
                 raise HefestoError('El plan requiere un encargo confirmado.', EXIT_INPUT)
@@ -426,6 +431,21 @@ class Store:
             return (text + f"\nPulsa ✅ Adelante o ❌ Cancelar, o responde sí/no.\n"
                     f"También puedes aprobar con /approve {op['id']}")
         if op['action'] == 'auto' and op['scope'].get('confirmed_brief'):
+            debate = op['scope'].get('debate')
+            if debate:
+                project = guard.redact(str(op.get('project') or 'proyecto'))
+                participants = ', '.join(guard.redact(str(x)) for x in debate['participants']) or 'sin datos'
+                skipped = '\nExpertos omitidos por cuota: ' + ', '.join(
+                    guard.redact(str(x.get('provider', 'experto'))) for x in debate['skipped']) if debate['skipped'] else ''
+                nuances = ('\n\nMatices para el propietario:\n' + guard.redact(debate['nuances'])) if debate['nuances'] else ''
+                minutes = ('\nActa: ' + guard.redact(debate['markdown_path'])) if debate.get('markdown_path') else ''
+                return guard.redact(
+                    f"🧠 Plan final consensuado — {project}\n"
+                    f"Expertos participantes: {participants}\nRondas: {debate['rounds']}\n"
+                    f"Consenso: {debate['consensus']}{skipped}\n\n"
+                    f"Plan final:\n{op['scope']['confirmed_brief']}{nuances}{minutes}\n\n"
+                    f"Pulsa ✅ Aceptar, ✏️ Cambiar o ❌ Rechazar.\n/approve {op['id']}"
+                )
             if op['scope'].get('planned_changes'):
                 return ('📋 Estos son los cambios planificados\n'
                         + guard.redact(op['scope']['planned_changes']['summary'])
@@ -473,6 +493,23 @@ class Store:
             text += '\nAl aprobar se preparará Hefesto en el proyecto (modo compartido). Guarda los cambios antes.'
         text += f"\no escribe: /approve {op['id']}" + (" PIN" if needs_pin(op) else "")
         return guard.redact(text)
+
+    @staticmethod
+    def _validate_debate(debate: dict) -> None:
+        required = {'debate_id', 'rounds', 'consensus', 'participants', 'skipped', 'nuances',
+                    'markdown_path', 'topic'}
+        if (not isinstance(debate, dict) or set(debate) != required
+                or not isinstance(debate['debate_id'], str) or not debate['debate_id']
+                or type(debate['rounds']) is not int or not 1 <= debate['rounds'] <= 3
+                or debate['consensus'] not in ('unanimous', 'majority')
+                or not isinstance(debate['participants'], list)
+                or not all(isinstance(value, str) for value in debate['participants'])
+                or not isinstance(debate['skipped'], list)
+                or not all(isinstance(value, dict) and isinstance(value.get('provider'), str)
+                           and isinstance(value.get('reason'), str) for value in debate['skipped'])
+                or not isinstance(debate['nuances'], str) or not isinstance(debate['topic'], str)
+                or (debate['markdown_path'] is not None and not isinstance(debate['markdown_path'], str))):
+            raise HefestoError('Metadatos de debate no v\u00e1lidos.', EXIT_INPUT)
 
     def _validate(self, op: dict) -> workspaces.Project | None:
         if op.get('parent'):
@@ -523,6 +560,11 @@ class Store:
                             or task.fields != item['fields']
                             or (op['status'] == 'pending' and task.marker != ' ')):
                         raise HefestoError('El plan ha cambiado; crea otra propuesta.', EXIT_BLOCKED)
+        if op['scope'].get('debate') is not None:
+            if op['action'] != 'auto' or not op['scope'].get('confirmed_brief'):
+                raise HefestoError('El debate requiere una operaci\u00f3n auto.', EXIT_BLOCKED)
+            self._validate_debate(op['scope']['debate'])
+            expected['debate'] = op['scope']['debate']
         if 'incident' in op['scope']:
             if op['action'] != 'auto' or op['chat'] != op['actor'] or op['thread'] is not None:
                 raise HefestoError('La incidencia requiere aprobación privada.', EXIT_BLOCKED)

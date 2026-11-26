@@ -1494,6 +1494,14 @@ def cmd_research(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_debate(args: argparse.Namespace) -> int:
+    from hefesto import debate
+
+    result = debate.run(_project(args), args.topic, max_rounds=args.rounds)
+    print(json.dumps(result.to_dict(), indent=2, ensure_ascii=False) if args.json else debate.format_summary(result))
+    return EXIT_OK
+
+
 def cmd_autopilot_schedule(args: argparse.Namespace) -> int:
     from hefesto import autopilot
 
@@ -2263,6 +2271,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("question", help="pregunta de investigación")
     p.add_argument("--task", help="asocia el informe a una tarea del ROADMAP")
     p.set_defaults(func=cmd_research)
+
+    p = sub.add_parser("debate", help="debate una mejora con expertos en modo de solo lectura")
+    p.add_argument("topic", help="mejora que se quiere debatir")
+    p.add_argument("--rounds", type=int, default=3, help="máximo de rondas (1..3)")
+    p.add_argument("--json", action="store_true", help="imprime el resultado completo en JSON")
+    p.set_defaults(func=cmd_debate)
 
     p = sub.add_parser("design", help="referencias de diseño de terceros (inspiración, no contrato)")
     dsub = p.add_subparsers(dest="design_cmd", metavar="ACCIÓN", required=True)

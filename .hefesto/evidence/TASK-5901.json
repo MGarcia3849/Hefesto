@@ -1,0 +1,80 @@
+{
+  "attempts": 2,
+  "base_commit": "cfb4031e3ae793a991ae2e21a95c71f1e822fa8d",
+  "branch": "hefesto/fase-59-debate-de-expertos-gemini-codex-claude-en-solo-lectura-y-aprobacion-desde-telegram",
+  "commit": "7eebd3534fc2f1126e8d0d4234a96bbf7ac62281",
+  "contract": [],
+  "created_at": "2026-11-26T08:11:07+00:00",
+  "files": [
+    {
+      "path": "hefesto/cli.py",
+      "sha256": "3f3353c43407b16230d269fd0f5fc57668e6dc24efbcfebcd51ace531e009c99"
+    },
+    {
+      "path": "hefesto/debate.py",
+      "sha256": "5f38f67cc206a1d74b16015106fff307a86122de4cfdeabadb0d5abaeb82451d"
+    },
+    {
+      "path": "tests/test_debate.py",
+      "sha256": "7e24e09f29fd1e0025339851bd1bd1af2078a9409fff8c1f876ae950e8510665"
+    }
+  ],
+  "phase": "Fase 59 — Debate de expertos (Gemini → Codex → Claude en solo lectura) y aprobación desde Telegram",
+  "prev_sha256": "979ac34c1a224046bd3c2a3d7b9a885ba5287ed97595a5bb11206dc7e1385822",
+  "prev_task_id": "TASK-5801",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-26T08:10:56+00:00",
+    "attempt": 1,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Motor determinista de debate de expertos en solo lectura (hefesto/debate.py) y CLI hefesto debate verificados (9/9 tests + lint OK, revision gemini:gemini-3.8-flash-high pass)",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "6fbe2795457d",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "4ace3335a630",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "a4f06893a942",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "3d18fbc85fb7",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "6fbe2795457d",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 227,
+  "task_id": "TASK-5901",
+  "title": "Motor determinista de Debate de Expertos en solo lectura (`hefesto/debate.py`) y CLI (`hefesto debate`)",
+  "verify": {
+    "command": "python -m unittest tests.test_debate && python tools/dev.py lint",
+    "duration_seconds": 7.212,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5901-a2-2026-11-26T081104+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (182 ficheros Python)\n.........\n----------------------------------------------------------------------\nRan 9 tests in 4.907s\n\nOK",
+    "sha256": "270e5485638a13add53837adb484a6d4d217240089481ed3d1563d4da7f63f9a",
+    "trust": "human"
+  }
+}

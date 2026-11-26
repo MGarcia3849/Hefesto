@@ -44,7 +44,7 @@ FORWARDED_REPLY = "Los mensajes reenviados se tratan como datos, no como comando
 VOICE_UNSUPPORTED = ("Las notas de voz no están disponibles hasta integrar una transcripción revisada. "
                      "Escribe el texto, por favor.")
 HELP_REPLY = ("Hefesto: /start /help /status /projects /project ID /bind ID /unbind /open /close "
-              "/clone URL /open [studio|vscode] /run /trust /finish /push /deploy "
+              "/clone URL /open [studio|vscode] /debate <mejora> /run /trust /finish /push /deploy "
               "/approve ID [PIN] /detalles /reject ID /incidencias [PROYECTO] /diff /tasks /stop /open_file NOMBRE. "
               "El texto libre propone un plan que requiere aprobación.")
 _BOT_TOKEN = re.compile(r"\d+:[A-Za-z0-9_-]{30,}")
@@ -772,6 +772,10 @@ class Gateway:
         from hefesto import gitops, loop, roadmap
 
         project = workspaces.active(session, thread)
+        if command == 'debate':
+            if actor not in self.settings.allowed_users:
+                raise HefestoError('El debate de expertos está reservado al propietario.')
+            return self._debate_request(argument or '', actor, session, thread)
         if project is not None:
             project = self._actor_project(actor, project)
         general_room = thread is None and chat_type != 'private' and project is None
@@ -1082,6 +1086,74 @@ class Gateway:
         return prepare()
 
     @staticmethod
+    def _debate_phrase(text: str) -> tuple[str, str | None] | None:
+        clean = text.strip()
+        match = re.match(r'(?is)^(?:inicia|haz)\s+(?:un\s+)?debate\b\s*(.*)$', clean)
+        if match:
+            clean = 'debate ' + match.group(1).strip()
+        match = re.match(r'(?is)^debate(?:\s+de\s+expertos)?\b\s*(.*)$', clean)
+        if not match:
+            return None
+        rest = match.group(1).strip()
+        if rest.casefold().startswith('sobre '):
+            return rest[6:].strip(), None
+        if rest.casefold().startswith('en '):
+            named = re.match(r'(?is)^en\s+(?:el\s+proyecto\s+)?(.+?)\s*:\s*(.*)$', rest)
+            if not named:
+                return '', rest[3:].strip()
+            return named.group(2).strip(), named.group(1).strip()
+        return rest, None
+
+    def _debate_request(self, request: str, actor: int, session: int,
+                        thread: int | None) -> str:
+        from hefesto import debate
+
+        parsed = self._debate_phrase(request)
+        topic, requested = parsed if parsed is not None else (request.strip(), None)
+        active = workspaces.active(session, thread)
+        projects = workspaces.list_projects()
+        project = None
+        if requested:
+            key = telegram_intent.project_key(requested)
+            project = next((item for item in projects if key in
+                            (telegram_intent.project_key(item.id), telegram_intent.project_key(item.name))), None)
+            if project is None:
+                project = next((item for item in projects if key == telegram_intent.project_key(item.id.replace('-', ' '))
+                                or key == telegram_intent.project_key(item.name.replace('-', ' '))), None)
+            if project is None:
+                return 'No encuentro ese proyecto.'
+            if workspaces.locked(session, thread) and active is not None and active.id != project.id:
+                return f'Este tema es solo de {active.id}; usa el General'
+        else:
+            project = active
+        if project is None:
+            return '¿En qué proyecto quieres iniciar el debate?'
+        if not topic:
+            return '¿Qué mejora quieres debatir?'
+        project = workspaces.restrict(workspaces.resolve(project.id), project.paths)
+
+        def prepare() -> str:
+            result = debate.run(project.path, topic, max_rounds=3)
+            final_plan = guard.redact(result.final_plan).strip()
+            if not final_plan:
+                raise HefestoError('El debate no produjo un plan final.')
+            brief = final_plan[:2600]
+            instruction = (f'Encargo del propietario:\n{topic}\n\nPlan consensuado completo:\n'
+                           f'{final_plan}' + (f'\n\nMatices para el propietario:\n{result.nuances}' if result.nuances else ''))
+            metadata = {'debate_id': result.debate_id, 'rounds': result.rounds,
+                        'consensus': result.consensus, 'participants': list(result.participants),
+                        'skipped': list(result.skipped), 'nuances': result.nuances,
+                        'markdown_path': result.markdown_path, 'topic': topic}
+            op = self.ops.create('auto', project, actor, session, thread, instruction,
+                                 confirmed_brief=brief, debate=metadata, supersede=True,
+                                 ttl=self.settings.approval_ttl_minutes * 60)
+            return self.ops.describe(op) if self.background else self._describe(op)
+
+        if self.background:
+            return self._background_reply(prepare, actor, session, thread)
+        return prepare()
+
+    @staticmethod
     def _withdraw_plan(op: dict) -> None:
         """Never erase intervening ROADMAP changes while replacing a pending proposal."""
         plan = op['scope'].get('planned_changes')
@@ -1326,6 +1398,10 @@ class Gateway:
 
     @staticmethod
     def _buttons(op: dict) -> list[dict]:
+        if op['action'] == 'auto' and op['scope'].get('debate'):
+            return [{'text': '✅ Aceptar', 'callback_data': 'ok:' + op['id']},
+                    {'text': '✏️ Cambiar', 'callback_data': 'fix:' + op['id']},
+                    {'text': '❌ Rechazar', 'callback_data': 'no:' + op['id']}]
         if op['action'] == 'auto' and op['scope'].get('confirmed_brief'):
             return [{'text': '✅ Adelante', 'callback_data': 'ok:' + op['id']},
                     {'text': '✏️ Corregir', 'callback_data': 'fix:' + op['id']}]
@@ -1423,22 +1499,37 @@ class Gateway:
     def _natural_decision(self, text: str, actor: int, session: int,
                           thread: int | None, chat_type: str) -> str | None:
         key = (actor, session, thread)
+        if actor in self.settings.allowed_users and self._debate_phrase(text) is not None:
+            return self._debate_request(text, actor, session, thread)
         if key in self._brief_edits:
             op = self.ops.get(self._brief_edits.pop(key))
             access = self._decision_access(op, actor, session, thread)
             op = self.ops.check_pending(op['id'], actor, session, thread, authorized=access)
             project = workspaces.restrict(workspaces.resolve(op['project']), op['scope'].get('paths', ()))
-            self._withdraw_plan(op)
+            debate = op['scope'].get('debate')
+            if not debate:
+                self._withdraw_plan(op)
             self.ops.reject(op['id'], actor, authorized=access)
+            if debate:
+                correction = 'Cambios del propietario:\n• ' + text.strip()
+                brief = (op['scope']['confirmed_brief'] + '\n\n' + correction)[:2600]
+                instruction = op['instruction'] + '\n\n' + correction
+                updated = self.ops.create('auto', project, op['actor'], session, thread, instruction,
+                                          confirmed_brief=brief, brief_revision=op.get('brief_revision', 0) + 1,
+                                          debate=debate, supersede=True,
+                                          ttl=self.settings.approval_ttl_minutes * 60)
+                return self._describe(updated)
             return self._brief_request(project, op['instruction'] + '\nCorrección del usuario: ' + text,
                                        op['actor'], session, thread, op.get('brief_revision', 0) + 1)
         briefs = [op for op in self.ops.pending(actor, session, thread) if op['scope'].get('confirmed_brief')]
         if len(briefs) == 1:
             normalized = telegram_ops.decision_key(text)
-            if normalized in ('corregir', 'corregir resumen'):
+            if normalized in ('corregir', 'corregir resumen', 'cambiar'):
                 return self._correct_brief(briefs[0], actor, session, thread)
-            if normalized in ('dale', 'si', '1', 'adelante'):
+            if normalized in ('dale', 'si', '1', 'adelante', 'aceptar'):
                 return self._decision(briefs[0]['id'], True, actor, session, thread, chat_type)
+            if normalized in ('no', 'rechazar', 'cancelar'):
+                return self._decision(briefs[0]['id'], False, actor, session, thread, chat_type)
         pending = [op for op in self.ops.pending(actor, session, thread) if op.get('decision_request')]
         if len(pending) == 1:
             return self._answer_choice(pending[0], text, actor, session, thread, chat_type)
@@ -1557,6 +1648,8 @@ class Gateway:
             raise HefestoError('La operación pertenece a otro chat o tema.')
         if op['scope'].get('incident') and (actor not in self.settings.allowed_users or actor != op['actor']):
             raise HefestoError('Solo el propietario puede decidir esta incidencia.')
+        if op['scope'].get('debate') and actor not in self.settings.allowed_users:
+            raise HefestoError('Solo el propietario puede decidir un debate de expertos.')
         if actor in self.settings.allowed_users:
             # Preserve personal approvals between owners; project collaborators can hand a
             # scoped proposal to the owner without acquiring a global identity.
@@ -1577,6 +1670,10 @@ class Gateway:
         explanation = ('Como informador puedes contar incidencias en texto o con capturas y consultar /status. '
                        'Los cambios y las aprobaciones corresponden al propietario o a sus colaboradores.')
         project = workspaces.active(session, thread)
+        if command == 'debate':
+            return 'El debate de expertos está reservado al propietario.'
+        if command == 'texto' and self._debate_phrase(text) is not None:
+            return 'El debate de expertos está reservado al propietario.'
         if role == 'reporter':
             if command == 'status' and project is not None and not argument:
                 return workspaces.project_status(project)
@@ -1895,13 +1992,16 @@ class Gateway:
                         result = "ok"
                     except HefestoError as exc:
                         reply, result = str(exc), "denied"
-                elif command in (*telegram_ops.ACTIONS, "unblock", "clone", "approve", "reject", "diff", "tasks", "stop", "texto", "open_file"):
+                elif command in (*telegram_ops.ACTIONS, "debate", "unblock", "clone", "approve", "reject", "diff", "tasks", "stop", "texto", "open_file"):
                     try:
                         starter = None
                         quick_status = (self._quick_status_reply(
                             text, session, thread, chat.get('type', ''))
                                         if command == 'texto' and isinstance(text, str) else None)
-                        if command == 'texto':
+                        debate_request = (self._debate_phrase(text) if command == 'texto' and isinstance(text, str) else None)
+                        if command == 'debate' or debate_request is not None:
+                            starter = '🧠 Iniciando debate de expertos (Gemini · Codex · Claude)…'
+                        elif command == 'texto':
                             starter = ('📋 Preparando la propuesta…' if telegram_intent.has_work_verb(text) else
                                        '🔎 Buscando el proyecto…' if telegram_intent.is_project_request(text) else
                                        None if quick_status is not None else '💭 Consultando a Hermes…')
