@@ -322,15 +322,27 @@ def detect_motion(diff_text: str) -> list[dict[str, Any]]:
         if media or entry["binary"]:
             body = [(True, f"changed media {path} {entry['blob']}")]
         text = "\n".join(line for _added, line in body)
+        # Las declaraciones CSS terminan en ; o en una llave; en Dart, un
+        # argumento con nombre termina en coma, paréntesis o fin de línea.
+        declaration_end = r"[^;{},)\n]+" if suffix == ".dart" else r"[^;{}]+"
+        declaration = (r"\b(?:-webkit-)?(?:animation|transition)(?:-[\w-]+)?['\"]?\s*:\s*("
+                       + declaration_end + ")")
         # Enmascarar solo declaraciones enteramente estáticas, no el resto de una
         # lista como `none, spin 1s`. Se conservan offsets para las líneas añadidas.
         candidate = re.sub(
-            r"\b(?:-webkit-)?(?:animation|transition)(?:-[\w-]+)?['\"]?\s*:\s*([^;}]+)",
+            declaration,
             lambda m: " " * len(m.group()) if all(
                 part.strip().lower() in {"none", "initial", "unset", "revert", "inherit", "revert-layer"}
                 for part in m.group(1).split(",")) else m.group(), text, flags=re.I)
+        file_patterns = dict(patterns)
+        if suffix == ".dart":
+            file_patterns["animation"] = file_patterns["animation"].replace(
+                r"['\"]?\s*:[^;}]+", r"['\"]?\s*:[^;{},)\n]+")
+        else:
+            file_patterns["animation"] = file_patterns["animation"].replace(r"['\"]?\s*:[^;}]+",
+                                                                              r"['\"]?\s*:[^;{}]+")
         spans = {effect: [m.span() for m in re.finditer(pattern, candidate, re.I)]
-                 for effect, pattern in patterns.items()}
+                 for effect, pattern in file_patterns.items()}
         # Un recurso Lottie/glTF ya presente puede añadir fotogramas o mallas sin
         # volver a añadir su cabecera. Evaluar también el contexto del recurso.
         resource_effect = ("motion-graphic" if suffix == ".json" and re.search(r'"layers"\s*:', text)

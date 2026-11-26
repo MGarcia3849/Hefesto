@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "base_commit": "527080512bb546fabd4ea651bc4fb6ab527eb9a8",
+  "branch": "hefesto/fase-60-evitar-falsos-positivos-del-detector-de-movimiento-css-sobre-bloques-flutter-dart-preexistentes-animatedbuilder",
+  "commit": "e3f4986277727ef9568aafb0c44f22fb3ccbed92",
+  "contract": [],
+  "created_at": "2026-11-26T11:11:14+00:00",
+  "files": [
+    {
+      "path": "hefesto/approval.py",
+      "sha256": "18c9ab8a659a20225517c162ab8d2721785bffb0791d79fd912341d231755168"
+    },
+    {
+      "path": "tests/test_approval_static_fonts.py",
+      "sha256": "f569a7c73c8037c0ac87222f01520ea6c01ff14555483fac0f5d7e6572c0937e"
+    }
+  ],
+  "phase": "Fase 60 — Evitar falsos positivos del detector de movimiento CSS sobre bloques Flutter/Dart preexistentes (`AnimatedBuilder`)",
+  "prev_sha256": "3b547a2322b4b2a24e73e72ee3028d86f7a67e695381b33e2378cce717cadfd9",
+  "prev_task_id": "TASK-5902",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-26T11:09:48+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Acotacion de regex CSS/Dart en approval.py verificada (107/107 tests + lint OK + Q-ASES game_view.dart 0 falsos positivos, revision gemini:gemini-3.8-flash-high pass)",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "15130a07ba14",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "6b0c69c1338b",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "15130a07ba14",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 229,
+  "task_id": "TASK-6001",
+  "title": "Acotar la expresión regular de declaraciones `animation:`/`transition:` en `hefesto/approval.py` para que no cruce llaves `{` ni argumentos con nombre Dart hacia widgets estáticos preexistentes",
+  "verify": {
+    "command": "python -m unittest tests.test_approval_static_fonts tests.test_addon_approval tests.test_addon_visual_bypass tests.test_motion_gate_android tests.test_motion_gate_robust && python tools/dev.py lint",
+    "duration_seconds": 83.733,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-6001-a1-2026-11-26T111112+0000.log",
+    "output_summary": "  kind: web\n  effect: animation\n  id: PROP-E826731735A0\n  sha256: 3dc64e114d726bf5cd02c93922a6bebca2de288dffd82647fe7e0bca9e27c7a8\n  description: Latido suave del aviso urgente\nÁmbito exacto de aprobación:\n  project: proyecto-f091122c4beb\n  page: a.webp\n  kind: web\n  effect: motion-graphic\n  id: PROP-FA8E9D362542\n  sha256: c4c1ec76962110d440b1ade068780eb495e606c1044a7f715a35a931e5fe752e\n  description: Asset animation\nlint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (182 ficheros Python)\n...........................................................................................................\n----------------------------------------------------------------------\nRan 107 tests in 81.428s\n\nOK",
+    "sha256": "c16b67c3872ec0dfa7236c584d56b4b48273e2ef50c0018baf6b00c8e2984a48",
+    "trust": "human"
+  }
+}

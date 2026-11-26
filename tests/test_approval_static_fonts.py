@@ -126,3 +126,59 @@ class PreexistingAnimationControllerRefactorTests(HefestoTestCase):
         self.assertEqual(len(findings), 1)
         self.assertEqual(findings[0]["effect"], "animation")
         self.assertIn("_second", findings[0]["evidence"])
+
+
+class DartAnimatedBuilderMotionRegressionTests(HefestoTestCase):
+    """Los argumentos Dart animation: no deben absorber widgets estáticos (TASK-6001)."""
+
+    def test_static_edits_inside_preexisting_animated_builder_are_not_motion(self) -> None:
+        path = "lib/ui/views/game/game_view.dart"
+        original = (
+            "class GameView {\n"
+            "  Widget build() => AnimatedBuilder(\n"
+            "    animation: _glow,\n"
+            "    builder: (_, __) {\n"
+            "      return Container(child: Text('old'));\n"
+            "    },\n"
+            "  );\n"
+            "}\n"
+        )
+        changed = original.replace(
+            "      return Container(child: Text('old'));",
+            "      return Container(color: QasesColors.goldBright, "
+            "borderRadius: BorderRadius.circular(QasesRadius.small),\n"
+            "        child: FittedBox(child: Row(children: const [])));",
+        )
+        self.project.mkdir()
+        git(self.project, "init", "-q")
+        target = self.project / path
+        target.parent.mkdir(parents=True)
+        target.write_text(original, encoding="utf-8")
+        git(self.project, "add", path)
+        git(self.project, "commit", "-q", "-m", "base")
+        target.write_text(changed, encoding="utf-8")
+        diff = git(self.project, "diff", "--no-color", "-U3")
+        self.assertEqual(approval.detect_motion(diff), [])
+
+    def test_new_dart_animation_argument_and_controller_are_detected(self) -> None:
+        for line in ("    animation: _controller,", "    final controller = AnimationController(vsync: this);"):
+            with self.subTest(line=line):
+                diff = (
+                    "diff --git a/lib/view.dart b/lib/view.dart\n"
+                    "index 1111111..2222222 100644\n"
+                    "--- a/lib/view.dart\n+++ b/lib/view.dart\n"
+                    "@@ -1,1 +1,2 @@\n class View {\n+" + line + "\n"
+                )
+                findings = approval.detect_motion(diff)
+                self.assertEqual([finding["effect"] for finding in findings], ["animation"])
+
+    def test_multiline_css_animation_declaration_remains_detected(self) -> None:
+        diff = (
+            "diff --git a/web/app.css b/web/app.css\n"
+            "index 1111111..2222222 100644\n"
+            "--- a/web/app.css\n+++ b/web/app.css\n"
+            "@@ -1,1 +1,3 @@\n+a {\n+  animation:\n+    spin 1s;\n+}\n"
+        )
+        findings = approval.detect_motion(diff)
+        self.assertTrue(findings)
+        self.assertTrue(all(finding["effect"] == "animation" for finding in findings))
