@@ -148,6 +148,43 @@ class ClearQuestionsTests(OpsCase):
         self._approve_unblock(op)
         self.assertTrue(any(o['action'] == 'auto' and o['project'] == 'q-ases' for o in self.store.list()))
 
+    def test_resume_unblock_runs_confirmed_roadmap_task_without_plan_or_trust_pause(self):
+        import os
+        from hefesto import roadmap, state
+
+        os.environ.pop('HEFESTO_ROLE', None)
+        (self.project / 'pyproject.toml').write_text('[project]\nname = "demo"\n', encoding='utf-8')
+        (self.project / '.hefesto' / 'ROADMAP.md').write_text(
+            (self.project / '.hefesto' / 'ROADMAP.md').read_text(encoding='utf-8').replace(
+                'test -f src/calendario.py', 'python -m unittest'), encoding='utf-8')
+        self.block_demo()
+        unblock = self.store.create('unblock', self.ws_project, OWNER, GROUP, 10,
+                                    instruction='Revisado con el propietario', resume=True)
+        actions = []
+
+        def execute(op):
+            actions.append(op['action'])
+            if op['action'] == 'unblock':
+                return telegram_ops.default_executor(op)
+            if op['action'] == 'run':
+                roadmap.set_marker(self.project / '.hefesto' / 'ROADMAP.md', 'TASK-001', 'x')
+            return ok_result(summary='Tarea comprobada', tests='unittest: OK')
+
+        self.gateway.executor = execute
+        self.gateway.background = False
+        approved = self.store.approve(unblock['id'], OWNER, GROUP, 10)
+        result = self.gateway._execute_operation(approved)
+
+        continuation = next(op for op in self.store.list() if op['action'] == 'auto')
+        self.assertEqual(continuation['instruction'], 'TASK-001')
+        self.assertEqual(continuation['scope']['confirmed_brief'],
+                         '• Continuar el ROADMAP de demo tras desbloquear TASK-001')
+        self.assertEqual(actions, ['unblock', 'run'], self.store.get(continuation['id']))
+        self.assertEqual(self.store.get(continuation['id'])['status'], 'done')
+        self.assertEqual(result['status'], 'done', result)
+        self.assertNotEqual(self.store.get(continuation['id']).get('step'), 'trust')
+        self.assertEqual(state.load(self.project)['status'], 'IDLE')
+
     def _approve_unblock(self, op):
         import os
         os.environ.pop('HEFESTO_ROLE', None)

@@ -1965,6 +1965,17 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - parallel: false
   - accept: detectado en `hefesto finish` de Fase 57 (2026-11-25): en `hefesto/telegram.py`, despachar `self._decision` en un hilo aparte en botones `ok:`/`no:` devolvía `handle()` antes de que `_enqueue` poblara `self._queues`, rompiendo `tests.test_telegram_autopilot.AutopilotTests.test_background_worker_releases_queue_while_waiting_for_trust` (`'pending' != 'paused'`); como `_decision` en modo background solo aprueba y encola (~ms) y `answerCallbackQuery` ya se envió al principio, mantener `self._decision` síncrono (eliminando el hilo `decide_in_background` y `_accepted_callback_worker`) conservando `answerCallbackQuery` inmediato en `dec:`/`fix:`/`ok:`/`no:` y omitiendo el segundo `editMessageText` redundante cuando el texto ya coincide o en `background=True` tras el texto de transición `'⏳ En marcha:'` de `ok:` (sin romper ningún test de `test_telegram_autopilot`, `test_telegram_background` ni `test_telegram_quiet`)
 
+## Fase 58 — Continuación directa en `loop` (confirmada, sin replanificar) tras `unblock` con `resume=True`
+- [x] TASK-5801: Crear la continuación `auto` tras `unblock` con `confirmed_brief` e instrucción de tarea existente para entrar directo al `loop` sin replanificar ni pausar en `trust` seguro
+  - verify: `python -m unittest tests.test_telegram_questions_clear tests.test_telegram_autopilot tests.test_telegram_quiet && python tools/dev.py lint`
+  - files: hefesto/telegram.py, tests/test_telegram_questions_clear.py
+  - role: runner
+  - depends_on: TASK-5704
+  - size: S
+  - parallel: false
+  - accept: detectado en prueba E2E de Telegram (2026-11-26): en `hefesto/telegram.py` (`_execute_operation`), al aprobar `unblock` con `resume=True`, la continuación `auto` se creaba sin `confirmed_brief` y con instrucción libre «Continuar el ROADMAP…», provocando que `_execute_auto` relanzara `plan` (gastando `core`) y pausara pidiendo `trust` incluso para comandos seguros (`flutter test` / `python -m unittest`); ahora pasa `instruction=done['scope']['task']` (que ya coincide con una tarea del ROADMAP, saltando `plan`) y `confirmed_brief=f"• Continuar el ROADMAP de {project.id} tras desbloquear {done['scope']['task']}"` (aprobando `verify` seguros y entrando directo al bucle determinista en Python); test de regresión en `tests/test_telegram_questions_clear.py` comprobando que tras desbloquear con `resume=True` la continuación `auto` tiene `confirmed_brief`, entra directamente en `run` sin llamar a `plan` y completa la tarea con verify seguro sin pausar en `trust`
+
+
 
 
 

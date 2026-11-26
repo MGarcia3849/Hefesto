@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "base_commit": "9f73d7161260af2c86c5644c67bde5b148314dc4",
+  "branch": "hefesto/fase-58-continuacion-directa-en-loop-confirmada-sin-replanificar-tras-unblock-con-resume-true",
+  "commit": "945832450b4ca59ceb7c50cd2ba3cf6cbb9552f3",
+  "contract": [],
+  "created_at": "2026-11-26T00:20:14+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "61ab0ec437c3feb3ccb385d594c71afd68eec5bc3e67ac5ebb1a902e28f686c0"
+    },
+    {
+      "path": "tests/test_telegram_questions_clear.py",
+      "sha256": "4ba626011ba3059057287b6c3955d4090ab6e5c003df4aedd7829ca053d82adf"
+    }
+  ],
+  "phase": "Fase 58 — Continuación directa en `loop` (confirmada, sin replanificar) tras `unblock` con `resume=True`",
+  "prev_sha256": "5d3a61dcda3f1c6e70d8e188ab56fb5205e935e8d57b4f39172dfa5c565ade2b",
+  "prev_task_id": "TASK-5704",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-26T00:18:48+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Continuacion auto confirmada y directa a loop tras unblock con resume=True verificada (71/71 + lint OK + E2E 11/11 OK, revision gemini:gemini-3.8-flash-high pass)",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "4ea759d263a7",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "9511afb57a86",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "4ea759d263a7",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 226,
+  "task_id": "TASK-5801",
+  "title": "Crear la continuación `auto` tras `unblock` con `confirmed_brief` e instrucción de tarea existente para entrar directo al `loop` sin replanificar ni pausar en `trust` seguro",
+  "verify": {
+    "command": "python -m unittest tests.test_telegram_questions_clear tests.test_telegram_autopilot tests.test_telegram_quiet && python tools/dev.py lint",
+    "duration_seconds": 84.342,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-5801-a1-2026-11-26T002012+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n........\n----------------------------------------------------------------------\nRan 71 tests in 81.957s\n\nOK",
+    "sha256": "ac586adb7bbdccfd6fe4ca37eabb9d79abb270cc1738037e0048bc44f16e4a59",
+    "trust": "human"
+  }
+}

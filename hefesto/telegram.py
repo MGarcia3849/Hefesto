@@ -538,9 +538,11 @@ class Gateway:
             self._incident_state(tracked, 'fallida')
         if done['action'] == 'unblock' and done['status'] == 'done' and done['scope'].get('resume'):
             project = workspaces.resolve(done['project'])
+            task_id = done['scope']['task']
             continuation = self.ops.create('auto', project, done['actor'], done['chat'], done['thread'],
-                                           instruction=f"Continuar el ROADMAP de {project.id} tras desbloquear {done['scope']['task']}",
-                                           supersede=True)
+                                           instruction=task_id,
+                                           confirmed_brief=f'• Continuar el ROADMAP de {project.id} tras desbloquear {task_id}',
+                                           ttl=0, supersede=True)
             approved = self.ops.approve(continuation['id'], done['actor'], done['chat'], done['thread'])
             if self.background:
                 self._enqueue(approved, immediate=True)
