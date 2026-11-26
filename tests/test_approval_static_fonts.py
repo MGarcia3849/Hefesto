@@ -182,3 +182,39 @@ class DartAnimatedBuilderMotionRegressionTests(HefestoTestCase):
         findings = approval.detect_motion(diff)
         self.assertTrue(findings)
         self.assertTrue(all(finding["effect"] == "animation" for finding in findings))
+
+
+class ThreeAndSlashCommentMotionRegressionTests(HefestoTestCase):
+    def diff(self, path: str, line: str) -> str:
+        return (f"diff --git a/{path} b/{path}\nindex 1111111..2222222 100644\n"
+                f"--- a/{path}\n+++ b/{path}\n@@ -1,1 +1,2 @@\n context\n+{line}\n")
+
+    def test_english_three_and_the_live_sync_comment_are_static(self) -> None:
+        cases = (
+            ("test/board_live_sync_test.dart",
+             "// real rendering time between the three independent acceptance times."),
+            ("web/app.ts", "const label = 'three players';"),
+            ("web/app.js", 'const label = "three independent values";'),
+        )
+        for path, line in cases:
+            with self.subTest(path=path, line=line):
+                self.assertEqual(approval.detect_motion(self.diff(path, line)), [])
+
+    def test_slash_comments_do_not_report_animation_or_three(self) -> None:
+        for path, line in (("lib/view.dart", "// AnimationController creates the transition"),
+                            ("web/app.ts", "// three.js will be considered later")):
+            with self.subTest(path=path):
+                self.assertEqual(approval.detect_motion(self.diff(path, line)), [])
+
+    def test_real_three_js_usage_remains_detected(self) -> None:
+        cases = (
+            ("web/app.js", 'import * as THREE from "three";'),
+            ("web/app.js", "const controls = require('three/addons/controls/OrbitControls.js');"),
+            ("web/app.ts", "const scene = new THREE.Scene();"),
+            ("web/app.js", "const engine = load('three.js');"),
+        )
+        for path, line in cases:
+            with self.subTest(path=path, line=line):
+                findings = approval.detect_motion(self.diff(path, line))
+                self.assertTrue(findings, line)
+                self.assertEqual({finding["effect"] for finding in findings}, {"3d"})

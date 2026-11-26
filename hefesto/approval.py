@@ -245,6 +245,8 @@ _MEDIA = {".mp4": "video", ".webm": "video", ".mov": "video", ".avi": "video",
           ".lottie": "motion-graphic", ".riv": "motion-graphic"}
 _DOCUMENTS = {".md", ".rst", ".py", ".pyc"}
 _STATIC_FONTS = {".ttf", ".otf", ".woff", ".woff2"}
+_SLASH_COMMENT_SUFFIXES = {".dart", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".scss", ".less",
+                          ".java", ".kt", ".swift"}
 _DEPENDENCY_CACHES = {"node_modules", ".dart_tool", ".gradle", "Pods", ".venv", "venv",
                       "__pycache__", ".pub-cache", "intermediates", ".transforms", ".cxx", "kotlin",
                       "tmp", ".cache", ".angular", ".turbo", ".parcel-cache",
@@ -306,7 +308,8 @@ def detect_motion(diff_text: str) -> list[dict[str, Any]]:
                      r"['\"](?:motion(?:/[^'\"]*)?|@motionone/[^'\"]+)['\"]",
         "video": r"<video\b|\.(?:mp4|webm|mov|avi)\b",
         "motion-graphic": r"\blottie[\w-]*\b|<animate(?:Transform|Motion)?\b|\brive\b|['\"]layers['\"]\s*:",
-        "3d": r"\bthree\b|\bgetContext\s*\(\s*['\"]webgl2?['\"]|\.(?:glb|gltf)\b|\bpreserve-3d\b|"
+        "3d": r"['\"]three(?:/[^'\"]*)?['\"]|\bthree\.js\b|(?-i:\bTHREE\b)|"
+              r"\bgetContext\s*\(\s*['\"]webgl2?['\"]|\.(?:glb|gltf)\b|\bpreserve-3d\b|"
               r"['\"]asset['\"]\s*:\s*\{\s*['\"]version['\"]",
     }
     findings: list[dict[str, Any]] = []
@@ -354,6 +357,8 @@ def detect_motion(diff_text: str) -> list[dict[str, Any]]:
             offset = end + 1
             normalized = " ".join(line.split())
             if not added:
+                continue
+            if suffix in _SLASH_COMMENT_SUFFIXES and line.lstrip().startswith("//"):
                 continue
             if removed[normalized]:
                 removed[normalized] -= 1

@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "base_commit": "9388e6c8626a55d8cd865845f0637b9a7997a9d4",
+  "branch": "hefesto/fase-61-evitar-falsos-positivos-del-detector-de-movimiento-3d-en-comentarios-y-palabras-comunes-three",
+  "commit": "381529e88959643ee632a49ba0416878e28972ee",
+  "contract": [],
+  "created_at": "2026-11-26T17:00:58+00:00",
+  "files": [
+    {
+      "path": "hefesto/approval.py",
+      "sha256": "d7ed5b8f11c9d319622f41672add34652e2d0cddb36a86dc585788a49205d485"
+    },
+    {
+      "path": "tests/test_approval_static_fonts.py",
+      "sha256": "028c4b0be53d34e005f6f997606624033ab3f2d2f63989871a0e7186e13905a1"
+    }
+  ],
+  "phase": "Fase 61 — Evitar falsos positivos del detector de movimiento/3D en comentarios `//` y palabras comunes (`three`)",
+  "prev_sha256": "1098953a1edca307e9299a398e3eb10c9de34df67b6c930a70a2dbc07d35d355",
+  "prev_task_id": "TASK-6001",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-26T16:59:10+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Acotacion de Three.js (3d) y omision de comentarios puros // en approval.py verificada (110/110 tests + lint OK + Q-ASES TASK-024 0 hallazgos, revision gemini:gemini-3.8-flash-high pass)",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "871d1b5a7d34",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "be0bcc668911",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "871d1b5a7d34",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 230,
+  "task_id": "TASK-6101",
+  "title": "Acotar la detección de Three.js (`3d`) en `hefesto/approval.py` para no confundir la palabra inglesa `three` ni comentarios de una sola línea `//` con gráficos 3D o animaciones",
+  "verify": {
+    "command": "python -m unittest tests.test_approval_static_fonts tests.test_addon_approval tests.test_addon_visual_bypass tests.test_motion_gate_android tests.test_motion_gate_robust && python tools/dev.py lint",
+    "duration_seconds": 94.637,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-6101-a1-2026-11-26T170045+0000.log",
+    "output_summary": "  kind: web\n  effect: animation\n  id: PROP-6A3F8F352CD2\n  sha256: a12dbdcc302be43749fa7ec10c1e5719af6190d19f6d3cefb99a184730ed44e3\n  description: Latido suave del aviso urgente\nÁmbito exacto de aprobación:\n  project: proyecto-e021b1f765c6\n  page: a.webp\n  kind: web\n  effect: motion-graphic\n  id: PROP-CE79C290F6ED\n  sha256: 765408cae621c85c7a78c46020f7e5ec65307be8b8ae3a938da9b94780cf7902\n  description: Asset animation\nlint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (182 ficheros Python)\n..............................................................................................................\n----------------------------------------------------------------------\nRan 110 tests in 82.458s\n\nOK",
+    "sha256": "c16b67c3872ec0dfa7236c584d56b4b48273e2ef50c0018baf6b00c8e2984a48",
+    "trust": "human"
+  }
+}
