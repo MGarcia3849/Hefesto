@@ -1,8 +1,9 @@
 from __future__ import annotations
 
+import json
 from unittest import mock
 
-from hefesto import telegram, telegram_progress, workspaces
+from hefesto import telegram, telegram_ops, telegram_progress, workspaces
 from tests.helpers import HefestoTestCase
 from tests.test_telegram import FakeTransport, OWNER, STRANGER
 from tests.test_telegram_ops import OpsCase, ok_result
@@ -129,6 +130,65 @@ class QuietGatewayTests(OpsCase):
             telegram.Settings(frozenset({OWNER}), frozenset({GROUP}), 100), self.transport,
             ops=self.store, audit_path=self.tmp / 'quiet-audit.jsonl')
         self.addCleanup(self.gateway.close)
+
+    def test_repeated_pause_expires_previous_continue_child(self) -> None:
+        parent = self.create('auto')
+        first_result = self.store._pause_auto(parent, self.ws_project, 'continue', 'Falta permiso')
+        first_id = self.store.get(parent['id'])['waiting_for']
+        second_result = self.store._pause_auto(parent, self.ws_project, 'continue', 'Sigue pendiente')
+        second_id = self.store.get(parent['id'])['waiting_for']
+        self.assertNotEqual(first_id, second_id)
+        self.assertEqual(self.store.get(first_id)['status'], 'expired')
+        self.assertEqual(self.store.get(second_id)['status'], 'pending')
+        self.assertIn('Piloto pausado', first_result['summary'])
+        self.assertIn('Piloto pausado', second_result['summary'])
+
+    def test_expiring_continuations_preserves_repairs_and_incidents(self) -> None:
+        rows = {}
+        for op_id in ('old', 'repair', 'incident'):
+            rows[op_id] = {'id': op_id, 'action': 'continue', 'project': self.ws_project.id,
+                           'actor': OWNER, 'chat': GROUP, 'thread': 10, 'status': 'pending',
+                           'scope': {}}
+        rows['repair']['repair_of'] = 'parent'
+        rows['incident']['scope']['incident'] = {'number': 1}
+        data = {'operations': rows, 'approved': {op_id: 'digest' for op_id in rows}}
+        telegram_ops.Store._expire_stale_pending(data, OWNER, GROUP, 10, self.ws_project.id, 'keep')
+        self.assertEqual(rows['old']['status'], 'expired')
+        self.assertEqual(rows['repair']['status'], 'pending')
+        self.assertEqual(rows['incident']['status'], 'pending')
+        self.assertNotIn('old', data['approved'])
+        self.assertIn('repair', data['approved'])
+        self.assertIn('incident', data['approved'])
+
+    def test_go_approves_latest_of_multiple_continue_operations(self) -> None:
+        first = self.create('continue', 'Primera continuación')
+        self.now[0] += 1
+        latest = self.create('continue', 'Última continuación')
+        with mock.patch.object(self.gateway, '_decision', return_value='aprobada') as decision:
+            reply = self.gateway._go_request('continua con demo', OWNER, GROUP, 10, 'supergroup')
+        self.assertEqual(reply, 'aprobada')
+        decision.assert_called_once_with(latest['id'], True, OWNER, GROUP, 10, 'supergroup')
+        self.assertEqual(self.store.get(first['id'])['status'], 'expired')
+        self.assertEqual(self.store.get(latest['id'])['status'], 'pending')
+
+    def test_natural_project_control_commands_do_not_send_hermes_starter(self) -> None:
+        for index, text in enumerate(('Continua con q-ases', 'dale con q-ases'), 1):
+            with self.subTest(text=text):
+                self.transport.calls.clear()
+                self.gateway.handle(topic(text, 10, update_id=100 + index))
+                sent = [params.get('text', '') for method, params in self.transport.calls if method == 'sendMessage']
+                self.assertFalse(any('Consultando a Hermes' in value for value in sent), sent)
+
+    def test_progress_shows_redacted_approval_detail(self) -> None:
+        tracker = telegram_progress.Tracker(self.project, 0)
+        path = self.project / '.hefesto/logs/delegations.jsonl'
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({'event': 'end', 'role': 'runner', 'provider': 'codex',
+                                    'model_id': 'model', 'success': False, 'error_class': 'approval',
+                                    'detail': 'Permiso denegado para modificar src/app.py'}) + '\n',
+                        encoding='utf-8')
+        lines = tracker._delegations()
+        self.assertTrue(any('falló (approval): Permiso denegado' in line for line in lines), lines)
 
     def test_dec_callback_is_answered_before_processing_choice(self) -> None:
         op_id = 'a' * 12

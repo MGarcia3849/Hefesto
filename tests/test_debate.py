@@ -46,6 +46,8 @@ class DebateTests(HefestoTestCase):
         self.assertEqual(result.consensus, "unanimous")
         self.assertEqual(len(calls), 3)
         self.assertTrue(all(call.read_only and call.role == "reviewer" for call in calls))
+        self.assertTrue(all("no ejecutes comandos de shell" in call.prompt and "herramientas de lectura" in call.prompt
+                            and "no crees ficheros ni artefactos" in call.prompt for call in calls))
         self.assertEqual(result.participants, ["gemini", "codex", "claude"])
         self.assertEqual(recorded.call_count, 3)
         self.assertTrue((self.project / result.json_path).is_file())
@@ -101,6 +103,47 @@ class DebateTests(HefestoTestCase):
         with self.available(("claude",)), mock.patch("hefesto.debate.adapters.get", return_value=SimpleNamespace(run=lambda call: self.result("ESTADO: CONSENSO\nPlan"))), mock.patch("hefesto.debate.quota.record_call"):
             result = debate.run(self.project, "Mejorar la carga", 1)
         self.assertEqual([x["provider"] for x in result.skipped], ["claude"])
+
+    def test_claude_permission_failure_degrades_with_three_active_and_no_cooldown(self):
+        denied = self.result("Claude ignoró los permisos", success=False, error_type="denied_by_policy")
+        responses = ["proposal", "audit", denied, "ESTADO: CONSENSO\\nPlan final"]
+        seen = []
+        def run(call):
+            seen.append(call)
+            value = responses.pop(0)
+            return value if not isinstance(value, str) else self.result(value)
+        with self.available(), mock.patch("hefesto.debate.adapters.get", return_value=SimpleNamespace(run=run)), \
+                mock.patch("hefesto.debate.quota.record_call"), \
+                mock.patch("hefesto.debate.quota.mark_cooldown") as cooldown:
+            result = debate.run(self.project, "Mejorar", 1)
+        self.assertEqual(result.consensus, "unanimous")
+        self.assertEqual(result.skipped[0]["provider"], "claude")
+        self.assertEqual(cooldown.call_count, 0)
+        self.assertEqual(seen[-1].model_id.split(":")[0], "codex")
+
+    def test_nonquota_failures_abort_without_minutes_if_fewer_than_two_remain(self):
+        denied = self.result("permiso denegado", success=False, error_type="denied_by_policy")
+        responses = ["proposal", denied, denied]
+        def run(call):
+            value = responses.pop(0)
+            return value if not isinstance(value, str) else self.result(value)
+        with self.available(), mock.patch("hefesto.debate.adapters.get", return_value=SimpleNamespace(run=run)), \
+                mock.patch("hefesto.debate.quota.record_call"), \
+                mock.patch("hefesto.debate.quota.mark_cooldown") as cooldown:
+            with self.assertRaises(HefestoError) as caught:
+                debate.run(self.project, "Mejorar", 1)
+        self.assertEqual(caught.exception.code, EXIT_UNAVAILABLE)
+        self.assertEqual(cooldown.call_count, 0)
+        self.assertFalse(list((self.project / ".hefesto" / "logs" / "debates").glob("DEB-*.json")))
+
+    def test_valid_redacted_text_is_recovered_from_failed_result(self):
+        failed = self.result("ESTADO: CONSENSO\\nPlan Final: listo token=ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ123456",
+                             success=False, error_type="invalid_output")
+        result, calls, _ = self.run_with([failed, "audit", "ESTADO: CONSENSO\\nPlan final"])
+        self.assertEqual(result.consensus, "unanimous")
+        self.assertIn("ESTADO: CONSENSO", result.final_plan)
+        self.assertNotIn("ghp_ABCDEFGHIJKLMNOPQRSTUVWXYZ123456", result.final_plan)
+        self.assertEqual(len(calls), 3)
 
     def test_less_than_two_available_and_invalid_input(self):
         with self.available(("gemini", "codex", "claude")), self.assertRaises(HefestoError) as caught:

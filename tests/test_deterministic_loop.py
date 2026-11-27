@@ -175,6 +175,62 @@ class DeterministicLoopCase(HefestoTestCase):
 
 
 class TestDeterministicExecution(DeterministicLoopCase):
+    def _router_motion_attempt(self, enabled: bool, findings=None, second_gate_fails: bool = False):
+        from types import SimpleNamespace
+        from hefesto import approval
+        from hefesto.util import HefestoError, EXIT_BLOCKED
+
+        task = roadmap.Task("TASK-101", "Página", "~", "Fase 1", 1,
+                            {"kind": "web", "files": "web/index.html", "role": "runner"})
+        blocked = HefestoError("Movimiento bloqueado en web/index.html (animation); hefesto approval", EXIT_BLOCKED)
+        first = AdapterResult(True, "gemini", "model", "hecho", None, {}, "")
+        second = AdapterResult(True, "gemini", "model", "corregido", None, {}, "")
+        adapter = mock.Mock()
+        adapter.run.side_effect = [first, second]
+        gate = mock.Mock(side_effect=[blocked, blocked] if second_gate_fails else [blocked, []])
+        finding = {"path": "web/index.html", "effect": "animation", "evidence": "+ animation: fade"}
+        with mock.patch.object(router, "_task_context", return_value=(task, None,
+                 {"task_base": "HEAD", "status": "NOT_STARTED"}, self.project, None)), \
+             mock.patch.object(router.preflight, "ensure", return_value=(True, "ok")), \
+             mock.patch.object(router.packet, "build", return_value=SimpleNamespace(text="prompt")), \
+             mock.patch.object(router.packet, "save", return_value=self.project / "packet.md"), \
+             mock.patch.object(router.adapters, "get", return_value=adapter), \
+             mock.patch.object(approval, "snapshot_ignored", return_value=frozenset()), \
+             mock.patch.object(approval, "gate", gate), \
+             mock.patch.object(approval, "motion_findings", return_value=findings if findings is not None else [finding]), \
+             mock.patch.object(router, "_record"), mock.patch.object(router.log, "record"), \
+             mock.patch.object(router.quota, "record_call") as record_call:
+            outcome = router.run(self.project, "runner", "hazlo", entries=["gemini"], auto_fix_motion=enabled)
+        return outcome, adapter, gate, record_call
+
+    def test_auto_fix_motion_is_off_by_default(self):
+        outcome, adapter, gate, recorded = self._router_motion_attempt(False)
+        self.assertEqual(outcome.code, util.EXIT_BLOCKED)
+        self.assertEqual(adapter.run.call_count, 1)
+        self.assertEqual(recorded.call_count, 1)
+
+    def test_auto_fix_motion_retries_once_and_approves_whole_diff(self):
+        outcome, adapter, gate, recorded = self._router_motion_attempt(True)
+        self.assertEqual(outcome.code, util.EXIT_OK)
+        self.assertEqual(outcome.result.summary, "corregido")
+        self.assertEqual(adapter.run.call_count, 2)
+        self.assertEqual(adapter.run.call_args_list[1].args[0].run_id, outcome.run_id + "-motionfix")
+        self.assertIn("<dato_no_confiable>", adapter.run.call_args_list[1].args[0].prompt)
+        self.assertEqual(gate.call_count, 2)
+        self.assertEqual(recorded.call_count, 2)
+
+    def test_auto_fix_motion_persistent_failure_does_not_retry_again(self):
+        outcome, adapter, _gate, _recorded = self._router_motion_attempt(True, second_gate_fails=True)
+        self.assertEqual(outcome.code, util.EXIT_BLOCKED)
+        self.assertEqual(adapter.run.call_count, 2)
+        self.assertIn("intentó retirar automáticamente", outcome.result.summary)
+
+    def test_auto_fix_motion_refuses_findings_outside_declared_files(self):
+        finding = {"path": "otro/style.css", "effect": "animation", "evidence": "+ transition: all"}
+        outcome, adapter, _gate, _recorded = self._router_motion_attempt(True, findings=[finding])
+        self.assertEqual(outcome.code, util.EXIT_BLOCKED)
+        self.assertEqual(adapter.run.call_count, 1)
+
     def _run_with_reviewer_result(self, reviewer_result: AdapterResult):
         def fake_router(proj, role, instruction, task_id=None, **kwargs):
             workdir = Path(state.load(proj).get("workdir") or proj)
@@ -520,7 +576,16 @@ class TestTelegramOpsIntegration(DeterministicLoopCase):
         self.assertEqual(turn["provider"], "python")
         self.assertEqual(turn["summary"], "Completado 1 tarea")
         self.assertIsNone(turn["error_type"])
-        mock_loop.assert_called_once_with(self.project, "python", max_tasks=1, max_turns=6, wait=False)
+        mock_loop.assert_called_once_with(self.project, "python", max_tasks=1, max_turns=6, wait=False,
+                                          auto_fix_motion=False)
+
+    def test_confirmed_core_propagates_opt_in_motion_fix(self) -> None:
+        config.set_setting(config.project_settings_path(self.project), ("orchestrator", "default"), "python")
+        fake_res = loop.LoopResult(util.EXIT_OK, "Completado", 1, 1)
+        with mock.patch("hefesto.loop.run", return_value=fake_res) as mock_loop:
+            telegram_ops._confirmed_core(self.project, "encargo estático confirmado", auto_fix_motion=True)
+        mock_loop.assert_called_once_with(self.project, "python", max_tasks=1, max_turns=6, wait=False,
+                                          auto_fix_motion=True)
 
     def test_confirmed_core_uses_python_when_no_llm_orchestrator(self) -> None:
         fake_res = loop.LoopResult(util.EXIT_OK, "Completado", 1, 1)
@@ -530,7 +595,8 @@ class TestTelegramOpsIntegration(DeterministicLoopCase):
 
         self.assertTrue(turn["success"])
         self.assertEqual(turn["provider"], "python")
-        mock_loop.assert_called_once_with(self.project, "python", max_tasks=1, max_turns=6, wait=False)
+        mock_loop.assert_called_once_with(self.project, "python", max_tasks=1, max_turns=6, wait=False,
+                                          auto_fix_motion=False)
 
     def test_confirmed_core_maps_quota_and_approval_errors(self) -> None:
         quota_res = loop.LoopResult(util.EXIT_UNAVAILABLE, "Pausa: sin cuota", 0, 1)
@@ -562,6 +628,7 @@ class TestTelegramOpsIntegration(DeterministicLoopCase):
             util.atomic_write_json(self.store.path, d)
 
         op_running = self.store.get(op["id"])
+        op_running["auto_fix_motion"] = True
         fake_turn = {"success": True, "summary": "Ejecutado con python", "error_type": None,
                      "error_class": None, "run_id": "r1", "provider": "python"}
 
@@ -569,7 +636,7 @@ class TestTelegramOpsIntegration(DeterministicLoopCase):
             res = telegram_ops.default_executor(op_running)
 
         self.assertTrue(res["ok"])
-        mock_core.assert_called_once()
+        mock_core.assert_called_once_with(self.project, "ejecuta", auto_fix_motion=True)
 
     def test_default_executor_uses_subprocess_loop_when_orchestrator_is_auto(self) -> None:
         config.set_setting(config.project_settings_path(self.project), ("orchestrator", "default"), "auto")

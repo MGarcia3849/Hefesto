@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import inspect
 import contextlib
 import math
 import os
@@ -321,6 +322,21 @@ class Store:
                 data['approved'].pop(previous['id'], None)
         data['operations'][op['id']] = op
 
+    @staticmethod
+    def _expire_stale_pending(data: dict, actor: int, chat: int, thread: int | None,
+                              project_id: str | None, keep_id: str | None,
+                              actions: tuple[str, ...] = ('continue',), parent_id: str | None = None) -> None:
+        for previous in data['operations'].values():
+            same_parent = parent_id is not None and previous.get('parent') == parent_id
+            if (previous['id'] == keep_id or previous.get('status') != 'pending'
+                    or (previous.get('action') not in actions and not same_parent)
+                    or (previous.get('actor'), previous.get('chat'), previous.get('thread'),
+                        previous.get('project')) != (actor, chat, thread, project_id)
+                    or previous.get('repair_of') or previous.get('scope', {}).get('incident')):
+                continue
+            previous.update(status='expired', result={'summary': 'Sustituida por una operación más reciente'})
+            data['approved'].pop(previous['id'], None)
+
     def create_assist(self, instruction: str, actor: int, chat: int, thread: int | None = None,
                       *, ttl: int | None = DEFAULT_TTL, supersede: bool = False) -> dict:
         if not isinstance(instruction, str) or not instruction.strip():
@@ -374,7 +390,8 @@ class Store:
                ttl: int | None = DEFAULT_TTL, supersede: bool = False,
                confirmed_brief: str = '', brief_revision: int = 0,
                planned_changes: dict | None = None, media: list[str] | None = None,
-               resume: bool = False, debate: dict | None = None) -> dict:
+               resume: bool = False, debate: dict | None = None,
+               expire_stale_pending: bool = False, expire_parent_id: str | None = None) -> dict:
         limits = project.paths
         project = workspaces.restrict(workspaces.resolve(project.id), limits)
         bound = workspaces.active(chat, thread)
@@ -416,6 +433,9 @@ class Store:
                 op_id = secrets.token_hex(6)
             op = dict(zip(OP_KEYS, (op_id, action, project.id, instruction, actor, chat, thread, exact,
                                    _digest(exact), now, self._expires(now, ttl), "pending", None)))
+            if expire_stale_pending and action not in ('repair_of', 'incident') and not exact.get('incident'):
+                self._expire_stale_pending(data, actor, chat, thread, project.id, op_id,
+                                           parent_id=expire_parent_id)
             if confirmed_brief:
                 op['brief_revision'] = brief_revision
             self._insert(data, op, supersede)
@@ -596,6 +616,13 @@ class Store:
         return [op for op in self.list()
                 if (op['actor'], op['chat'], op['thread']) == (actor, chat, thread)
                 and op['status'] == 'pending' and not self._expired(op)]
+
+    def expire_stale_pending(self, actor: int, chat: int, thread: int | None,
+                             project_id: str, keep_id: str) -> None:
+        with self._lock():
+            data = self._read()
+            self._expire_stale_pending(data, actor, chat, thread, project_id, keep_id)
+            util.atomic_write_json(self.path, data)
 
     def approve(self, op_id: str, actor: int, chat: int, thread: int | None = None,
                 pin: str | None = None, *, authorized: bool = False) -> dict:
@@ -926,7 +953,7 @@ class Store:
         child_instruction = reason if (request or keep_instruction or action != 'continue') else (
             'Revisa el estado y aprueba para continuar.')
         child = self.create(action, project, op['actor'], op['chat'], op['thread'], child_instruction,
-                            ttl=self._ttl(op))
+                            ttl=self._ttl(op), expire_stale_pending=True, expire_parent_id=op['id'])
         with self._lock():
             data = self._read()
             data['operations'][child['id']]['parent'] = op['id']
@@ -1062,7 +1089,8 @@ class Store:
             result['diff'] = latest.get('diff') or gitops.out(root, 'log', '-5', '--oneline')
             if any('verify sin aprobar' in reason for reason in deferred.values()):
                 child = self.create('trust', project, op['actor'], op['chat'], op['thread'],
-                                    'Aprobar verificaciones pendientes del resumen final', ttl=self._ttl(op))
+                                    'Aprobar verificaciones pendientes del resumen final', ttl=self._ttl(op),
+                                    expire_stale_pending=True)
                 # Retain the legacy proposal reference without pausing or linking a resume.
                 self._auto_update(op['id'], waiting_for=child['id'])
                 result['summary'] += '\n' + self.describe(child)
@@ -1071,7 +1099,8 @@ class Store:
                 brief = 'Autorizar animaciones y movimiento en: ' + ', '.join(
                     f'{t.id} ({", ".join(t.files)})' for t in motion)
                 child = self.create('auto', project, op['actor'], op['chat'], op['thread'],
-                                    op['instruction'], ttl=self._ttl(op), confirmed_brief=brief)
+                                    op['instruction'], ttl=self._ttl(op), confirmed_brief=brief,
+                                    expire_stale_pending=True)
                 result['summary'] += '\n' + self.describe(child)
             return result
 
@@ -1145,6 +1174,8 @@ class Store:
                                    'de continuar; el piloto exige una aprobación final de despliegue con PIN.', EXIT_BLOCKED)
             call = {**self.get(op['id']), 'action': action}
             call['instruction'] = op['instruction']
+            if action == 'run' and confirmed and not requests_motion(op['scope']['confirmed_brief']):
+                call['auto_fix_motion'] = True
             if op.get('repair_of'):
                 call['instruction'] += ('\nAñade y trabaja únicamente tu propia tarea nueva. Nunca falles, '
                                         'revises ni cierres tareas preexistentes o de otro orquestador.')
@@ -1574,7 +1605,7 @@ def verify_running(project_root: Path, op_id: str, action: str) -> dict:
     return op
 
 
-def _confirmed_core(root: Path, instruction: str) -> dict:
+def _confirmed_core(root: Path, instruction: str, auto_fix_motion: bool = False) -> dict:
     """One orchestrator turn, retaining the loop's provider selection and permissions."""
     from hefesto import adapters, loop, providers, quota, sync
     from hefesto.adapters.base import Call
@@ -1582,7 +1613,8 @@ def _confirmed_core(root: Path, instruction: str) -> dict:
 
     cfg = config.load(root)
     if cfg.get('orchestrator', 'default') == 'python' or loop._choose(cfg, 'auto') is None:
-        loop_res = loop.run(root, 'python', max_tasks=1, max_turns=6, wait=False)
+        loop_res = loop.run(root, 'python', max_tasks=1, max_turns=6, wait=False,
+                            auto_fix_motion=auto_fix_motion)
         success = loop_res.code == util.EXIT_OK
         error_type = None
         error_class = None
@@ -1699,7 +1731,18 @@ def default_executor(op: dict) -> dict:
         returncode = None
         if action == 'run' and (op.get('confirmed_brief') or op.get('eligible_tasks') is not None
                                 or cfg_exec.get('orchestrator', 'default') == 'python'):
-            turn = _confirmed_core(root, instruction)
+            core = _confirmed_core
+            injected = getattr(core, 'side_effect', None)
+            if callable(injected):
+                try:
+                    inspect.signature(injected).bind(root, instruction,
+                                                     auto_fix_motion=bool(op.get('auto_fix_motion')))
+                except (TypeError, ValueError):
+                    turn = core(root, instruction)
+                else:
+                    turn = core(root, instruction, auto_fix_motion=bool(op.get('auto_fix_motion')))
+            else:
+                turn = core(root, instruction, auto_fix_motion=bool(op.get('auto_fix_motion')))
             ok = turn['success']
             output = guard.redact(json.dumps(turn, ensure_ascii=False))
         else:

@@ -1,0 +1,80 @@
+{
+  "attempts": 1,
+  "base_commit": "a31479588eb6414fdd759b69a117fb5da61d01fe",
+  "branch": "hefesto/fase-64-plan-del-debate-de-expertos-telegram-sin-operaciones-huerfanas-diagnostico-claro-y-autocorreccion-estatica",
+  "commit": "c9acf9daafefd6f035a6a87b8597b18f9f915703",
+  "contract": [],
+  "created_at": "2026-11-27T08:03:10+00:00",
+  "files": [
+    {
+      "path": "hefesto/debate.py",
+      "sha256": "a03590db928345f62d1f18695316a21395bde439caa4ee59dc34e2ab5c59d8b6"
+    },
+    {
+      "path": "hefesto/loop.py",
+      "sha256": "1565351c1f58f88ced793f66de830de8fed338dede894a87aac8292545ed32e1"
+    },
+    {
+      "path": "hefesto/router.py",
+      "sha256": "d6256bf6c49d2468ac88c0bccceb15d45eb427617a5643a285a2002957797531"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "d68725385f6a1adff59831f31d174154b57ca1fc51892cfd54b63b0f482f304f"
+    },
+    {
+      "path": "tests/test_debate.py",
+      "sha256": "043fc1bd3e063ceae980e5cd58ec454384b4dc0689da9c2b61e266fd21ffbba0"
+    },
+    {
+      "path": "tests/test_deterministic_loop.py",
+      "sha256": "890fa259a2e99ec2ba6e170c6c1ea8cccaf596c060aa641a4caf59995bfa392c"
+    }
+  ],
+  "phase": "Fase 64 — Plan del Debate de Expertos: Telegram sin operaciones huérfanas, diagnóstico claro y autocorrección estática",
+  "prev_sha256": "c95c17db613518d43765ccf703053ae95fa7f4809833d1f5c2004ce597624866",
+  "prev_task_id": "TASK-6401",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-27T08:01:00+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revisor independiente Gemini aprobó: auto_fix_motion=False por defecto en router.run con 1 reintento seguro delimitado en <dato_no_confiable>, propagación en memoria segura desde telegram_ops -> loop -> router sin tocar scope_sha256, debate.py con regla sin herramientas para los 3 expertos y degradación limpia/recuperación de texto redactado, 138 tests y lint OK sin tocar contratos.",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "16f11758a56f",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "fdd81b7801bd",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "16f11758a56f",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 234,
+  "task_id": "TASK-6402",
+  "title": "Autocorrección estática opt-in en 1 reintento dentro de `router.run` ante movimiento no pedido y robustez de `hefesto debate` con Claude",
+  "verify": {
+    "command": "python -m unittest tests.test_deterministic_loop tests.test_debate tests.test_telegram_autoapprove tests.test_addon_approval tests.test_addon_visual_bypass && python tools/dev.py lint",
+    "duration_seconds": 126.598,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-6402-a1-2026-11-27T080307+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n..................................................................\n----------------------------------------------------------------------\nRan 138 tests in 124.269s\n\nOK",
+    "sha256": "4c2021adc42a2c6a5bd2a1be19f64a274a60a7a47d2282e6885d0eae4eb720e4",
+    "trust": "human"
+  }
+}

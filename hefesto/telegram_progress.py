@@ -257,7 +257,10 @@ class Tracker:
                             if task_suffix:
                                 lines.append(f'✓ {self._natural_role(str(event.get("role") or ""))} terminó{task_suffix}')
                         else:
-                            lines.append(f"✗ {actor} falló ({event.get('error_class') or 'desconocido'})")
+                            error_class = event.get('error_class') or 'desconocido'
+                            detail = readable(event.get('detail') or '').strip()
+                            lines.append(f"✗ {actor} falló ({error_class}): {detail[:220]}" if detail else
+                                         f"✗ {actor} falló ({error_class})")
         except OSError:
             pass
         return lines

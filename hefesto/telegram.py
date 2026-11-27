@@ -1611,8 +1611,22 @@ class Gateway:
                                  instruction='Desbloqueada por el propietario desde Telegram', resume=True,
                                  supersede=True)
             return self._describe(op)
+        if text.strip().casefold() in ('seguir', 'continuar', 'reanudar'):
+            paused = [op for op in self.ops.list() if op['action'] == 'auto' and op['status'] == 'paused'
+                      and (op['actor'], op['chat'], op['thread'], op['project'])
+                      == (actor, session, thread, project.id)]
+            if len(paused) > 1:
+                return 'Hay varios pilotos pausados; indica cuál quieres seguir:\n' + '\n'.join(
+                    f"• {op['id']}: {telegram_ops.readable(op.get('result', {}).get('summary') or op.get('instruction', ''))[:180]}"
+                    for op in paused)
         pending = self.ops.pending(actor, session, thread)
         if len(pending) > 1:
+            if all(op.get('action') == 'continue' and op.get('project') == project.id
+                   and not op.get('decision_request') and not op.get('repair_of')
+                   and not op.get('scope', {}).get('incident') for op in pending):
+                latest = max(pending, key=lambda op: (op.get('created_at', 0), op.get('id', '')))
+                self.ops.expire_stale_pending(actor, session, thread, project.id, latest['id'])
+                return self._decision(latest['id'], True, actor, session, thread, chat_type)
             return '¿Cuál operación? Elige con sus botones:\n' + '\n\n'.join(self._describe(op) for op in pending)
         if pending:
             return self._decision(pending[0]['id'], True, actor, session, thread, chat_type)
@@ -1622,9 +1636,28 @@ class Gateway:
                       == (actor, session, thread, project.id)]
             if len(paused) == 1:
                 return self._describe(self.ops.continue_auto(paused[0]))
+            if len(paused) > 1:
+                return 'Hay varios pilotos pausados; indica cuál quieres seguir:\n' + '\n'.join(
+                    f"• {op['id']}: {telegram_ops.readable(op.get('result', {}).get('summary') or op.get('instruction', ''))[:180]}"
+                    for op in paused)
         instruction = (f'Terminar {command[1]}' if command[1] else
                        f'Continuar el ROADMAP de {project.id} hasta terminarlo')
         return self._brief_request(project, instruction, actor, session, thread)
+
+    def _quiet_control_message(self, text: str, actor: int, session: int, thread: int | None) -> bool:
+        key = telegram_ops.decision_key(' '.join(text.split()).strip(' .,!¡?¿'))
+        if (actor, session, thread) in self._brief_edits:
+            return True
+        pending = self.ops.pending(actor, session, thread)
+        if any(op.get('decision_request') or op.get('scope', {}).get('confirmed_brief') for op in pending):
+            return True
+        named = re.fullmatch(r'(.+?)\s+con\s+(.+?)\s*[.!¡]*', text.strip(), re.I)
+        if telegram_intent.go_command(text) or (named and telegram_intent.go_command(named[1])):
+            return True
+        return key.startswith('desbloquea') or key in {
+            'seguir', 'continua', 'reanudar', 'si', 'no', 'vale', 'ok', 'adelante', 'hazlo', 'dale',
+            'venga', 'de acuerdo', 'aceptar', 'rechazar', 'cambiar', 'corregir', 'cancela', 'cancelar',
+            'dejalo', 'para'}
 
     def handle(self, update: dict[str, Any]) -> list[str]:
         self._ready = []
@@ -1858,8 +1891,9 @@ class Gateway:
                                     try:
                                         self.transport('sendChatAction', {'chat_id': session, 'action': 'typing',
                                                                           **({'message_thread_id': thread} if thread else {})})
-                                        self.transport('sendMessage', {'chat_id': session, 'text': '💭 Consultando a Hermes…',
-                                                                       **({'message_thread_id': thread} if thread else {})})
+                                        if not self._quiet_control_message(text, actor, session, thread):
+                                            self.transport('sendMessage', {'chat_id': session, 'text': '💭 Consultando a Hermes…',
+                                                                           **({'message_thread_id': thread} if thread else {})})
                                     except Exception:
                                         pass
                                     reply = self._background_reply(lambda: self._general_request(parsed_intent, actor, session, thread),
@@ -2004,7 +2038,8 @@ class Gateway:
                         elif command == 'texto':
                             starter = ('📋 Preparando la propuesta…' if telegram_intent.has_work_verb(text) else
                                        '🔎 Buscando el proyecto…' if telegram_intent.is_project_request(text) else
-                                       None if quick_status is not None else '💭 Consultando a Hermes…')
+                                       None if quick_status is not None or self._quiet_control_message(
+                                           text, actor, session, thread) else '💭 Consultando a Hermes…')
                         elif command == 'clone':
                             starter = '🔎 Buscando el proyecto…'
                         elif command == 'open':
