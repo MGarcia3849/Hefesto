@@ -141,7 +141,7 @@ def _earliest_orchestrator_cooldown(cfg: config.Config, requested: str) -> str |
 
 def _run_deterministic_step(
     project: Path, cfg: config.Config, loop_id: str, max_turns: int | None = None,
-    auto_fix_motion: bool = False,
+    auto_fix_motion: bool = False, motion_authorized: bool = False,
 ) -> LoopResult:
     from hefesto import acceptance, evidence, trust, workflow
     from hefesto.util import atomic_write_json
@@ -199,7 +199,9 @@ def _run_deterministic_step(
             if data.get("last_error"):
                 instruction += f"\n\nError previo a corregir:\n{data['last_error']}"
 
-            if task_auto_fix:
+            if motion_authorized and task.kind in approval.KINDS:
+                outcome = router.run(project, role, instruction, task_id=task.id, motion_authorized=True)
+            elif task_auto_fix:
                 outcome = router.run(project, role, instruction, task_id=task.id, auto_fix_motion=True)
             else:
                 outcome = router.run(project, role, instruction, task_id=task.id)
@@ -214,7 +216,9 @@ def _run_deterministic_step(
                     _sleep(min(backoff * retry_num, 5))
                     if stop_path(project).exists():
                         return LoopResult(EXIT_OK, "Parado por .hefesto/STOP (bórralo para volver a lanzar el loop).", 0, 0)
-                    if task_auto_fix:
+                    if motion_authorized and task.kind in approval.KINDS:
+                        outcome = router.run(project, role, instruction, task_id=task.id, motion_authorized=True)
+                    elif task_auto_fix:
                         outcome = router.run(project, role, instruction, task_id=task.id, auto_fix_motion=True)
                     else:
                         outcome = router.run(project, role, instruction, task_id=task.id)
@@ -331,7 +335,7 @@ def _run_deterministic_step(
 
 
 def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turns: int | None,
-        wait: bool, auto_fix_motion: bool = False) -> LoopResult:
+        wait: bool, auto_fix_motion: bool = False, motion_authorized: bool = False) -> LoopResult:
     cfg = config.load(project)
     requested = orchestrator or str(cfg.get("orchestrator", "default"))
     max_tasks = max_tasks or int(cfg.get("limits", "max_tasks_per_loop"))
@@ -416,7 +420,8 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
             if use_python:
                 before_fp = _fingerprint(project)
                 step_res = _run_deterministic_step(project, cfg, loop_id, max_turns=max_turns,
-                                                   auto_fix_motion=auto_fix_motion)
+                                                   auto_fix_motion=auto_fix_motion,
+                                                   motion_authorized=motion_authorized)
                 log.record(project, "loop", {"loop_id": loop_id, "iteration": iterations, "orchestrator": "python",
                                              "run_id": new_run_id(), "success": step_res.code == EXIT_OK,
                                              "error_type": "quota" if step_res.code == EXIT_UNAVAILABLE else None,

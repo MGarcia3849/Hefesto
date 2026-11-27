@@ -1,0 +1,84 @@
+{
+  "attempts": 2,
+  "base_commit": "ef80ac4f778023d3e077608135aa8e4ced9b561b",
+  "branch": "hefesto/fase-67-aprobacion-de-animaciones-sin-gasto-de-tokens-ni-bucle-en-requires-approval-animation",
+  "commit": "6e8ba2abece1740d795d1c33a72bccbcf9481196",
+  "contract": [],
+  "created_at": "2026-11-27T21:51:09+00:00",
+  "files": [
+    {
+      "path": "hefesto/loop.py",
+      "sha256": "50110d454e27303c4960b40aad86cb9df204a001d2ac6181be6bd64e913cd902"
+    },
+    {
+      "path": "hefesto/router.py",
+      "sha256": "aaa3e6f8fa653e956cedb4e9c4c51f4287cc24bcf6d8b0b5a5dc07fe6164b507"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "3aea8cd9ce36a7641e4ad80af8a77f22ba60eeea0b5f73528ca7d52326a4fa9f"
+    },
+    {
+      "path": "tests/test_deterministic_loop.py",
+      "sha256": "200987fb24ee0519bf4d0dcc7e98e10f4782985e3214b0c2488a9403668fe8ff"
+    }
+  ],
+  "phase": "Fase 67 — Aprobación de animaciones sin gasto de tokens ni bucle en `requires_approval: animation`",
+  "prev_sha256": "89d1983450d3360d5c434a89a470a943c7b06c4712836b38c41c75fd41e21372",
+  "prev_task_id": "TASK-6601",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-27T21:48:19+00:00",
+    "attempt": 1,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revisor independiente Gemini aprobó: diferido a 0 tokens de tareas requires_approval: animation (pendientes y en curso sin aprobación activa, con approval.active perezoso), propagación segura en memoria de motion_authorized sin tocar scope_sha256, sustitución de STATIC_RULE cuando motion_authorized=True conservando approval.gate intacto, 147 tests y lint OK sin tocar contratos.",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "0fc0da1b7d20",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "b9c56fc6660f",
+      "success": false
+    },
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "78f197e89ee0",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "61626e6fbd60",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "0fc0da1b7d20",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 238,
+  "task_id": "TASK-6701",
+  "title": "Diferir sin gastar tokens las tareas con `requires_approval: animation` cuando el encargo no autoriza movimiento, y propagar `motion_authorized` para sustituir `STATIC_RULE` cuando el propietario aprueba animaciones en Telegram",
+  "verify": {
+    "command": "python -m unittest tests.test_deterministic_loop tests.test_telegram_autoapprove tests.test_telegram_autopilot tests.test_addon_approval tests.test_addon_visual_bypass && python tools/dev.py lint",
+    "duration_seconds": 159.531,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-6701-a2-2026-11-27T215059+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\nAviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n..................................................................\n----------------------------------------------------------------------\nRan 147 tests in 149.725s\n\nOK",
+    "sha256": "e9d8d6c59f362dbd5bf414fc1442e693c62483ae8c09fdf443d1abf546c71c77",
+    "trust": "human"
+  }
+}

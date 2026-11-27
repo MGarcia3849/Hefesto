@@ -175,7 +175,8 @@ class DeterministicLoopCase(HefestoTestCase):
 
 
 class TestDeterministicExecution(DeterministicLoopCase):
-    def _router_motion_attempt(self, enabled: bool, findings=None, second_gate_fails: bool = False):
+    def _router_motion_attempt(self, enabled: bool, findings=None, second_gate_fails: bool = False,
+                                motion_authorized: bool = False):
         from types import SimpleNamespace
         from hefesto import approval
         from hefesto.util import HefestoError, EXIT_BLOCKED
@@ -187,12 +188,13 @@ class TestDeterministicExecution(DeterministicLoopCase):
         second = AdapterResult(True, "gemini", "model", "corregido", None, {}, "")
         adapter = mock.Mock()
         adapter.run.side_effect = [first, second]
-        gate = mock.Mock(side_effect=[blocked, blocked] if second_gate_fails else [blocked, []])
+        gate = mock.Mock(side_effect=[blocked, blocked] if second_gate_fails else
+                         ([[]] if motion_authorized else [blocked, []]))
         finding = {"path": "web/index.html", "effect": "animation", "evidence": "+ animation: fade"}
         with mock.patch.object(router, "_task_context", return_value=(task, None,
                  {"task_base": "HEAD", "status": "NOT_STARTED"}, self.project, None)), \
              mock.patch.object(router.preflight, "ensure", return_value=(True, "ok")), \
-             mock.patch.object(router.packet, "build", return_value=SimpleNamespace(text="prompt")), \
+             mock.patch.object(router.packet, "build", side_effect=lambda *args: SimpleNamespace(text=args[3])), \
              mock.patch.object(router.packet, "save", return_value=self.project / "packet.md"), \
              mock.patch.object(router.adapters, "get", return_value=adapter), \
              mock.patch.object(approval, "snapshot_ignored", return_value=frozenset()), \
@@ -200,7 +202,10 @@ class TestDeterministicExecution(DeterministicLoopCase):
              mock.patch.object(approval, "motion_findings", return_value=findings if findings is not None else [finding]), \
              mock.patch.object(router, "_record"), mock.patch.object(router.log, "record"), \
              mock.patch.object(router.quota, "record_call") as record_call:
-            outcome = router.run(self.project, "runner", "hazlo", entries=["gemini"], auto_fix_motion=enabled)
+            kwargs = {"auto_fix_motion": enabled}
+            if motion_authorized:
+                kwargs["motion_authorized"] = True
+            outcome = router.run(self.project, "runner", "hazlo", entries=["gemini"], **kwargs)
         return outcome, adapter, gate, record_call
 
     def test_auto_fix_motion_is_off_by_default(self):
@@ -208,6 +213,23 @@ class TestDeterministicExecution(DeterministicLoopCase):
         self.assertEqual(outcome.code, util.EXIT_BLOCKED)
         self.assertEqual(adapter.run.call_count, 1)
         self.assertEqual(recorded.call_count, 1)
+
+    def test_motion_authorized_replaces_static_rule_and_keeps_gate(self):
+        from hefesto import approval
+
+        outcome, adapter, gate, _recorded = self._router_motion_attempt(False, findings=[], motion_authorized=True)
+        prompt = adapter.run.call_args.args[0].prompt
+        self.assertEqual(outcome.code, util.EXIT_OK)
+        self.assertNotIn(approval.STATIC_RULE, prompt)
+        self.assertIn("El propietario ha autorizado", prompt)
+        self.assertIn("prefers-reduced-motion", prompt)
+        gate.assert_called_once()
+
+    def test_router_keeps_static_rule_by_default(self):
+        from hefesto import approval
+
+        _outcome, adapter, _gate, _recorded = self._router_motion_attempt(False, findings=[])
+        self.assertIn(approval.STATIC_RULE, adapter.run.call_args.args[0].prompt)
 
     def test_auto_fix_motion_retries_once_and_approves_whole_diff(self):
         outcome, adapter, gate, recorded = self._router_motion_attempt(True)
@@ -587,6 +609,16 @@ class TestTelegramOpsIntegration(DeterministicLoopCase):
         mock_loop.assert_called_once_with(self.project, "python", max_tasks=1, max_turns=6, wait=False,
                                           auto_fix_motion=True)
 
+    def test_confirmed_core_propagates_motion_authorization_only_when_true(self) -> None:
+        config.set_setting(config.project_settings_path(self.project), ("orchestrator", "default"), "python")
+        fake_res = loop.LoopResult(util.EXIT_OK, "Completado", 1, 1)
+        with mock.patch("hefesto.loop.run", return_value=fake_res) as mock_loop:
+            telegram_ops._confirmed_core(self.project, "encargo con animaciones", motion_authorized=True)
+        self.assertIs(mock_loop.call_args.kwargs["motion_authorized"], True)
+        with mock.patch("hefesto.loop.run", return_value=fake_res) as mock_loop:
+            telegram_ops._confirmed_core(self.project, "encargo estático")
+        self.assertNotIn("motion_authorized", mock_loop.call_args.kwargs)
+
     def test_confirmed_core_uses_python_when_no_llm_orchestrator(self) -> None:
         fake_res = loop.LoopResult(util.EXIT_OK, "Completado", 1, 1)
         with mock.patch("hefesto.loop._choose", return_value=None), \
@@ -637,6 +669,74 @@ class TestTelegramOpsIntegration(DeterministicLoopCase):
 
         self.assertTrue(res["ok"])
         mock_core.assert_called_once_with(self.project, "ejecuta", auto_fix_motion=True)
+
+    def test_default_executor_propagates_motion_authorized(self) -> None:
+        config.set_setting(config.project_settings_path(self.project), ("orchestrator", "default"), "python")
+        op = self.store.create("run", self.ws_project, OWNER, GROUP, 10, instruction="ejecuta")
+        approved = self.store.approve(op["id"], OWNER, GROUP, 10)
+        self.store.execute(approved, lambda call: ok_result())
+        with self.store._lock():
+            data = self.store._read()
+            data["operations"][op["id"]]["status"] = "running"
+            data["approved"][op["id"]] = telegram_ops._digest(data["operations"][op["id"]])
+            util.atomic_write_json(self.store.path, data)
+        op_running = self.store.get(op["id"])
+        op_running["motion_authorized"] = True
+        fake_turn = {"success": True, "summary": "Ejecutado", "error_type": None,
+                     "error_class": None, "run_id": "r1", "provider": "python"}
+        with mock.patch("hefesto.telegram_ops._confirmed_core", return_value=fake_turn) as mock_core:
+            telegram_ops.default_executor(op_running)
+        self.assertTrue(mock_core.call_args.kwargs["motion_authorized"])
+
+    def test_animation_approval_tasks_are_deferred_without_running_executor(self) -> None:
+        for marker in (" ", "~"):
+            with self.subTest(marker=marker):
+                (self.project / ".hefesto" / "ROADMAP.md").write_text(
+                    "# ROADMAP\n\n## Fase 1 — Web\n"
+                    f"- [{marker}] TASK-101: Portada\n"
+                    "  - verify: `true`\n  - role: visual\n  - size: S\n"
+                    "  - kind: web\n  - files: web/index.html\n"
+                    "  - requires_approval: animation\n", encoding="utf-8")
+                git(self.project, "add", ".hefesto/ROADMAP.md")
+                git(self.project, "commit", "-q", "-m", f"roadmap {marker!r}")
+                op = self.store.create("auto", self.ws_project, OWNER, GROUP, 10,
+                                       instruction="TASK-101", confirmed_brief="actualiza el sitio de forma estática")
+                approved = self.store.approve(op["id"], OWNER, GROUP, 10)
+                executor = mock.Mock(return_value=ok_result())
+                saved = self.store.execute(approved, executor)
+                result = saved["result"]
+                self.assertIn("Autorizar animaciones y movimiento en: TASK-101", result["summary"])
+                executor.assert_not_called()
+                self.assertTrue(any(item["action"] == "auto" and item["status"] == "pending"
+                                    and item["scope"].get("confirmed_brief", "").startswith(
+                                        "Autorizar animaciones y movimiento en:")
+                                    for item in self.store.list()))
+
+    def test_confirmed_motion_request_marks_run_as_authorized(self) -> None:
+        roadmap_path = self.project / ".hefesto" / "ROADMAP.md"
+        roadmap_path.write_text(
+            "# ROADMAP\n\n## Fase 1 — Web\n- [ ] TASK-101: Portada\n"
+            "  - verify: `python -m unittest`\n  - role: visual\n  - size: S\n"
+            "  - kind: web\n  - files: web/index.html\n", encoding="utf-8")
+        git(self.project, "add", ".hefesto/ROADMAP.md")
+        git(self.project, "commit", "-q", "-m", "roadmap motion")
+        op = self.store.create("auto", self.ws_project, OWNER, GROUP, 10,
+                               instruction="TASK-101", confirmed_brief="añade animaciones suaves")
+        approved = self.store.approve(op["id"], OWNER, GROUP, 10)
+        calls: list[dict] = []
+
+        def execute(call: dict) -> dict:
+            calls.append(call)
+            if call["action"] == "run":
+                roadmap.set_marker(roadmap_path, "TASK-101", "x")
+            return ok_result()
+
+        with mock.patch("hefesto.telegram_ops.trust.status", return_value="trusted"):
+            saved = self.store.execute(approved, execute)
+        self.assertEqual(saved["status"], "done", saved.get("result"))
+        self.assertTrue(calls, saved)
+        run_call = next((call for call in calls if call["action"] == "run"), saved)
+        self.assertIs(run_call.get("motion_authorized"), True)
 
     def test_default_executor_uses_subprocess_loop_when_orchestrator_is_auto(self) -> None:
         config.set_setting(config.project_settings_path(self.project), ("orchestrator", "default"), "auto")

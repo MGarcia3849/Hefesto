@@ -1207,6 +1207,8 @@ class Store:
             call['instruction'] = op['instruction']
             if action == 'run' and confirmed and not requests_motion(op['scope']['confirmed_brief']):
                 call['auto_fix_motion'] = True
+            elif action == 'run' and confirmed and requests_motion(op['scope']['confirmed_brief']):
+                call['motion_authorized'] = True
             if op.get('repair_of'):
                 call['instruction'] += ('\nAñade y trabaja únicamente tu propia tarea nueva. Nunca falles, '
                                         'revises ni cierres tareas preexistentes o de otro orquestador.')
@@ -1416,8 +1418,23 @@ class Store:
                 deferred = {key: reason for key, reason in deferred.items()
                             if any(t.id == key for t in pending)}
                 if not requests_motion(op['scope']['confirmed_brief']):
+                    active_scopes = None
+                    if any(task.kind in ('web', 'app') and task.marker == '~'
+                           and 'animation' in task.requires_approval for task in pending):
+                        from hefesto import approval
+
+                        active_scopes = {(record.get('kind'), record.get('page'))
+                                         for record in approval.active(root)
+                                         if record.get('effect') == 'animation'}
                     for task in pending:
-                        if task.marker == ' ' and task.kind in ('web', 'app') and requests_motion(task.title):
+                        pending_motion = (task.kind in ('web', 'app') and task.marker == ' '
+                                          and (requests_motion(task.title)
+                                               or 'animation' in task.requires_approval))
+                        resumed_unapproved_animation = (
+                            task.kind in ('web', 'app') and task.marker == '~'
+                            and 'animation' in task.requires_approval
+                            and not any((task.kind, page) in (active_scopes or set()) for page in task.files))
+                        if pending_motion or resumed_unapproved_animation:
                             defer(task.id, 'movimiento no pedido')
             if not pending:
                 done = sum(t.marker == 'x' for t in tasks)
@@ -1636,16 +1653,19 @@ def verify_running(project_root: Path, op_id: str, action: str) -> dict:
     return op
 
 
-def _confirmed_core(root: Path, instruction: str, auto_fix_motion: bool = False) -> dict:
+def _confirmed_core(root: Path, instruction: str, auto_fix_motion: bool = False,
+                    motion_authorized: bool = False) -> dict:
     """One orchestrator turn, retaining the loop's provider selection and permissions."""
     from hefesto import adapters, loop, providers, quota, sync
     from hefesto.adapters.base import Call
     from hefesto.workflow import new_run_id
 
     cfg = config.load(root)
-    if cfg.get('orchestrator', 'default') == 'python' or loop._choose(cfg, 'auto') is None:
-        loop_res = loop.run(root, 'python', max_tasks=1, max_turns=6, wait=False,
-                            auto_fix_motion=auto_fix_motion)
+    if motion_authorized or cfg.get('orchestrator', 'default') == 'python' or loop._choose(cfg, 'auto') is None:
+        loop_kwargs = {'auto_fix_motion': auto_fix_motion}
+        if motion_authorized:
+            loop_kwargs['motion_authorized'] = True
+        loop_res = loop.run(root, 'python', max_tasks=1, max_turns=6, wait=False, **loop_kwargs)
         success = loop_res.code == util.EXIT_OK
         error_type = None
         error_class = None
@@ -1764,16 +1784,18 @@ def default_executor(op: dict) -> dict:
                                 or cfg_exec.get('orchestrator', 'default') == 'python'):
             core = _confirmed_core
             injected = getattr(core, 'side_effect', None)
+            core_kwargs = {'auto_fix_motion': bool(op.get('auto_fix_motion'))}
+            if op.get('motion_authorized'):
+                core_kwargs['motion_authorized'] = True
             if callable(injected):
                 try:
-                    inspect.signature(injected).bind(root, instruction,
-                                                     auto_fix_motion=bool(op.get('auto_fix_motion')))
+                    inspect.signature(injected).bind(root, instruction, **core_kwargs)
                 except (TypeError, ValueError):
                     turn = core(root, instruction)
                 else:
-                    turn = core(root, instruction, auto_fix_motion=bool(op.get('auto_fix_motion')))
+                    turn = core(root, instruction, **core_kwargs)
             else:
-                turn = core(root, instruction, auto_fix_motion=bool(op.get('auto_fix_motion')))
+                turn = core(root, instruction, **core_kwargs)
             ok = turn['success']
             output = guard.redact(json.dumps(turn, ensure_ascii=False))
         else:

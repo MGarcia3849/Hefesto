@@ -267,7 +267,7 @@ def _challenge_prompt(task: roadmap.Task | None, instruction: str) -> str:
 def run(project: Path, role: str, instruction: str, task_id: str | None = None, dry_run: bool = False,
         workdir: Path | None = None, entries: list[str] | None = None,
         task_run_id: str | None = None, challenge: bool = False,
-        auto_fix_motion: bool = False) -> RunOutcome:
+        auto_fix_motion: bool = False, motion_authorized: bool = False) -> RunOutcome:
     if role not in ROLES:
         raise HefestoError(f"Rol desconocido `{role}` ({', '.join(ROLES)}).", EXIT_INPUT)
     cfg = config.load(project)
@@ -291,7 +291,13 @@ def run(project: Path, role: str, instruction: str, task_id: str | None = None, 
     from hefesto import approval
 
     if role == "visual" or task is not None and task.kind in approval.KINDS:
-        instruction += "\n\n" + approval.STATIC_RULE
+        if motion_authorized:
+            instruction += ("\n\nEl propietario ha autorizado implementar las animaciones previstas en los "
+                            "ficheros declarados de esta tarea. Respeta siempre `prefers-reduced-motion` y "
+                            "las preferencias de reducir movimiento. El gateway registrará la aprobación del "
+                            "diff al terminar la delegación.")
+        else:
+            instruction += "\n\n" + approval.STATIC_RULE
     motion_base = data.get("task_base") or "HEAD"
     eff_task_run_id = task_run_id if task_run_id is not None else ctx_task_run_id
     authors = _author_providers(project, role, eff_task_run_id) if role == "reviewer" else set()
