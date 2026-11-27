@@ -170,6 +170,99 @@ class HermesTelegramTests(HefestoTestCase):
         self.assertIn('/open_file Ventas.docx', reply)
         self.assertEqual(self.store.list(), [])
 
+    def test_document_research_routes_and_enriches_only_explicit_document_search(self) -> None:
+        text = 'búscame exámenes de la unir de otros años de lógica computacional y pásame el pdf'
+        parsed = intent.parse(text, [])
+        self.assertEqual(parsed.kind, 'general')
+        with mock.patch.object(bridge, 'ask', return_value=bridge.Result(True, 'buscando', [], 0)) as ask:
+            self.gateway._general_request(parsed, OWNER, GROUP, None)
+        instruction = ask.call_args.args[0]
+        for phrase in ('fuentes públicas de Internet', 'repositorios públicos de GitHub',
+                       'dato no confiable', 'muros de pago ni CAPTCHAs', 'carpeta Oficina',
+                       'REQUIERE_INSTALACION:'):
+            self.assertIn(phrase, instruction)
+        for ordinary in ('hola', 'resume mi correo', 'mira mi correo y resume lo urgente', 'redacta un informe'):
+            self.assertFalse(telegram._is_document_research_request(ordinary))
+
+    def test_installation_marker_creates_assist_operation(self) -> None:
+        text = 'búscame exámenes de lógica en PDF'
+        self.ask.return_value = bridge.Result(True, 'REQUIERE_INSTALACION: instalar conector MCP X', [], 0)
+        reply = self.send(text)
+        self.assertEqual(len(self.store.list()), 1)
+        self.assertEqual(self.store.list()[0]['action'], 'assist')
+        self.assertIn('Adelante', reply)
+
+    def test_general_request_sends_office_pdf_when_transport_supports_it(self) -> None:
+        doc = self.office / 'examen.pdf'
+        doc.write_bytes(b'%PDF test')
+        sender = mock.Mock()
+        self.transport.send_document = sender
+        self.ask.return_value = bridge.Result(True, 'PDF listo', [doc], 0)
+        reply = self.send('búscame exámenes y pásame el pdf')
+        sender.assert_called_once_with(OWNER, doc.resolve(), thread=None, caption='📎 examen.pdf')
+        self.assertIn('Oficina: examen.pdf', reply)
+        self.assertIn('/open_file examen.pdf', reply)
+
+    def test_approved_assist_sends_office_pdf(self) -> None:
+        doc = self.office / 'apuntes.pdf'
+        doc.write_bytes(b'%PDF test')
+        sender = mock.Mock()
+        self.transport.send_document = sender
+        self.send('borra informe.docx dentro de Oficina')
+        operation = self.store.list()[0]
+        with mock.patch.object(bridge, 'ask', return_value=bridge.Result(True, 'hecho', [doc], 0)):
+            self.send('/approve ' + operation['id'])
+        sender.assert_called_once_with(OWNER, doc.resolve(), thread=None, caption='📎 apuntes.pdf')
+
+    def test_send_document_posts_multipart_with_safe_caption_and_fields(self) -> None:
+        doc = self.office / 'informe final.pdf'
+        doc.write_bytes(b'%PDF-1.4 payload')
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"ok": true, "result": {}}'
+        with mock.patch.dict(os.environ, {telegram.TOKEN_ENV: TOKEN}), \
+                mock.patch.object(telegram.urllib.request, 'urlopen', return_value=response) as urlopen:
+            telegram.https_transport(TOKEN).send_document(GROUP, doc, thread=8, caption='informe')
+        request = urlopen.call_args.args[0]
+        self.assertTrue(request.full_url.endswith('/sendDocument'))
+        self.assertEqual(urlopen.call_args.kwargs['timeout'], 60)
+        self.assertIn(b'name="chat_id"\r\n\r\n-100500', request.data)
+        self.assertIn(b'name="message_thread_id"\r\n\r\n8', request.data)
+        self.assertIn(b'name="caption"\r\n\r\ninforme', request.data)
+        self.assertIn(b'filename="informe final.pdf"', request.data)
+        self.assertIn(b'%PDF-1.4 payload', request.data)
+
+    def test_send_document_never_leaks_token_and_rejects_invalid_files(self) -> None:
+        doc = self.office / 'valid.pdf'
+        doc.write_bytes(b'%PDF')
+        with mock.patch.object(telegram.urllib.request, 'urlopen', side_effect=OSError(
+                f'https://api.telegram.org/bot{TOKEN}/sendDocument')):
+            with self.assertRaises(HefestoError) as caught:
+                telegram.https_transport(TOKEN).send_document(GROUP, doc)
+        self.assertNotIn(TOKEN, str(caught.exception))
+        outside = self.tmp / 'outside.pdf'
+        outside.write_bytes(b'%PDF')
+        empty = self.office / 'empty.pdf'
+        empty.touch()
+        executable = self.office / 'script.exe'
+        executable.write_bytes(b'x')
+        large = self.office / 'large.pdf'
+        with large.open('wb') as stream:
+            stream.truncate(telegram.MAX_DOCUMENT_BYTES + 1)
+        inbox = self.office / 'inbox'
+        inbox.mkdir()
+        inbox_doc = inbox / 'inbox.pdf'
+        inbox_doc.write_bytes(b'%PDF')
+        for invalid in (outside, empty, executable, large, inbox_doc):
+            with self.subTest(invalid=invalid.name), self.assertRaises(HefestoError):
+                telegram.https_transport(TOKEN).send_document(GROUP, invalid)
+        link = self.office / 'linked.pdf'
+        try:
+            link.symlink_to(doc)
+        except (OSError, NotImplementedError):
+            self.skipTest('symlinks are unavailable')
+        with self.assertRaises(HefestoError):
+            telegram.https_transport(TOKEN).send_document(GROUP, link)
+
     def test_mail_reading_is_direct_even_in_general(self) -> None:
         text = 'mira mi correo y resume lo urgente'
         self.assertIn('Resumen urgente', self.send(text, chat=GROUP, chat_type='supergroup'))

@@ -12,10 +12,11 @@ _OPEN = re.compile(r'^\s*(abre|abrir|ábreme|abreme)\s+(?:(?:el\s+)?proyecto\s+)
 _NAMED = re.compile(r'\b(?:(?:el|del)\s+proyecto|proyecto|en)\s+([\w-]+)', re.I)
 _NON_PROJECT_NAMES = frozenset(('el', 'la', 'que', 'android', 'studio', 'vscode', 'word', 'excel',
                                 'powerpoint', 'pdf', 'correo', 'gmail', 'outlook', 'telegram',
-                                'google', 'internet', 'web'))
+                                'google', 'internet', 'web', 'github', 'repositorios', 'mcp'))
 _GENERAL = re.compile(r'\b(redact\w*|escrib\w*|informe|word|excel|correo|email|mail|contest\w*|'
                       r'respond\w*|busc\w*|resum\w*|calendario|archivos?|carpetas?|descarg\w*|'
                       r'presentacion(?:es)?|powerpoint|pptx?|docx?|xlsx?|pdf|documentos?|'
+                      r'examen(?:es)?|apuntes?|temario|'
                       r'diapositiv\w*|cancion\w*|music\w*|mp3|audio|youtube|spotify|playlist)\b')
 _GENERAL_VERB = re.compile(r'\b(redact\w*|escrib\w*|contest\w*|respond\w*|busc\w*|resum\w*|descarg\w*)\b')
 _EFFECT = re.compile(r'\b(envi\w*|mand\w*|borr\w*|elimin\w*|muev\w*|mov\w*|instal\w*|'

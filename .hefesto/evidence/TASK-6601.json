@@ -1,0 +1,68 @@
+{
+  "attempts": 1,
+  "base_commit": "d1c9761f2c0778960dcc6df79842f70b98b02b4f",
+  "branch": "hefesto/fase-66-envio-directo-de-pdfs-documentos-en-telegram-y-busqueda-documental-con-hermes",
+  "commit": "b70c93d03f39e7d3f12c68e9093a9d0779dc1d06",
+  "contract": [],
+  "created_at": "2026-11-27T16:25:10+00:00",
+  "files": [
+    {
+      "path": "hefesto/telegram.py",
+      "sha256": "72fee507522b77bf5441e9983f3bd92e748fb97f60fd40136ef70f49b53ab074"
+    },
+    {
+      "path": "hefesto/telegram_intent.py",
+      "sha256": "31844239e19acce476b540555e9663de7f7ea3c7f9ba2162aeccefdbd39cfd4a"
+    },
+    {
+      "path": "tests/test_hermes_telegram.py",
+      "sha256": "499eb4fa9fa43be31f62da3eb0ed4c06d5d8251d3ee2e10e7dc5f15057d22b12"
+    }
+  ],
+  "phase": "Fase 66 — Envío directo de PDFs/documentos en Telegram y búsqueda documental con Hermes",
+  "prev_sha256": "0b7075e1573fca9d02c7b106f6d50cd1220c5fce2b2565aa276fe1e6824306b8",
+  "prev_task_id": "TASK-6502",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-27T16:24:37+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revisor independiente Gemini aprobó: _validated_office_document y send_document multipart seguro sin fuga de token, entrega automática tras _general_request y assist, búsqueda documental enriquecida con propuesta assist ante REQUIERE_INSTALACION, 104 tests y lint OK sin tocar contratos.",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "5d100619e581",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "afbae735553b",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "5d100619e581",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 237,
+  "task_id": "TASK-6601",
+  "title": "Enviar automáticamente PDFs y documentos generados en Oficina al chat de Telegram (`sendDocument`) y guiar búsquedas documentales con propuesta `assist` si requieren instalar herramienta/MCP",
+  "verify": {
+    "command": "python -m unittest tests.test_hermes_telegram tests.test_hermes_bridge tests.test_telegram tests.test_telegram_ops && python tools/dev.py lint",
+    "duration_seconds": 30.884,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-6601-a1-2026-11-27T162508+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.\n----------------------------------------------------------------------\nRan 104 tests in 28.487s\n\nOK",
+    "sha256": "a8f145929300a0b81e054984f397e0e0114aaf6432e7dcb3aea519da370bef93",
+    "trust": "human"
+  }
+}
