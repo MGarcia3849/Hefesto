@@ -724,13 +724,44 @@ class Store:
                 result = pause
             elif not saved['scope'].get('paths') and saved['action'] == 'auto' and not saved.get('repair_of') and ('Circuit breaker' in str(exc)
                                              or self.get(saved['id']).get('repairs', 0) >= AUTO_MAX_REPAIRS):
-                retry = self.create('auto', workspaces.resolve(saved['project']), saved['actor'],
-                                    saved['chat'], saved['thread'], saved['instruction'], ttl=self._ttl(saved))
+                proj = workspaces.resolve(saved['project'])
+                blocked = None
+                if 'Circuit breaker' in str(exc) and proj is not None and (proj.path / '.hefesto').is_dir():
+                    try:
+                        current = state.load(proj.path)
+                    except (HefestoError, OSError, ValueError):
+                        current = None
+                    if current and current.get('status') == 'BLOCKED_NEED_ARCHITECT_REVIEW' and current.get('current_task_id'):
+                        blocked = current
+                if blocked:
+                    retry = self.create('unblock', proj, saved['actor'], saved['chat'], saved['thread'],
+                                        'Desbloqueada por el propietario desde Telegram', resume=True,
+                                        supersede=True, ttl=self._ttl(saved))
+                else:
+                    retry = self.create('auto', proj, saved['actor'], saved['chat'],
+                                        saved['thread'], saved['instruction'], ttl=self._ttl(saved))
                 with self._lock():
                     data = self._read()
                     data['operations'][retry['id']]['retry_of'] = saved['id']
                     util.atomic_write_json(self.path, data)
-                result['summary'] = '❌ No he podido corregirlo solo: ' + readable(str(exc)) + '\n' + self.describe(retry)
+                reason = ''
+                if blocked:
+                    history = blocked.get('error_history')
+                    latest = history[-1] if isinstance(history, list) and history else None
+                    if isinstance(latest, dict):
+                        reason = latest.get('error') or latest.get('message') or ''
+                    elif isinstance(latest, str):
+                        reason = latest
+                    if not reason:
+                        failure = blocked.get('last_failure')
+                        if isinstance(failure, str):
+                            reason = failure
+                        elif isinstance(failure, dict):
+                            reason = failure.get('error') or failure.get('message') or ''
+                    reason = guard.redact(str(reason)).replace('\r', ' ').replace('\n', ' ').strip()[:280]
+                result['summary'] = ('❌ No he podido corregirlo solo: ' + readable(str(exc))
+                                     + ('\nMotivo: ' + readable(reason) if reason else '')
+                                     + '\n' + self.describe(retry))
         result = {**result, **{key: readable(result[key]) for key in ('summary', 'tests', 'diff')}}
         with self._lock():
             data = self._read()

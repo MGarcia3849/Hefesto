@@ -79,6 +79,76 @@ class ClearQuestionsTests(OpsCase):
                 self.assertEqual(sends[0]['chat_id'], GROUP)
                 self.assertEqual(sends[0]['message_thread_id'], 10)
 
+    def test_phase_questions_are_immediate_and_compact_status_keeps_prefix(self):
+        project = workspaces.active(GROUP, 10)
+        self.add_q_ases()
+        path = project.path / '.hefesto' / 'ROADMAP.md'
+        path.write_text(path.read_text(encoding='utf-8').replace(
+            '  - verify:', '  - accept: La persona verá un botón azul que abre el calendario.\n  - verify:'),
+            encoding='utf-8')
+        for question in ('qué va a hacer en cada fase', 'qué queda en q-ases', 'fases de q-ases'):
+            with self.subTest(question=question):
+                self.transport.calls.clear()
+                reply = self.say(question)
+                self.assertIn('TASK-001', reply)
+                self.assertIn('botón azul', reply)
+                self.executor.assert_not_called()
+                sends = [p for method, p in self.transport.calls if method == 'sendMessage']
+                self.assertEqual(len(sends), 1)
+        expected = workspaces.project_status(project)
+        reply = self.say('cómo vas')
+        self.assertTrue(reply.startswith(expected))
+        self.assertIn('Fases:', reply)
+
+    def test_phase_queries_respect_locked_project_binding(self):
+        self.add_q_ases()
+        workspaces.bind(GROUP, 10, 'demo', locked=True)
+        self.assertEqual(self.say('fases de q-ases'), 'Este tema es solo de demo; usa el General')
+        self.executor.assert_not_called()
+
+    def test_phase_formatter_counts_all_states_and_animation(self):
+        project = workspaces.active(GROUP, 10)
+        (project.path / '.hefesto' / 'ROADMAP.md').write_text('''# ROADMAP
+## Fase 1 — Lista
+- [x] TASK-101: Guardar lista
+  - accept: La lista queda visible.
+  - verify: `python -m unittest`
+  - files: src/
+  - role: runner
+  - size: S
+## Fase 2 — Botón
+- [~] TASK-102: Añadir botón
+  - accept: Aparece un botón azul.
+  - verify: `python -m unittest`
+  - files: src/
+  - role: runner
+  - size: S
+## Fase 3 — Animación
+- [ ] TASK-103: Animar entrada
+  - accept: El panel entra suavemente.
+  - requires_approval: animation
+  - verify: `python -m unittest`
+  - files: src/
+  - role: runner
+  - size: S
+## Fase 4 — Bloqueo
+- [!] TASK-104: Revisar bloqueo
+  - accept: Se muestra el aviso.
+  - verify: `python -m unittest`
+  - files: src/
+  - role: runner
+  - size: S
+''', encoding='utf-8')
+        compact = workspaces.format_phases(project)
+        detailed = workspaces.format_phases(project, detailed=True)
+        self.assertIn('Fases: 1/4 hechas · 3 por terminar', compact)
+        self.assertIn('✅', compact)
+        self.assertIn('🔄', compact)
+        self.assertIn('⬜', compact)
+        self.assertIn('⛔', compact)
+        self.assertIn('TASK-104', detailed)
+        self.assertIn('🎞️ incluye animación', detailed)
+
     def test_human_status_aliases_omit_provider_diagnostics(self):
         for question in ('Pero como va?', 'como va esto', 'que tal', 'que tal va'):
             with self.subTest(question=question):

@@ -37,7 +37,7 @@ def allowed_tools(role: str, workdir: Path) -> list[str]:
     commands.extend(f"git {command}" for command in ("status", "diff", "log", "show", "ls-files"))
     if (workdir / "pubspec.yaml").is_file():
         commands.extend(f"flutter {command}" for command in ("test", "analyze", "build"))
-        commands.extend(f"dart {command}" for command in ("test", "analyze", "compile"))
+        commands.extend(f"dart {command}" for command in ("test", "analyze", "compile", "format", "fix"))
     if (workdir / "package.json").is_file():
         for manager in ("npm", "pnpm", "yarn"):
             commands.append(f"{manager} test")

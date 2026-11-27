@@ -127,6 +127,27 @@ class SelfhealTests(OpsCase):
         self.assertIn('No he podido corregirlo solo', done['result']['summary'])
         self.assertTrue(any(op.get('retry_of') == done['id'] for op in self.store.list()))
 
+    def test_circuit_breaker_creates_owner_unblock_with_redacted_reason(self):
+        op = self.create('auto', instruction='Corrige el calendario')
+        approved = self.store.approve(op['id'], OWNER, GROUP, 10)
+        secret = 'AKIA' + '1234567890ABCDEF'
+
+        def execute(_op):
+            current = state.load(self.project)
+            current.update(status='BLOCKED_NEED_ARCHITECT_REVIEW', current_task_id='TASK-001',
+                           error_history=[{'error': f'Fallo confirmado\n{secret}'}])
+            state.save(self.project, current)
+            raise telegram_ops.HefestoError('Circuit breaker: tarea bloqueada', telegram_ops.EXIT_BLOCKED)
+
+        done = self.store.execute(approved, execute)
+        retry = next(item for item in self.store.list() if item.get('retry_of') == done['id'])
+        self.assertEqual(retry['action'], 'unblock')
+        self.assertTrue(retry['scope']['resume'])
+        self.assertIn('Motivo: Fallo confirmado [REDACTED]', done['result']['summary'])
+        self.assertNotIn(secret, done['result']['summary'])
+        self.assertEqual([button['text'] for button in telegram.Gateway._buttons(retry)],
+                         ['🔓 Desbloquear y seguir', '❌ Cancelar'])
+
     def test_deploy_push_and_finish_are_never_retried(self):
         for action in ('deploy', 'push', 'finish'):
             with self.subTest(action=action):

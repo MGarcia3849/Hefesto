@@ -15,11 +15,13 @@ from tests.test_workspaces import GROUP, topic
 
 ADDITIONS = """## Fase 2 — Cambios solicitados
 - [ ] TASK-002: Diseñar el calendario
+  - accept: La persona verá el calendario con botones azules para avanzar de mes.
   - verify: `python -m unittest tests.test_calendar`
   - files: src/calendar.py
   - role: visual
   - size: S
 - [ ] TASK-003: Implementar el calendario
+  - accept: El botón anterior también permitirá volver al mes previo.
   - verify: `python -m unittest tests.test_calendar`
   - files: src/calendar.py
   - role: runner
@@ -87,6 +89,12 @@ class PlannedTests(OpsCase):
                          'diseñador gráfico (Claude Sonnet)', 'desarrollador (Codex Luna)',
                          'skills: calendar-skill', 'Comprobación:', 'tests.test_calendar'):
             self.assertIn(expected, text)
+        self.assertIn('📌 Fase 2', text)
+        self.assertIn('↳ Qué hará:', text)
+        self.assertIn('castellano sencillo y natural', self.adapter.run.call_args.args[0].prompt)
+        tasks_reply = self.say('/tasks')
+        self.assertIn('TASK-002', tasks_reply)
+        self.assertIn('botones azules', tasks_reply)
         self.assertEqual([row[0]['text'] for row in messages[0]['reply_markup']['inline_keyboard']],
                          ['✅ Adelante', '✏️ Corregir'])
         self.assertEqual(len(op['scope']['planned_changes']['tasks']), 2)

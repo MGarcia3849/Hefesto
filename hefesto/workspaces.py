@@ -367,6 +367,78 @@ def project_status(project: Project) -> str:
     return '\n'.join(lines)
 
 
+def _phase_description(task) -> str:
+    from hefesto import guard
+
+    value = task.accept or task.scope
+    value = ' '.join(guard.redact(value).split())
+    if len(value) > 220:
+        value = value[:221].rsplit(' ', 1)[0].rstrip(' ,;:.') + '…'
+    if 'animation' in task.requires_approval and 'animaci' not in value.casefold():
+        value = (value + ' (🎞️ incluye animación)').strip()
+    return value
+
+
+def format_phases(project: Project, *, detailed: bool = False) -> str:
+    from hefesto import roadmap
+
+    try:
+        board = roadmap.load_valid(project.path)
+    except (HefestoError, OSError, ValueError):
+        return ''
+    if not board.tasks:
+        return ''
+    groups = [(phase, [task for task in board.tasks if task.phase == phase])
+              for phase in dict.fromkeys(task.phase for task in board.tasks)]
+    done_phases = sum(bool(tasks) and all(task.marker == 'x' for task in tasks) for _, tasks in groups)
+    total, remaining = len(groups), len(groups) - done_phases
+    done_tasks = sum(task.marker == 'x' for task in board.tasks)
+    if detailed:
+        lines = [f'📋 Fases de {project.id}: {done_phases}/{total} hechas · {remaining} por terminar '
+                 f'({done_tasks}/{len(board.tasks)} tareas)']
+        show = groups
+        if total > 10 and len(board.tasks) > 30:
+            completed = [i for i, (_, tasks) in enumerate(groups) if all(t.marker == 'x' for t in tasks)]
+            collapse = completed[:-3]
+            if collapse:
+                lines.append(f'✅ {len(collapse)} fases anteriores completadas '
+                             f'({sum(len(groups[i][1]) for i in collapse)} tareas)')
+                show = [item for i, item in enumerate(groups) if i not in collapse]
+        for phase, tasks in show:
+            phase_done = all(task.marker == 'x' for task in tasks)
+            icon = '⛔' if any(t.marker == '!' for t in tasks) else '✅' if phase_done else (
+                '🔄' if any(t.marker == '~' for t in tasks) or any(t.marker == 'x' for t in tasks) else '⬜')
+            lines.append(f'{icon} {phase}')
+            for task in tasks:
+                icon = {'x': '✅', '~': '🔄', '!': '⛔', ' ': '⬜'}[task.marker]
+                lines.append(f'  {icon} {task.id}: {task.title}')
+                desc = _phase_description(task)
+                if task.marker != 'x' and desc:
+                    lines.append(f'     ↳ {desc}')
+        lines.append('✏️ Si quieres cambiar, añadir o quitar algo en alguna fase, dímelo aquí mismo y ajusto el plan.')
+        return '\n'.join(lines)
+    header = (f'✅ Todas las fases terminadas ({total}/{total})' if remaining == 0 else
+              f'Fases: {done_phases}/{total} hechas · {remaining} por terminar')
+    lines = [header]
+    show = groups
+    if total > 8:
+        completed = [i for i, (_, tasks) in enumerate(groups) if all(t.marker == 'x' for t in tasks)]
+        collapse = completed[:-2]
+        if collapse:
+            lines.append(f'✅ {len(collapse)} fases anteriores completadas')
+            show = [item for i, item in enumerate(groups) if i not in collapse]
+    for phase, tasks in show:
+        phase_done = all(task.marker == 'x' for task in tasks)
+        icon = '⛔' if any(t.marker == '!' for t in tasks) else '✅' if phase_done else (
+            '🔄' if any(t.marker == '~' for t in tasks) or any(t.marker == 'x' for t in tasks) else '⬜')
+        active = next((t for t in tasks if t.marker in ('~', '!')), None)
+        lines.append(f'{icon} {phase} — {sum(t.marker == "x" for t in tasks)}/{len(tasks)} tareas'
+                     + (f'; {active.id}: {active.title}' if active else ''))
+    if remaining:
+        lines.append('Di «qué va a hacer en cada fase» (o /tasks) para ver el detalle y cambiar algo si quieres.')
+    return '\n'.join(lines)
+
+
 def has_desktop() -> bool:
     ssh = bool(os.environ.get("SSH_CONNECTION") or os.environ.get("SSH_CLIENT"))
     wsl = bool(os.environ.get("WSL_DISTRO_NAME") or os.environ.get("WSL_INTEROP")

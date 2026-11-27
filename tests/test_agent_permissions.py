@@ -112,7 +112,8 @@ class AgentPermissionsTests(HefestoTestCase):
 
     def test_each_toolchain_is_detected_independently(self) -> None:
         cases = {
-            "pubspec.yaml": ("flutter test", "flutter analyze", "flutter build", "dart test", "dart analyze"),
+            "pubspec.yaml": ("flutter test", "flutter analyze", "flutter build", "dart test", "dart analyze",
+                             "dart compile", "dart format", "dart fix"),
             "package.json": tuple(f"{manager} {command}" for manager in ("npm", "pnpm", "yarn")
                                   for command in ("test", "run test", "run lint", "run build"))
                             + ("npx --no-install vitest run", "npx --no-install jest"),
@@ -130,6 +131,9 @@ class AgentPermissionsTests(HefestoTestCase):
                 tools = allowed_tools("forge", self.project)
                 for command in commands:
                     self.assertIn(f"Bash({command}:*)", tools)
+                if marker == "pubspec.yaml":
+                    for dangerous in ("dart run", "dart pub"):
+                        self.assertFalse(self.read_command_covered(dangerous, tools))
                 (self.project / marker).unlink()
 
     def test_current_python_interpreter_is_supported(self) -> None:
