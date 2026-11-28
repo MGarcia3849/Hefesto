@@ -298,7 +298,9 @@ def run(project: Path, role: str, instruction: str, task_id: str | None = None, 
                             "diff al terminar la delegación.")
         else:
             instruction += "\n\n" + approval.STATIC_RULE
-    motion_base = data.get("task_base") or "HEAD"
+    current_task = (data.get("status") == "IN_PROGRESS"
+                    and (task is None or data.get("current_task_id") == task.id))
+    motion_base = (data.get("task_base") or "HEAD") if current_task else "HEAD"
     eff_task_run_id = task_run_id if task_run_id is not None else ctx_task_run_id
     authors = _author_providers(project, role, eff_task_run_id) if role == "reviewer" else set()
     hops: list[Hop] = []

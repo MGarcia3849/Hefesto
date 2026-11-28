@@ -248,7 +248,7 @@ def _sync_prior_phase_branches(project: Path, workdir: Path, cfg: config.Config,
     for dep_branch in candidates:
         if git(workdir, "merge-base", "--is-ancestor", dep_branch, "HEAD", check=False).returncode == 0:
             continue
-        dirty = [p for p in dirty_paths(workdir, include_control=True) if not is_control_path(p)]
+        dirty = dirty_paths(workdir)
         if dirty:
             raise HefestoError(f"No se puede sincronizar {dep_branch}: worktree sucio ({', '.join(dirty)}).",
                                EXIT_CONFLICT)

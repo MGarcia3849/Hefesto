@@ -328,6 +328,7 @@ def done(project: Path, task_id: str) -> tuple[int, str]:
         )
         data = state.transition(data, "COMPLETED" if all_done else "IDLE")
         data.update({"current_task_id": None, "active_role": None, "started_role": None, "attempts": 0, "last_error": None,
+                     "task_base": None,
                      "error_history": [], "review": None, "last_failure": None, "last_checkpoint": commit, "evidence_head": head,
                      "next_action": "hefesto finish" if all_done else "hefesto next"})
         state.save(project, data)

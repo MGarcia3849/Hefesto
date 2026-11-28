@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from unittest import mock
 
-from hefesto import acceptance, config, gitops, roadmap
+from hefesto import acceptance, config, gitops, roadmap, router, state, workflow
 from hefesto.adapters.claude_permissions import allowed_tools
 from hefesto.util import EXIT_CONFLICT, HefestoError
 from tests.helpers import HefestoTestCase, git
@@ -109,6 +109,62 @@ class PhaseBranchSyncTests(HefestoTestCase):
         tools = allowed_tools("runner", self.project)
         self.assertIn("Bash(git rev-parse:*)", tools)
         self.assertIn("Bash(git merge-base:*)", tools)
+
+    def test_untracked_hefesto_logs_do_not_block_phase_sync(self) -> None:
+        self.prior_commit("src/late.py", "late\n")
+        log = self.project / ".hefesto/logs/ejemplo.log"
+        log.parent.mkdir(parents=True, exist_ok=True)
+        log.write_text("diagnóstico local\n", encoding="utf-8")
+        self.sync()
+        self.assertEqual((self.project / "src/late.py").read_text(), "late\n")
+
+    def test_unblock_clears_task_base(self) -> None:
+        data = state.load(self.project)
+        data = state.transition(data, "IN_PROGRESS")
+        data["current_task_id"] = "TASK-002"
+        data["task_base"] = "deadbeef"
+        data = state.transition(data, "BLOCKED_NEED_ARCHITECT_REVIEW")
+        state.save(self.project, data)
+        with mock.patch("hefesto.workflow.util.require_tty"):
+            workflow.unblock(self.project, "TASK-002", "reanudar")
+        self.assertIsNone(state.load(self.project).get("task_base"))
+
+    def test_done_clears_task_base(self) -> None:
+        code, out, err = self.cli("start", "TASK-002")
+        self.assertEqual(code, 0, out + err)
+        code, out, err = self.cli("review", "TASK-002", "--verdict", "pass", "--author", "gemini",
+                                  "--reviewer", "claude:sonnet")
+        self.assertEqual(code, 0, out + err)
+        code, out, err = self.cli("done", "TASK-002")
+        self.assertEqual(code, 0, out + err)
+        self.assertIsNone(state.load(self.project).get("task_base"))
+
+    def test_router_uses_head_when_idle_and_task_base_for_current_run(self) -> None:
+        from hefesto.adapters.base import AdapterResult
+
+        base = git(self.project, "rev-parse", "HEAD")
+        page = self.project / "src" / "late.css"
+        page.parent.mkdir(parents=True, exist_ok=True)
+        page.write_text("@keyframes old { from { opacity: 0 } }\n", encoding="utf-8")
+        git(self.project, "add", "src/late.css")
+        git(self.project, "commit", "-q", "-m", "historical motion")
+        adapter = mock.Mock()
+        adapter.run.return_value = AdapterResult(True, "gemini", "model", "ok", None, {}, "")
+
+        def invoke(status: str):
+            with mock.patch.object(router, "_task_context", return_value=(None, None,
+                     {"task_base": base, "status": status, "current_task_id": "TASK-002"},
+                     self.project, None)), \
+                 mock.patch.object(router.preflight, "ensure", return_value=(True, "ok")), \
+                 mock.patch.object(router.packet, "build", return_value=mock.Mock(text="prompt")), \
+                 mock.patch.object(router.packet, "save", return_value=self.project / "packet.md"), \
+                 mock.patch.object(router.adapters, "get", return_value=adapter), \
+                 mock.patch("hefesto.router._record"), mock.patch("hefesto.router.log.record"), \
+                 mock.patch("hefesto.router.quota.record_call"):
+                return router.run(self.project, "runner", "hazlo", entries=["gemini"])
+
+        self.assertEqual(invoke("IDLE").code, 0)
+        self.assertNotEqual(invoke("IN_PROGRESS").code, 0)
 
     def test_finish_skips_rebase_only_when_main_has_not_advanced(self) -> None:
         helper = FinishChainTests()

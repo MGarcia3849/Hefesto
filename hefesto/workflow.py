@@ -217,6 +217,7 @@ def unblock(project: Path, task_id: str, note: str, yes: bool = False) -> str:
         roadmap.set_marker(roadmap.roadmap_path(project), task_id, " ")
         data = state.transition(data, "IDLE")
         data.update({"current_task_id": None, "active_role": None, "started_role": None, "attempts": 0, "run_id": None,
+                     "task_base": None,
                      "error_history": [], "last_failure": None, "next_action": "hefesto next"})
         state.save(project, data)
         append_decision(project, f"Desbloqueo de {task_id}", note)
