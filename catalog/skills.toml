@@ -206,3 +206,30 @@ commit = "76aaa77df6adc5b889e689007bf99b9a4f74af34"
 path = "skills/verification-loop"
 license = "MIT"
 roles = ["runner", "forge"]
+
+[skills.game-ui-ux]
+kind = "skill"
+source = "gamedev-skills/awesome-gamedev-agent-skills"
+commit = "c6ca6c41c839b68319ffc08430b99ab768debc32"
+path = "skills/disciplines/game-ui-ux"
+license = "Apache-2.0"
+roles = ["core", "visual", "reviewer"]
+kinds = ["app", "web"]
+
+[skills.game-feel]
+kind = "skill"
+source = "gamedev-skills/awesome-gamedev-agent-skills"
+commit = "c6ca6c41c839b68319ffc08430b99ab768debc32"
+path = "skills/disciplines/game-feel"
+license = "Apache-2.0"
+roles = ["visual"]
+kinds = ["app", "web"]
+
+[skills.audio-design]
+kind = "skill"
+source = "gamedev-skills/awesome-gamedev-agent-skills"
+commit = "c6ca6c41c839b68319ffc08430b99ab768debc32"
+path = "skills/disciplines/audio-design"
+license = "Apache-2.0"
+roles = ["runner", "visual"]
+kinds = ["app", "web"]

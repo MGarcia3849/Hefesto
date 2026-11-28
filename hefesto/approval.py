@@ -33,7 +33,7 @@ APPROVAL_KEYS = ("id", "proposal", "project", "page", "kind", "effect", "sha256"
 FINDING_KEYS = ("path", "effect", "evidence", "fingerprint")
 GATE_STAGES = ("design-pass", "delegation", "checkpoint", "finish", "deploy")
 AGENT_ENV = ("HEFESTO_ROLE", "CLAUDECODE", "GEMINI_CLI")
-MOTION_SKILLS = ("hefesto-skill-motion-system",)
+MOTION_SKILLS = ("hefesto-skill-motion-system", "game-feel")
 STATIC_RULE = ("Mantén el diseño estático; conserva el movimiento existente y no añadas animación, vídeo, "
                "motion graphics ni 3D sin aprobación humana específica.")
 
@@ -251,7 +251,7 @@ _DEPENDENCY_CACHES = {"node_modules", ".dart_tool", ".gradle", "Pods", ".venv", 
                       "__pycache__", ".pub-cache", "intermediates", ".transforms", ".cxx", "kotlin",
                       "tmp", ".cache", ".angular", ".turbo", ".parcel-cache",
                       # Cachés internas de `flutter test` (kernels .dill), detectadas en Q-ASES.
-                      "test_cache", "unit_test_assets"}
+                      "test_cache", "unit_test_assets", "wrapper"}
 _MAX_UNTRACKED_TEXT = 5 * 1024 * 1024
 
 
@@ -480,7 +480,8 @@ def load_motion_baseline(project: Path, task_id: str) -> frozenset[tuple[str, in
 
 
 def motion_findings(project: Path, workdir: Path, base: str, stage: str, *,
-                    preexisting: frozenset[tuple[str, int, int]] | None = None) -> list[dict[str, Any]]:
+                    preexisting: frozenset[tuple[str, int, int]] | None = None,
+                    check_ignored: bool = True) -> list[dict[str, Any]]:
     if stage not in GATE_STAGES:
         raise HefestoError(f"Etapa de movimiento desconocida: {stage}.", EXIT_INPUT)
     path = "<git o registro>"
@@ -495,7 +496,9 @@ def motion_findings(project: Path, workdir: Path, base: str, stage: str, *,
         staged = gitops.git(workdir, "diff", "--no-ext-diff", "--no-renames", "--cached",
                             "--name-only", "-z", base, "--")
         # Solo se eximen cachés de dependencias/herramientas que git realmente ignora.
-        others = gitops.git(workdir, "ls-files", "--others", "-z")
+        others_args = (("ls-files", "--others", "-z") if check_ignored else
+                       ("ls-files", "--others", "--exclude-standard", "-z"))
+        others = gitops.git(workdir, *others_args)
         ignored_result = gitops.git(workdir, "ls-files", "--others", "--ignored", "--exclude-standard", "-z")
         ignored = set(filter(None, ignored_result.stdout.split("\0")))
         untracked = set(filter(None, others.stdout.split("\0")))
@@ -583,8 +586,9 @@ def motion_findings(project: Path, workdir: Path, base: str, stage: str, *,
 
 def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume: bool = False, *,
          preexisting: frozenset[tuple[str, int, int]] | None = None,
-         tasks: list[Any] | None = None) -> list[dict[str, Any]]:
-    findings = motion_findings(project, workdir, base, stage, preexisting=preexisting)
+         tasks: list[Any] | None = None, check_ignored: bool = True) -> list[dict[str, Any]]:
+    findings = motion_findings(project, workdir, base, stage, preexisting=preexisting,
+                               check_ignored=check_ignored)
     covered: dict[str, list[str]] = {}
     for finding in findings:
         owner_kinds = set()

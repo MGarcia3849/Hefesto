@@ -1,0 +1,72 @@
+{
+  "attempts": 1,
+  "base_commit": "f185bd95e4d7552297ca184026d5bb1a20250bb6",
+  "branch": "hefesto/fase-72-deploy-limpio-tras-finish-en-flutter-android-y-skills-agnosticas-de-gamedev-skills",
+  "commit": "83b5d36c61a133f972e740b3f3b14f6319fc153e",
+  "contract": [],
+  "created_at": "2026-11-28T17:07:10+00:00",
+  "files": [
+    {
+      "path": "catalog/skills.toml",
+      "sha256": "5c4a6e9694b3a5bb41c6e1d67c03fca438a3fb21cbfe5a015055d60313a21482"
+    },
+    {
+      "path": "hefesto/approval.py",
+      "sha256": "bc0ddb20d24d4eaa55e488a6fe8d0f2764aebc593b6bc12be4f81e25c7d2df5e"
+    },
+    {
+      "path": "hefesto/delivery.py",
+      "sha256": "334c6d849ac304cf70d45bbecdd2798b7fd2e9d65be2b573deca9b1f52d6b0ba"
+    },
+    {
+      "path": "tests/test_deploy_telegram_flutter.py",
+      "sha256": "4338746c52d29538e444b70ca63c9846e2678c3faac1e0b10bda0a1d35f4c699"
+    }
+  ],
+  "phase": "Fase 72 — Deploy limpio tras `finish` en Flutter/Android y skills agnósticas de `gamedev-skills`",
+  "prev_sha256": "852c668c3e2b5853c7cb0abaf3116148a74d5a4a76fdc06f1470b1de694a41fb",
+  "prev_task_id": "TASK-7103",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-28T17:04:41+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision cruzada Gemini (ed9d942a20cf): wrapper en _DEPENDENCY_CACHES, game-feel en MOTION_SKILLS, check_ignored=True por defecto usado en _deploy para main COMPLETED, y game-ui-ux/game-feel/audio-design en catalog/skills.toml. 182 tests OK y lint OK.",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "ed9d942a20cf",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "4492dd2b7fca",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "ed9d942a20cf",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 245,
+  "task_id": "TASK-7201",
+  "title": "Eximir artefactos ignorados (`gradle/wrapper` y compilaciones previas) al desplegar un proyecto `COMPLETED` en `main` y añadir `game-ui-ux`, `game-feel` y `audio-design` (Apache-2.0, commit fijado) al catálogo de Hefesto",
+  "verify": {
+    "command": "python -m unittest tests.test_deploy_telegram_flutter tests.test_motion_gate_android tests.test_motion_gate_robust tests.test_addon_approval tests.test_skill_catalog tests.test_addon_visual && python tools/dev.py lint",
+    "duration_seconds": 139.407,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-7201-a1-2026-11-28T170701+0000.log",
+    "output_summary": "Ámbito exacto de aprobación:\n  project: proyecto-ba0ba36ab027\n  page: web/index.html\n  kind: web\n  effect: video\n  id: PROP-1DD06F6A24A7\n  sha256: 546449e7926c58657ca94a43a1e42e656208734a23e02175e8453d39f35a2be0\n  description: Latido del aviso urgente\nlint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (184 ficheros Python)\n.....Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.............................................................................................................................................................................\n----------------------------------------------------------------------\nRan 182 tests in 129.938s\n\nOK",
+    "sha256": "30dde23e2182ffc376a7853cac9d481b475c244a3f61b8bb36beffbf0943b5f0",
+    "trust": "human"
+  }
+}

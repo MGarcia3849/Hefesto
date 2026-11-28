@@ -287,7 +287,8 @@ def _deploy(project: Path, phase: str | None, cwd: Path, *, approved_channel: st
                                  gitops.out(project, "merge-base", gitops.main_branch(project, cfg), closure.branch))
     tasks = [t for t in roadmap.load_valid(project).tasks if t.phase_slug == closure.slug]
     for kind in {task.kind for task in tasks} or {"code"}:
-        approval.gate(project, cwd, base, kind, "deploy", tasks=tasks)
+        approval.gate(project, cwd, base, kind, "deploy", tasks=tasks,
+                      check_ignored=(closure.branch != gitops.main_branch(project, cfg)))
     security_report = security.gate(project, cwd, base, "deploy")
     warnings = security.warning_text(security_report)
     if warnings:

@@ -193,3 +193,82 @@ class TelegramCompletedDeployTests(OpsCase):
         with mock.patch("hefesto.delivery.deploy") as deploy, self.assertRaises(HefestoError):
             ops().default_executor(approved)
         deploy.assert_not_called()
+
+    def test_completed_main_deploy_ignores_flutter_build_and_gradle_wrapper_artifacts(self) -> None:
+        from hefesto import delivery
+        from tests.helpers import git
+
+        self.prepare_completed_main(completed=True)
+        (self.project / ".hefesto" / "deploy.toml").write_text(
+            '[target]\nname="test"\nenvironment="test"\ncommand=["python","-c","pass"]\n',
+            encoding="utf-8")
+        (self.project / ".gitignore").write_text(
+            "build/web/\nandroid/gradle/wrapper/gradle-wrapper.jar\n", encoding="utf-8")
+        git(self.project, "add", ".gitignore")
+        git(self.project, "commit", "-q", "-m", "ignorar artefactos Flutter y Gradle")
+        web_output = self.project / "build" / "web" / "main.dart.js"
+        wrapper = self.project / "android" / "gradle" / "wrapper" / "gradle-wrapper.jar"
+        web_output.parent.mkdir(parents=True)
+        wrapper.parent.mkdir(parents=True)
+        web_output.write_text("AnimationController animation: spin", encoding="utf-8")
+        wrapper.write_bytes(b"AnimationController animation: spin")
+        delivery.authorize(self.project, "deploy", yes=True)
+
+        result = delivery.deploy(self.project)
+
+        self.assertTrue(result.ok, result)
+
+    def test_completed_main_deploy_still_blocks_versioned_and_nonignored_motion(self) -> None:
+        from hefesto import approval, delivery
+        from hefesto.util import HefestoError
+        from tests.helpers import git
+
+        self.prepare_completed_main(completed=True)
+        base = git(self.project, "rev-parse", "HEAD")
+        motion = self.project / "web" / "motion.css"
+        motion.parent.mkdir(exist_ok=True)
+        motion.write_text(".x { animation: spin 1s; }\n", encoding="utf-8")
+        delivery.authorize(self.project, "deploy", yes=True)
+        # A nonignored untracked source remains covered by the gate.
+        with self.assertRaises(HefestoError):
+            approval.gate(self.project, self.project, base, "web", "deploy", check_ignored=False)
+        with self.assertRaises(HefestoError):
+            delivery.deploy(self.project)
+        # Staging the same motion source exercises the versioned diff path too.
+        git(self.project, "add", str(motion))
+        with self.assertRaises(HefestoError):
+            delivery.deploy(self.project)
+
+    def test_game_skills_catalog_and_game_feel_approval_gate(self) -> None:
+        from hefesto import approval, roadmap, skill_catalog
+
+        entries = skill_catalog.load()
+        expected = {
+            "game-ui-ux": ("skills/disciplines/game-ui-ux", ("core", "visual", "reviewer")),
+            "game-feel": ("skills/disciplines/game-feel", ("visual",)),
+            "audio-design": ("skills/disciplines/audio-design", ("runner", "visual")),
+        }
+        for name, (path, roles) in expected.items():
+            with self.subTest(skill=name):
+                self.assertEqual(entries[name].source, "gamedev-skills/awesome-gamedev-agent-skills")
+                self.assertEqual(entries[name].commit, "c6ca6c41c839b68319ffc08430b99ab768debc32")
+                self.assertEqual(entries[name].path, path)
+                self.assertEqual(entries[name].license, "Apache-2.0")
+                self.assertEqual(entries[name].roles, roles)
+                self.assertEqual(entries[name].kinds, ("app", "web"))
+
+        task = roadmap.parse_text("""# ROADMAP
+
+## Fase 1 — Juego
+- [ ] TASK-001: Ajustar respuesta
+  - verify: `true`
+  - files: web/game.css
+  - role: visual
+  - size: S
+  - kind: web
+""").get("TASK-001")
+        self.assertFalse(approval.skill_allowed(self.project, task, "game-feel"))
+        proposal = approval.propose(self.project, "web/game.css", "web", "animation", "Ajustar game feel")
+        with tty(True, ["s"]):
+            approval.approve(self.project, proposal["id"])
+        self.assertTrue(approval.skill_allowed(self.project, task, "game-feel"))
