@@ -1,0 +1,86 @@
+{
+  "attempts": 1,
+  "base_commit": "150a3376865b2696a63babf2d4602fc327d643e3",
+  "branch": "hefesto/fase-73-programa-hefesto-3-0-prometeo-1-0-auditoria-base-catalogo-de-39-candidatos-adrs-y-matriz-de-regresion-spec-fase-41",
+  "commit": "b50324bcef2c91c444e18f94d2af9dec6d139fd3",
+  "contract": [],
+  "created_at": "2026-11-28T20:11:33+00:00",
+  "files": [
+    {
+      "path": "docs/program/ADRS.md",
+      "sha256": "f6c65749ed72c923b556434d38093bac7df0dc6e9ef83f8721955a5013a2ffd3"
+    },
+    {
+      "path": "docs/program/BASELINE_AUDIT.md",
+      "sha256": "215b8c34c1a9bc6d20653159170fe8d277a6e571bc9015e48f744a79a28e5c86"
+    },
+    {
+      "path": "docs/program/CANDIDATES_CATALOG.md",
+      "sha256": "bc75e376e0e85e52c079754282721c2984c7c3613f8bfa0f4ad16a6223a80209"
+    },
+    {
+      "path": "docs/program/MASTER_PROGRESS.md",
+      "sha256": "301e3eddc285e8d0c038429403c2bf2f6343c61d4fbba114e915bf64381ae884"
+    },
+    {
+      "path": "docs/program/REGRESSION_MATRIX.md",
+      "sha256": "fd7332c8137d4f16684be7e89bfabf5a916bcfeaec96e47da8f6e5143d5c46b5"
+    },
+    {
+      "path": "tests/test_program_baseline_docs.py",
+      "sha256": "be077478b9ae14496d0153d94a7427a4927038ac184a2d42d193d41b6e3bcc40"
+    }
+  ],
+  "phase": "Fase 73 — Programa Hefesto 3.0 + Prometeo 1.0: auditoría base, catálogo de 39 candidatos, ADRs y matriz de regresión (Spec Fase 41)",
+  "prev_sha256": "10af1594d1e6863e9b39193a2861462088153c4dcb8a96f2af6a854da83eab70",
+  "prev_task_id": "TASK-7201",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-28T20:11:28+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: 39 fichas SPDX verificadas, 5 ADRs, 9 categorias, tracker maestro y 5 tests OK",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "5bdfea776622",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "0bcdfd523620",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "c35dca8ebfc4",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "5bdfea776622",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 246,
+  "task_id": "TASK-7301",
+  "title": "Documentar la auditoría base real de Hefesto, fichas verificadas de los 39 candidatos GitHub, 5 ADRs de arquitectura, matriz de regresión de 9 categorías e informe maestro persistente de avance",
+  "verify": {
+    "command": "python -m unittest tests.test_program_baseline_docs && python tools/dev.py lint",
+    "duration_seconds": 2.149,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-7301-a1-2026-11-28T201131+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (185 ficheros Python)\n.....\n----------------------------------------------------------------------\nRan 5 tests in 0.004s\n\nOK",
+    "sha256": "d14dc65833bfa0b896ce7fa86949297b260061cafa3c52ee2c4b6ec76c3aad6e",
+    "trust": "human"
+  }
+}
