@@ -1,0 +1,68 @@
+{
+  "attempts": 1,
+  "base_commit": "60c2c61ad7abea46fb6f7480d4a7d0053db941e3",
+  "branch": "hefesto/fase-74-coordinador-maestro-y-orquestacion-multirrepositorio-spec-fase-42",
+  "commit": "c70c03d329e70f4588233dac829eef2479576693",
+  "contract": [],
+  "created_at": "2026-11-28T23:22:09+00:00",
+  "files": [
+    {
+      "path": "docs/program/program.toml",
+      "sha256": "7d4b0fa1e1caf438deec95491c345a12972d528dad08357dda0ee03e6db33c1f"
+    },
+    {
+      "path": "hefesto/cli.py",
+      "sha256": "a44c82c08a1a24d79d965a6475a29170cba2e4010bb4edbe76086ba3e2ce4b9c"
+    },
+    {
+      "path": "hefesto/program.py",
+      "sha256": "435fb2d10adef1d71d2a861bcfba120ddf658265282dbe1138b8594148dc70e3"
+    }
+  ],
+  "phase": "Fase 74 — Coordinador maestro y orquestación multirrepositorio (Spec Fase 42)",
+  "prev_sha256": "b71810265b22a4283fce187f6736a06e1cdeb7269d50bc574dbef0078f861696",
+  "prev_task_id": "TASK-7401",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-28T23:21:53+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: program.py, cli.py, program.toml conformes con contrato 61/61 + foundation 22/22 y lint OK",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "e78b93f21605",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "d2f2f5263551",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "e78b93f21605",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 248,
+  "task_id": "TASK-7402",
+  "title": "Implementar coordinador multirrepositorio `hefesto/program.py`, CLI `hefesto program` y manifiesto del programa `docs/program/program.toml`",
+  "verify": {
+    "command": "python -m unittest tests.test_program_coordinator tests.test_foundation && python tools/dev.py lint",
+    "duration_seconds": 13.856,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-7402-a1-2026-11-28T232207+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (187 ficheros Python)\n...................................................................................\n----------------------------------------------------------------------\nRan 83 tests in 11.431s\n\nOK",
+    "sha256": "d79ba510672297a546ee48d06b23c540a387edf0328305695726ced6bcf7ccab",
+    "trust": "human"
+  }
+}
