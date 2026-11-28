@@ -79,14 +79,26 @@ def _fingerprint(project: Path) -> tuple[object, ...]:
             _done_count(project), notes)
 
 
-def _pending_role(project: Path) -> tuple[str | None, str]:
+def _next_eligible_task(rm: roadmap.Roadmap, eligible_tasks: list[str] | None) -> tuple[roadmap.Task | None, str]:
+    if eligible_tasks is None:
+        return roadmap.next_task(rm)
+    eligible = set(eligible_tasks)
+    for task in rm.tasks:
+        if task.marker == " " and task.id in eligible and not roadmap.dependencies_done(rm, task):
+            return task, "ok"
+    return None, "sin tareas elegibles pendientes"
+
+
+def _pending_role(project: Path, eligible_tasks: list[str] | None = None) -> tuple[str | None, str]:
     """Rol que toca ahora (o None si no hay trabajo) y el motivo."""
     data = state.load(project)
     if data["status"] == "BLOCKED_NEED_ARCHITECT_REVIEW":
         return None, f"{data['current_task_id']} bloqueada: se necesita `hefesto unblock`"
     if data["status"] == "IN_PROGRESS":
+        if eligible_tasks is not None and data.get("current_task_id") not in eligible_tasks:
+            return None, f"tarea en curso {data.get('current_task_id')} fuera de eligible_tasks"
         return str(data.get("active_role") or "runner"), ""
-    task, reason = roadmap.next_task(roadmap.load_valid(project))
+    task, reason = _next_eligible_task(roadmap.load_valid(project), eligible_tasks)
     return (task.role, "") if task else (None, reason)
 
 
@@ -142,6 +154,7 @@ def _earliest_orchestrator_cooldown(cfg: config.Config, requested: str) -> str |
 def _run_deterministic_step(
     project: Path, cfg: config.Config, loop_id: str, max_turns: int | None = None,
     auto_fix_motion: bool = False, motion_authorized: bool = False,
+    eligible_tasks: list[str] | None = None,
 ) -> LoopResult:
     from hefesto import acceptance, evidence, trust, workflow
     from hefesto.util import atomic_write_json
@@ -154,13 +167,15 @@ def _run_deterministic_step(
 
     if data["status"] == "IN_PROGRESS":
         task_id = data["current_task_id"]
+        if eligible_tasks is not None and task_id not in eligible_tasks:
+            return LoopResult(EXIT_BLOCKED, f"La tarea en curso {task_id} no esta entre las tareas elegibles.", 0, 0)
         task = rm.get(task_id)
         if task is None:
             return LoopResult(EXIT_BLOCKED, f"Tarea {task_id} no encontrada en ROADMAP.", 0, 0)
     elif data["status"] == "BLOCKED_NEED_ARCHITECT_REVIEW":
         return LoopResult(EXIT_BLOCKED, "Circuit breaker: tarea bloqueada; se necesita intervención humana.", 0, 0)
     else:
-        task, reason = roadmap.next_task(rm)
+        task, reason = _next_eligible_task(rm, eligible_tasks)
         if task is None:
             code = EXIT_BLOCKED if "bloqueada" in reason else EXIT_OK
             return LoopResult(code, f"Sin trabajo: {reason}.", 0, 0)
@@ -335,7 +350,8 @@ def _run_deterministic_step(
 
 
 def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turns: int | None,
-        wait: bool, auto_fix_motion: bool = False, motion_authorized: bool = False) -> LoopResult:
+        wait: bool, auto_fix_motion: bool = False, motion_authorized: bool = False,
+        eligible_tasks: list[str] | None = None) -> LoopResult:
     cfg = config.load(project)
     requested = orchestrator or str(cfg.get("orchestrator", "default"))
     max_tasks = max_tasks or int(cfg.get("limits", "max_tasks_per_loop"))
@@ -353,7 +369,7 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
                 return LoopResult(EXIT_OK, "Parado por .hefesto/STOP (bórralo para volver a lanzar el loop).",
                                   completed, iterations)
             cfg = config.load(project)
-            role, reason = _pending_role(project)
+            role, reason = _pending_role(project, eligible_tasks=eligible_tasks)
             # Deliver a closed phase before moving on to a later pending phase. Delivery is opt-in
             # through persisted, project-local human authorization. A completed record is left
             # alone so a subsequent loop can continue with the next phase.
@@ -387,7 +403,7 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
             if completed >= max_tasks:
                 return LoopResult(EXIT_OK, f"Tope de {max_tasks} tareas alcanzado.", completed, iterations)
             if role is None:
-                code = EXIT_BLOCKED if "bloqueada" in reason else EXIT_OK
+                code = EXIT_BLOCKED if "bloqueada" in reason or "fuera de eligible_tasks" in reason else EXIT_OK
                 return LoopResult(code, f"Sin trabajo: {reason}.", completed, iterations)
             if not any(h.outcome.startswith("elegido") for h in router.plan_route(cfg, role, project=project)):
                 when = router.earliest_cooldown(cfg, role)
@@ -421,7 +437,8 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
                 before_fp = _fingerprint(project)
                 step_res = _run_deterministic_step(project, cfg, loop_id, max_turns=max_turns,
                                                    auto_fix_motion=auto_fix_motion,
-                                                   motion_authorized=motion_authorized)
+                                                   motion_authorized=motion_authorized,
+                                                   eligible_tasks=eligible_tasks)
                 log.record(project, "loop", {"loop_id": loop_id, "iteration": iterations, "orchestrator": "python",
                                              "run_id": new_run_id(), "success": step_res.code == EXIT_OK,
                                              "error_type": "quota" if step_res.code == EXIT_UNAVAILABLE else None,

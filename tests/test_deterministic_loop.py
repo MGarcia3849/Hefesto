@@ -587,6 +587,55 @@ class TestTelegramOpsIntegration(DeterministicLoopCase):
             self.ws_project = workspaces.add_project("demo", self.project)
         self.store = telegram_ops.Store(clock=lambda: 1000.0)
 
+    def test_pending_role_filters_eligible_tasks(self) -> None:
+        self.assertEqual(loop._pending_role(self.project, ["TASK-102"]),
+                         (None, "sin tareas elegibles pendientes"))
+
+    def test_run_skips_earlier_ineligible_pending_task(self) -> None:
+        roadmap_path = self.project / ".hefesto" / "ROADMAP.md"
+        roadmap_path.write_text(
+            "# ROADMAP\n\n## Fase 1 — Web\n"
+            "- [ ] TASK-101: Diferida\n  - verify: `true`\n  - role: runner\n  - size: S\n  - files: src/101.py\n"
+            "- [ ] TASK-102: Elegible\n  - verify: `true`\n  - role: runner\n  - size: S\n  - files: src/102.py\n", encoding="utf-8")
+        git(self.project, "add", ".hefesto/ROADMAP.md")
+        git(self.project, "commit", "-q", "-m", "two pending tasks")
+        task = roadmap.load_valid(self.project).get("TASK-102")
+        trust.approve_tasks(self.project, {task.id: trust.verify_hash(task.verify)}, channel="test")
+
+        def fake_router(proj, role, instruction, task_id=None, **kwargs):
+            run_id = workflow.new_run_id()
+            if role == "runner":
+                (proj / "src").mkdir(exist_ok=True)
+                (proj / "src" / "102.py").write_text("ok\n", encoding="utf-8")
+            result = AdapterResult(True, "codex", "default", "VEREDICTO: pass" if role == "reviewer" else "OK",
+                                   None, "{}", "log.txt")
+            log.record(proj, "runs", {"task_run_id": state.load(proj)["run_id"], "run_id": run_id,
+                                       "role": role, "model_id": "codex:default", "success": True})
+            return RunOutcome(util.EXIT_OK, run_id, result)
+
+        with mock.patch.object(router, "run", side_effect=fake_router), \
+                mock.patch.object(acceptance, "check_independence", return_value=None):
+            res = loop.run(self.project, "python", max_tasks=1, max_turns=6, wait=False,
+                           eligible_tasks=["TASK-102"])
+        self.assertEqual(res.code, util.EXIT_OK, res.message)
+        rm = roadmap.load_valid(self.project)
+        self.assertEqual(rm.get("TASK-101").marker, " ")
+        self.assertEqual(rm.get("TASK-102").marker, "x")
+
+    def test_in_progress_ineligible_task_blocks_without_delegating(self) -> None:
+        workflow.start(self.project, "TASK-101")
+        with mock.patch.object(router, "run") as mock_router:
+            res = loop.run(self.project, "python", max_tasks=1, max_turns=6, wait=False,
+                           eligible_tasks=["TASK-102"])
+        self.assertEqual(res.code, util.EXIT_BLOCKED)
+        mock_router.assert_not_called()
+
+    def test_confirmed_core_propagates_eligible_tasks(self) -> None:
+        fake_res = loop.LoopResult(util.EXIT_OK, "Completado", 1, 1)
+        with mock.patch("hefesto.loop.run", return_value=fake_res) as mock_loop:
+            telegram_ops._confirmed_core(self.project, "ejecuta", eligible_tasks=["TASK-102"])
+        self.assertEqual(mock_loop.call_args.kwargs["eligible_tasks"], ["TASK-102"])
+
     def test_confirmed_core_uses_python_when_default_is_python(self) -> None:
         config.set_setting(config.project_settings_path(self.project), ("orchestrator", "default"), "python")
 
@@ -687,6 +736,24 @@ class TestTelegramOpsIntegration(DeterministicLoopCase):
         with mock.patch("hefesto.telegram_ops._confirmed_core", return_value=fake_turn) as mock_core:
             telegram_ops.default_executor(op_running)
         self.assertTrue(mock_core.call_args.kwargs["motion_authorized"])
+
+    def test_default_executor_propagates_eligible_tasks(self) -> None:
+        config.set_setting(config.project_settings_path(self.project), ("orchestrator", "default"), "python")
+        op = self.store.create("run", self.ws_project, OWNER, GROUP, 10, instruction="ejecuta")
+        approved = self.store.approve(op["id"], OWNER, GROUP, 10)
+        self.store.execute(approved, lambda call: ok_result())
+        with self.store._lock():
+            data = self.store._read()
+            data["operations"][op["id"]]["status"] = "running"
+            data["operations"][op["id"]]["eligible_tasks"] = ["TASK-102"]
+            data["approved"][op["id"]] = telegram_ops._digest(data["operations"][op["id"]])
+            util.atomic_write_json(self.store.path, data)
+        op_running = self.store.get(op["id"])
+        fake_turn = {"success": True, "summary": "Ejecutado", "error_type": None,
+                     "error_class": None, "run_id": "r1", "provider": "python"}
+        with mock.patch("hefesto.telegram_ops._confirmed_core", return_value=fake_turn) as mock_core:
+            telegram_ops.default_executor(op_running)
+        self.assertEqual(mock_core.call_args.kwargs["eligible_tasks"], ["TASK-102"])
 
     def test_animation_approval_tasks_are_deferred_without_running_executor(self) -> None:
         for marker in (" ", "~"):

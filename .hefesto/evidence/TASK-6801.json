@@ -1,0 +1,68 @@
+{
+  "attempts": 1,
+  "base_commit": "d5565d25cdc3cdcfa31ff54361bb8ad9aa62ff13",
+  "branch": "hefesto/fase-68-respetar-eligible-tasks-en-el-loop-determinista-de-python",
+  "commit": "f047ee3d4e7562c205c6f06c47815d78a87dc065",
+  "contract": [],
+  "created_at": "2026-11-27T23:35:13+00:00",
+  "files": [
+    {
+      "path": "hefesto/loop.py",
+      "sha256": "06e2c070bfe057fc1b2c0f20c6ef1f5341ff868cf119a0495d19438d2f461d0f"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "f70b3f9c597c3d1e9321f6468e6c14be9de26b7e1e3f3ddc92a543eb0f0c49a2"
+    },
+    {
+      "path": "tests/test_deterministic_loop.py",
+      "sha256": "c53fdc213108ed12ccff898d010cfcb7f2836d81eda5c791d1be6bfea5199662"
+    }
+  ],
+  "phase": "Fase 68 — Respetar `eligible_tasks` en el loop determinista de Python",
+  "prev_sha256": "826df400733434ced594daf273d8f4e7df98266e27432e1e6cf54fe4bf6a3e35",
+  "prev_task_id": "TASK-6701",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-27T23:33:09+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revisor independiente Gemini aprobó: default_executor y _confirmed_core propagan eligible_tasks respetando inspect.signature, loop.run/_pending_role/_run_deterministic_step/_next_eligible_task saltan tareas diferidas y bloquean tareas IN_PROGRESS no elegibles con EXIT_BLOCKED sin delegar, 102 tests y lint OK sin tocar contratos.",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "78da14c46939",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "af65576192e3",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "78da14c46939",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 239,
+  "task_id": "TASK-6801",
+  "title": "Propagar y exigir `eligible_tasks` en `default_executor`, `_confirmed_core` y `loop.run` para no arrancar nunca tareas diferidas (movimiento, verify o fuera de plan)",
+  "verify": {
+    "command": "python -m unittest tests.test_deterministic_loop tests.test_telegram_autoapprove tests.test_telegram_autopilot tests.test_telegram_planned && python tools/dev.py lint",
+    "duration_seconds": 121.331,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-6801-a1-2026-11-27T233511+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.\n----------------------------------------------------------------------\nRan 102 tests in 118.974s\n\nOK",
+    "sha256": "def42ca609054ce497095c9993eec08350e20c3ea15f22c5e92f2e050d9c833c",
+    "trust": "human"
+  }
+}

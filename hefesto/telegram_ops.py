@@ -1654,17 +1654,19 @@ def verify_running(project_root: Path, op_id: str, action: str) -> dict:
 
 
 def _confirmed_core(root: Path, instruction: str, auto_fix_motion: bool = False,
-                    motion_authorized: bool = False) -> dict:
+                    motion_authorized: bool = False, eligible_tasks: list[str] | None = None) -> dict:
     """One orchestrator turn, retaining the loop's provider selection and permissions."""
     from hefesto import adapters, loop, providers, quota, sync
     from hefesto.adapters.base import Call
     from hefesto.workflow import new_run_id
 
     cfg = config.load(root)
-    if motion_authorized or cfg.get('orchestrator', 'default') == 'python' or loop._choose(cfg, 'auto') is None:
+    if motion_authorized or eligible_tasks is not None or cfg.get('orchestrator', 'default') == 'python' or loop._choose(cfg, 'auto') is None:
         loop_kwargs = {'auto_fix_motion': auto_fix_motion}
         if motion_authorized:
             loop_kwargs['motion_authorized'] = True
+        if eligible_tasks is not None:
+            loop_kwargs['eligible_tasks'] = eligible_tasks
         loop_res = loop.run(root, 'python', max_tasks=1, max_turns=6, wait=False, **loop_kwargs)
         success = loop_res.code == util.EXIT_OK
         error_type = None
@@ -1787,6 +1789,8 @@ def default_executor(op: dict) -> dict:
             core_kwargs = {'auto_fix_motion': bool(op.get('auto_fix_motion'))}
             if op.get('motion_authorized'):
                 core_kwargs['motion_authorized'] = True
+            if op.get('eligible_tasks') is not None:
+                core_kwargs['eligible_tasks'] = op['eligible_tasks']
             if callable(injected):
                 try:
                     inspect.signature(injected).bind(root, instruction, **core_kwargs)
