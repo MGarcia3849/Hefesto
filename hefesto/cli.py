@@ -1822,6 +1822,17 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-C", "--project", help="directorio del proyecto (por defecto, el actual)")
     sub = parser.add_subparsers(dest="command", metavar="COMANDO")
 
+    p = sub.add_parser("program", help="coordina un programa multirrepositorio desde un manifiesto fijado")
+    ps = p.add_subparsers(dest="program_cmd", required=True)
+    for action in ("validate", "status", "next", "sync-report"):
+        c = ps.add_parser(action)
+        c.add_argument("--manifest", default="docs/program/program.toml")
+        if action in ("status", "next"):
+            c.add_argument("--json", action="store_true")
+        if action == "next":
+            c.add_argument("--hardware", action="append", default=[])
+        c.set_defaults(func=cmd_program)
+
     p = sub.add_parser("init", help="inicializa Hefesto en un proyecto (idempotente)")
     p.add_argument("dir", nargs="?", help="directorio del proyecto")
     p.add_argument("--providers", help="proveedores externos autorizados, p. ej. gemini,codex ('' = ninguno)")
@@ -2328,6 +2339,34 @@ def cmd_bench(args: argparse.Namespace) -> int:
     if diff:
         print(bench.render_compare(diff))
     return int(any(r["status"] != "pass" for r in report["scenarios"]) or bool(diff and diff["critical"]))
+
+
+def cmd_program(args: argparse.Namespace) -> int:
+    from hefesto import program
+    root = _project(args)
+    raw = Path(args.manifest)
+    if raw.is_absolute() or ".." in raw.parts:
+        raise HefestoError("--manifest debe permanecer dentro del proyecto", EXIT_INPUT)
+    path = (root / raw).resolve()
+    if not path.is_relative_to(root.resolve()):
+        raise HefestoError("--manifest debe permanecer dentro del proyecto", EXIT_INPUT)
+    manifest = program.load_manifest(path)
+    if args.program_cmd == "validate":
+        print(manifest["id"])
+    elif args.program_cmd == "sync-report":
+        print(program.sync_report(root, manifest))
+    else:
+        state = program.load_state(root, manifest)
+        batch = program.next_batch(manifest, state, hardware=args.hardware or ()) if args.program_cmd == "next" else program.next_batch(manifest, state)
+        if args.program_cmd == "next":
+            data = batch
+        else:
+            data = {"program": manifest["id"], "repos": manifest["repos"], "tasks": state["tasks"], **batch}
+        if args.json:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+        else:
+            print(json.dumps(data, ensure_ascii=False, indent=2))
+    return EXIT_OK
 
 
 def main(argv: list[str] | None = None) -> int:

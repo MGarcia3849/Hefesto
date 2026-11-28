@@ -2181,8 +2181,8 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Implementación de producción en `hefesto/program.py` o `hefesto/cli.py`.
   - risks: Permitir dependencias circulares, `main` flotante o mezcla de estados entre repos.
   - accept: Incluye `ContractDefinitionTests` y tests de comportamiento verificando: carga y validación de manifiesto de programa (`program.toml`) con múltiples repositorios (`Hefesto`, `Prometeo`), `base_ref`, `pinned_core_version` SemVer (rechaza `main` o refs flotantes), tareas con `repo`, `depends_on` intra e inter-repositorio, `scope`, `out_of_scope`, `budget`, `requires_approval`; detección de ciclos y dependencias faltantes; selección determinista del siguiente lote ejecutable omitiendo tareas bloqueadas por hardware/aprobación sin detener tareas independientes; actualización atómica de estado, evidencia y recuperación tras fallo transitorio sin duplicar efectos; rechazo de rutas fuera de proyecto o secretos en estado/informes.
-- [ ] TASK-7402: Implementar coordinador multirrepositorio `hefesto/program.py`, CLI `hefesto program` y manifiesto del programa `docs/program/program.toml`
-  - verify: `python -m unittest tests.test_program_coordinator tests.test_cli && python tools/dev.py lint`
+- [x] TASK-7402: Implementar coordinador multirrepositorio `hefesto/program.py`, CLI `hefesto program` y manifiesto del programa `docs/program/program.toml`
+  - verify: `python -m unittest tests.test_program_coordinator tests.test_foundation && python tools/dev.py lint`
   - files: hefesto/program.py, hefesto/cli.py, docs/program/program.toml
   - role: runner
   - depends_on: TASK-7401
@@ -2190,7 +2190,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - parallel: false
   - scope: Implementar `hefesto/program.py`, registrar subcomando `program` (`status`, `validate`, `next`, `sync-report`) en `hefesto/cli.py` y crear `docs/program/program.toml` con el grafo real de `Hefesto` + `Prometeo`.
   - out_of_scope: Modificar `tests/test_program_coordinator.py` ni alterar subcomandos existentes de `hefesto`.
-  - risks: Romper parsing CLI existente; mitigar cubriendo `tests.test_cli` y manteniendo compatibilidad hacia atrás.
+  - risks: Romper parsing CLI existente; mitigar cubriendo `tests.test_foundation` y manteniendo compatibilidad hacia atrás.
   - accept: Pasa 100 % de `tests/test_program_coordinator.py`, `tests/test_cli.py` y `python tools/dev.py lint`; `hefesto program validate` y `hefesto program status` funcionan sobre `docs/program/program.toml`.
 
 ## Fase 75 — Puerta de viabilidad temprana: contratos de proveedor IA nube y validación Android sin PC (Spec Fase 43)
@@ -2245,7 +2245,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - risks: Acoplar Core a `subprocess`/rutas/Git del SO o romper compatibilidad de escritorio.
   - accept: Fija protocolos/interfaces puras sin dependencia de OS/CLI/Git, validación estricta del registro declarativo de herramientas (versión, licencia SPDX, plataforma, dependencias, entradas/salidas tipadas, requisitos de red/hardware, efectos, permisos, límites de recursos, riesgo, cancelación, verificación) y rechazo explícito de herramientas de shell genérico ilimitado.
 - [ ] TASK-7702: Implementar `hefesto/core/` incrementalmente con adaptadores de escritorio retrocompatibles
-  - verify: `python -m unittest tests.test_core_portable tests.test_contracts_release tests.test_cli && python tools/dev.py lint`
+  - verify: `python -m unittest tests.test_core_portable tests.test_contracts_release tests.test_foundation && python tools/dev.py lint`
   - files: hefesto/core/__init__.py, hefesto/core/interfaces.py, hefesto/core/registry.py, hefesto/core/desktop_adapters.py, contracts/v0.1.0/manifest.json
   - role: runner
   - depends_on: TASK-7701
@@ -2270,7 +2270,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - risks: Confundir descubrimiento con confianza o permitir replay de mensajes.
   - accept: Incluye escenarios positivos y negativos obligatorios: nodo desconocido rechazado, certificado revocado rechazado, replay rechazado, payload sobredimensionado rechazado, scope insuficiente rechazado, desactivación por defecto y revocación/olvido de nodos.
 - [ ] TASK-7802: Implementar `hefesto/connect.py` y subcomando `hefesto connect` con emparejamiento, identidad, revocación y transporte autenticado
-  - verify: `python -m unittest tests.test_connect_security tests.test_contracts_release tests.test_cli && python tools/dev.py lint`
+  - verify: `python -m unittest tests.test_connect_security tests.test_contracts_release tests.test_foundation && python tools/dev.py lint`
   - files: hefesto/connect.py, hefesto/cli.py, contracts/v0.1.0/manifest.json
   - role: runner
   - depends_on: TASK-7801
@@ -2470,7 +2470,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - risks: Permitir escalada de permisos o prompt injection desde documentación externa; mitigar tratando toda entrada como dato no confiable.
   - accept: Comprueba flujo completo proponer → auditar → generar contrato/SBOM → aprobar, y rechazos deterministas ante licencia incompatible, código remoto no revisado, herencia de permisos o capacidades maliciosas.
 - [ ] TASK-8602: Implementar `hefesto/tool_factory.py` y CLI `hefesto tools`
-  - verify: `python -m unittest tests.test_tool_factory tests.test_core_portable tests.test_cli && python tools/dev.py lint`
+  - verify: `python -m unittest tests.test_tool_factory tests.test_core_portable tests.test_foundation && python tools/dev.py lint`
   - files: hefesto/tool_factory.py, hefesto/cli.py
   - role: runner
   - depends_on: TASK-8601
