@@ -1,0 +1,72 @@
+{
+  "attempts": 1,
+  "base_commit": "29338c09860b2cdf7e27965013eaba1b7c397bb6",
+  "branch": "hefesto/fase-71-despliegue-seguro-desde-telegram-tras-finish-y-tolerancia-a-build-max-path-en-predeploy",
+  "commit": "10902d2adb2dceee14d3de4cb78e0bbf49efec84",
+  "contract": [],
+  "created_at": "2026-11-28T12:45:55+00:00",
+  "files": [
+    {
+      "path": "hefesto/delivery.py",
+      "sha256": "3bc4662867102d32e74e29acb37f53cf6b7a583af5f931611a01cf07dd9c6613"
+    },
+    {
+      "path": "hefesto/predeploy.py",
+      "sha256": "440e2bf754fac3fb1587ce2a3b24013d5c5c764c10be79efa188cbb8462accce"
+    },
+    {
+      "path": "hefesto/telegram_ops.py",
+      "sha256": "d14c0e7714339f0f09396646d28c2127adcad7644a841b4d00fb0cac093be73c"
+    },
+    {
+      "path": "tests/test_deploy_telegram_flutter.py",
+      "sha256": "e6932d1fe363f3a8a9ce28e5768de98bd84da002a1a1d0c13c76af01c5b502f3"
+    }
+  ],
+  "phase": "Fase 71 — Despliegue seguro desde Telegram tras `finish` y tolerancia a `build/` / `MAX_PATH` en `predeploy`",
+  "prev_sha256": "9f39455a4a9ce86bd79ad767cdfe15e7baa774a7226bced369d3d81edd4ff438",
+  "prev_task_id": "TASK-7001",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-28T12:44:08+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision cruzada Gemini (e3ee50bcbd17): predeploy omite build/.dart_tool/.gradle y tolera OSError en stat; delivery y telegram_ops permiten deploy en COMPLETED main con PIN y evidencia completa. 108 tests OK y lint OK.",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "e3ee50bcbd17",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "eead20da5738",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "e3ee50bcbd17",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 242,
+  "task_id": "TASK-7101",
+  "title": "Blindar `predeploy._files` ante directorios de compilación (`build/`, `.dart_tool/`, `.gradle/`) y errores `OSError` de `stat()`, y permitir `deploy` desde Telegram (con PIN) en proyectos `COMPLETED` ya integrados en `main`",
+  "verify": {
+    "command": "python -m unittest tests.test_deploy_telegram_flutter tests.test_predeploy tests.test_delivery_contract tests.test_telegram_barriers tests.test_telegram_ops && python tools/dev.py lint",
+    "duration_seconds": 103.77,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-7101-a1-2026-11-28T124552+0000.log",
+    "output_summary": ".Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.\n----------------------------------------------------------------------\nRan 108 tests in 101.504s\n\nOK",
+    "sha256": "a50ecf9eafa69552edbee832350e1ecea5b2760cd9d5a5f701cc5b0c4f8f4b98",
+    "trust": "human"
+  }
+}

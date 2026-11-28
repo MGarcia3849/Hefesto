@@ -1,0 +1,72 @@
+{
+  "attempts": 1,
+  "base_commit": "a6301e131f14551493ae3878b41ba3cec4ff4c93",
+  "branch": "hefesto/fase-71-despliegue-seguro-desde-telegram-tras-finish-y-tolerancia-a-build-max-path-en-predeploy",
+  "commit": "eab966457c6a221b880ca90cbb412c610ac51ad3",
+  "contract": [],
+  "created_at": "2026-11-28T14:07:14+00:00",
+  "files": [
+    {
+      "path": "hefesto/acceptance.py",
+      "sha256": "5f0f9394622dcca1d226a9d077432447ac0979bde7741d7a2b6bf809b5d73c26"
+    },
+    {
+      "path": "hefesto/approval.py",
+      "sha256": "5781958cdc0af629f79ab9a8b8ab6caf29df758357188ed6acfcdee935537d3d"
+    },
+    {
+      "path": "hefesto/delivery.py",
+      "sha256": "e2edc6aada035702e7ec96d4e6b2bd6a4382ea201c7172882dd2e116fed15130"
+    },
+    {
+      "path": "tests/test_deploy_telegram_flutter.py",
+      "sha256": "3dc3203f1f4ee59a8e28f4235776c89812b0738de9dc4d202f87310dd9c96873"
+    }
+  ],
+  "phase": "Fase 71 — Despliegue seguro desde Telegram tras `finish` y tolerancia a `build/` / `MAX_PATH` en `predeploy`",
+  "prev_sha256": "3154a03fedf2ab36a54b2ae5cfd8647de7cd13810bcef69fbc615fd11c9137cd",
+  "prev_task_id": "TASK-7102",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-28T14:04:38+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision cruzada Gemini (b20ca7af49aa): approval.gate acepta keyword-only tasks=None resolviendo owner_kinds por ruta (incluyendo rutas compartidas) y finish/_deploy llaman approval.gate por kind pasando tasks=tasks. 120 tests OK (incl. test_finish_chain) y lint OK.",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "b20ca7af49aa",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "dca385277bdf",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "b20ca7af49aa",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 244,
+  "task_id": "TASK-7103",
+  "title": "Soportar `tasks=...` directamente en `approval.gate` y llamarlo por cada `kind` en `finish`/`_deploy` para mantener compatibilidad con `test_finish_chain` y rutas compartidas entre tareas",
+  "verify": {
+    "command": "python -m unittest tests.test_deploy_telegram_flutter tests.test_finish_chain tests.test_addon_approval tests.test_addon_visual_bypass tests.test_delivery_contract && python tools/dev.py lint",
+    "duration_seconds": 153.267,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-7103-a1-2026-11-28T140712+0000.log",
+    "output_summary": "  description: Asset animation\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nlint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (184 ficheros Python)\n.....Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n..................................................................................................................\n----------------------------------------------------------------------\nRan 120 tests in 151.020s\n\nOK",
+    "sha256": "1ee8c2bbb3c2865629145d1eb9363814807ba9dda8d4b3dee36b74c94e537b06",
+    "trust": "human"
+  }
+}

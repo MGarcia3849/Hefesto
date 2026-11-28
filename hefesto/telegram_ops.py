@@ -1754,7 +1754,11 @@ def default_executor(op: dict) -> dict:
     slug, info = _phase(root)
     branch = info["branch"]
     workdir = Path(info.get("workdir") or root)
-    if action in ('finish', 'push', 'deploy') and not branch.startswith("hefesto/"):
+    current = state.load(root)
+    completed_main_deploy = (action == 'deploy' and not (current.get('phases') or {})
+                             and current.get('status') == 'COMPLETED'
+                             and branch == gitops.main_branch(root, config.load(root)))
+    if action in ('finish', 'push', 'deploy') and not branch.startswith("hefesto/") and not completed_main_deploy:
         raise HefestoError("La rama debe ser hefesto/*.", EXIT_BLOCKED)
     # Finish puede retirar la rama y su worktree; captura el diff antes de integrarla.
     base = gitops.out(workdir, "rev-parse", "HEAD")
@@ -1842,7 +1846,7 @@ def default_executor(op: dict) -> dict:
         ok = code == 0
         tests = summary
     elif action == "deploy":
-        result = delivery.deploy(root, approved_operation=op["id"])
+        result = delivery.deploy(root, phase=slug or None, approved_operation=op["id"])
         ok = result.ok
         summary = result.status
         tests = f"Gates y despliegue: exit {result.exit_code}"

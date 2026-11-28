@@ -196,6 +196,9 @@ def _phase(project: Path, phase: str | None) -> tuple[str, dict[str, Any], list[
         slug = next((s for s in phases if s == slug or s.startswith(slug)), slug)
     else:
         slug = next(iter(phases), "")
+        current = state.load(project)
+        if not phases and current.get("status") == "COMPLETED" and rm.tasks:
+            slug = rm.tasks[0].phase_slug
     tasks = [t for t in rm.tasks if t.phase_slug == slug or t.phase_slug.startswith(slug)]
     return slug, phases.get(slug, {}), tasks
 
@@ -205,6 +208,13 @@ def phase_closure(project: Path, phase: str | None = None) -> Closure:
     pending = [t.id for t in tasks if t.marker != "x" or evidence.latest_evidence(project, t.id) is None]
     branch = str(info.get("branch") or "")
     st = state.load(project)
+    if not phase and not (st.get("phases") or {}) and st.get("status") == "COMPLETED":
+        from hefesto import config, gitops
+        branch = gitops.main_branch(project, config.load(project))
+        all_tasks = roadmap.load_valid(project).tasks
+        pending = [t.id for t in all_tasks if t.marker != "x" or evidence.latest_evidence(project, t.id) is None]
+        if not all_tasks:
+            pending.append("ROADMAP vacío")
     if st.get("status") == "IN_PROGRESS" and (not branch or st.get("branch") == branch):
         pending.append(str(st.get("current_task_id") or "tarea en curso"))
     return Closure(slug, branch, bool(tasks) and not pending, pending)
@@ -273,10 +283,11 @@ def _deploy(project: Path, phase: str | None, cwd: Path, *, approved_channel: st
     data = state.load(project)
     info = (data.get("phases") or {}).get(closure.slug) or {}
     cfg = _delivery_config(project)
-    base = info.get("base") or gitops.out(project, "merge-base", gitops.main_branch(project, cfg), closure.branch)
+    base = info.get("base") or ("HEAD" if closure.branch == gitops.main_branch(project, cfg) else
+                                 gitops.out(project, "merge-base", gitops.main_branch(project, cfg), closure.branch))
     tasks = [t for t in roadmap.load_valid(project).tasks if t.phase_slug == closure.slug]
-    for kind in {t.kind for t in tasks} or {"code"}:
-        approval.gate(project, cwd, base, kind, "deploy")
+    for kind in {task.kind for task in tasks} or {"code"}:
+        approval.gate(project, cwd, base, kind, "deploy", tasks=tasks)
     security_report = security.gate(project, cwd, base, "deploy")
     warnings = security.warning_text(security_report)
     if warnings:

@@ -22,7 +22,8 @@ PROFILES = ("web-general", "public-sector-sensitive", "auto")
 FINDING_KEYS = ("id", "control", "severity", "status", "title", "evidence", "recommendation")
 REPORT_KEYS = ("schema_version", "profile", "stack", "controls", "findings", "verdict", "notes")
 MANUAL_CHECKS = "Checklist manual de accesibilidad: teclado, foco visible, nombres accesibles, etiquetas, contraste y zoom."
-_SKIP = {".git", ".hefesto", "node_modules", "tests", "__pycache__", ".venv", "venv"}
+_SKIP = {".git", ".hefesto", "node_modules", "tests", "__pycache__", ".venv", "venv",
+         "build", ".dart_tool", ".gradle", ".pub-cache", "dist", ".next"}
 _PAYMENT = re.compile(r"openai|anthropic|@google/generative-ai|stripe|twilio|@sendgrid|google.?maps|mapbox|firebase.?functions", re.I)
 _POLL = re.compile(r"setInterval\s*\([^\n]*?,\s*(\d+)|poll(?:ing)?[^\n]{0,80}?(\d+)\s*ms", re.I)
 _NETWORK = re.compile(r"\b(fetch|requests\.(?:get|post|put|delete)|axios\.|httpx\.|urllib\.|\$\.ajax|\.send\s*\()", re.I)
@@ -41,9 +42,9 @@ def _files(project: Path):
         dirs[:] = sorted(d for d in dirs if d not in _SKIP and not (Path(current) / d).is_symlink())
         for name in sorted(files):
             path = Path(current) / name
-            if path.is_symlink() or path.stat().st_size > security.MAX_FILE_BYTES:
-                continue
             try:
+                if path.is_symlink() or path.stat().st_size > security.MAX_FILE_BYTES:
+                    continue
                 raw = path.read_bytes()
                 if b"\0" in raw:
                     continue

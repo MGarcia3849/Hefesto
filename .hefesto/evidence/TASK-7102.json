@@ -1,0 +1,72 @@
+{
+  "attempts": 1,
+  "base_commit": "5f6e4eef55e4fd6e2e8c176bd43869b3b52c1075",
+  "branch": "hefesto/fase-71-despliegue-seguro-desde-telegram-tras-finish-y-tolerancia-a-build-max-path-en-predeploy",
+  "commit": "967efcad1701cf88ce53dd65bbd384472920d6f4",
+  "contract": [],
+  "created_at": "2026-11-28T13:10:23+00:00",
+  "files": [
+    {
+      "path": "hefesto/acceptance.py",
+      "sha256": "af7651c102ddf82aa19016de40741afd888a1aaa24bddff3cedad4efd31854bc"
+    },
+    {
+      "path": "hefesto/approval.py",
+      "sha256": "733d7d9cc3c11f1560e86f26ba7bd8a6e5fbf5278a7d66cb48cbef00e8e5105b"
+    },
+    {
+      "path": "hefesto/delivery.py",
+      "sha256": "a37aa7ec570675aa274614e85e88ee6c2d663ff73d4e5de58f9072e2d54c1f61"
+    },
+    {
+      "path": "tests/test_deploy_telegram_flutter.py",
+      "sha256": "280d078abf99e8da282a9416e6482cec98fa0036bba43f4aa88beb06682c3af9"
+    }
+  ],
+  "phase": "Fase 71 — Despliegue seguro desde Telegram tras `finish` y tolerancia a `build/` / `MAX_PATH` en `predeploy`",
+  "prev_sha256": "f895bff169573b8dbed8e977d44f60a239504fa46e984fe84cd9ab0acba10efd",
+  "prev_task_id": "TASK-7101",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-28T13:08:27+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision cruzada Gemini (e43111fcafc9): gate_tasks resuelve kinds por ruta/tarea manteniendo gate intacta, usado en finish y _deploy. 110 tests OK y lint OK.",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "e43111fcafc9",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "e49d9c83a4fb",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "e43111fcafc9",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 243,
+  "task_id": "TASK-7102",
+  "title": "Evaluar `approval.gate` por tarea/ruta en `finish` y `deploy` para no rechazar animaciones `app` aprobadas cuando la fase incluye tareas `backend`",
+  "verify": {
+    "command": "python -m unittest tests.test_deploy_telegram_flutter tests.test_addon_approval tests.test_addon_visual_bypass tests.test_delivery_contract && python tools/dev.py lint",
+    "duration_seconds": 113.308,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-7102-a1-2026-11-28T131021+0000.log",
+    "output_summary": "  description: Asset animation\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nPredespliegue: REVIEW_REQUIRED (modo warn). Indicios, no certificación de cumplimiento.\nlint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (184 ficheros Python)\n....Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.Aviso: confianza de Claude no actualizada: Configura la raíz desde terminal: hefesto projects root RUTA.\n.........................................................................................................\n----------------------------------------------------------------------\nRan 110 tests in 111.006s\n\nOK",
+    "sha256": "5be215d1318ec116545ec6c02f5aaaa27d2c8a18d0943f998ea4932ab917bf3d",
+    "trust": "human"
+  }
+}

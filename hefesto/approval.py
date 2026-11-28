@@ -582,11 +582,45 @@ def motion_findings(project: Path, workdir: Path, base: str, stage: str, *,
 
 
 def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume: bool = False, *,
-         preexisting: frozenset[tuple[str, int, int]] | None = None) -> list[dict[str, Any]]:
+         preexisting: frozenset[tuple[str, int, int]] | None = None,
+         tasks: list[Any] | None = None) -> list[dict[str, Any]]:
     findings = motion_findings(project, workdir, base, stage, preexisting=preexisting)
     covered: dict[str, list[str]] = {}
     for finding in findings:
-        record = find(project, finding["path"], kind, finding["effect"], finding["fingerprint"])
+        owner_kinds = set()
+        if tasks is not None:
+            path = finding["path"].replace("\\", "/")
+            owner_kinds = {task.kind for task in tasks
+                           if gitops._in_scope(path, [str(file).replace("\\", "/") for file in task.files])}
+            if owner_kinds and kind not in owner_kinds:
+                continue
+        kinds = owner_kinds if owner_kinds else {kind}
+        record = next((match for owner_kind in kinds
+                       if (match := find(project, finding["path"], owner_kind, finding["effect"],
+                                         finding["fingerprint"])) is not None), None)
+        if record is None:
+            raise HefestoError(f"Movimiento bloqueado en {finding['path']} ({finding['effect']}); "
+                               "requiere aprobación específica con `hefesto approval`.", EXIT_BLOCKED)
+        covered.setdefault(record["id"], []).append(finding["fingerprint"])
+    if consume:
+        for approval_id, fingerprints in covered.items():
+            globals()["consume"](project, approval_id, fingerprints)
+    return findings
+
+
+def gate_tasks(project: Path, workdir: Path, base: str, tasks: list[Any], stage: str, consume: bool = False, *,
+               preexisting: frozenset[tuple[str, int, int]] | None = None) -> list[dict[str, Any]]:
+    """Comprueba cada hallazgo con el kind de la tarea que declara su ruta."""
+    findings = motion_findings(project, workdir, base, stage, preexisting=preexisting)
+    covered: dict[str, list[str]] = {}
+    for finding in findings:
+        path = finding["path"].replace("\\", "/")
+        applicable = {task.kind for task in tasks
+                      if gitops._in_scope(path, [str(file).replace("\\", "/") for file in task.files])}
+        kinds = applicable or {task.kind for task in tasks} or {"code"}
+        record = next((match for kind in kinds
+                       if (match := find(project, finding["path"], kind, finding["effect"],
+                                         finding["fingerprint"])) is not None), None)
         if record is None:
             raise HefestoError(f"Movimiento bloqueado en {finding['path']} ({finding['effect']}); "
                                "requiere aprobación específica con `hefesto approval`.", EXIT_BLOCKED)

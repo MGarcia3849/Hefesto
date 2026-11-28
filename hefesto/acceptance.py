@@ -502,7 +502,7 @@ def finish(project: Path, phase: str | None, pr: bool, yes: bool = False,
     base = (gitops.out(project, "merge-base", main, branch) if len(included) > 1
             else info.get("base") or gitops.out(project, "merge-base", main, branch))
     for kind in {task.kind for task in tasks} or {"code"}:
-        approval.gate(project, workdir, base, kind, "finish")
+        approval.gate(project, workdir, base, kind, "finish", tasks=tasks)
     security_report = security.gate(project, workdir, base, "finish")
     warnings = security.warning_text(security_report)
     if warnings:
