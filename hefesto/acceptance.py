@@ -536,12 +536,16 @@ def finish(project: Path, phase: str | None, pr: bool, yes: bool = False,
         gitops.git(project, "worktree", "add", "-q", str(temp_worktree), temp_branch)
         gitops.link_worktree(project, temp_worktree, cfg.get("execution", "worktree_links", default=[]) or [])
 
-        rebase = gitops.git(temp_worktree, "rebase", "--onto", main, base, temp_branch, check=False)
-        if rebase.returncode != 0:
-            conflicts = gitops.out(temp_worktree, "diff", "--name-only", "--diff-filter=U")
-            gitops.git(temp_worktree, "rebase", "--abort", check=False)
-            return EXIT_BLOCKED, ("Conflictos al rebasar sobre " + main + "; no se resuelven automáticamente:\n  "
-                                  + "\n  ".join(conflicts.splitlines() or [rebase.stderr.strip()]))
+        main_tip = gitops.out(temp_worktree, "rev-parse", main)
+        main_in_branch = gitops.git(temp_worktree, "merge-base", "--is-ancestor", main, temp_branch,
+                                    check=False).returncode == 0
+        if not (base == main_tip and main_in_branch):
+            rebase = gitops.git(temp_worktree, "rebase", "--onto", main, base, temp_branch, check=False)
+            if rebase.returncode != 0:
+                conflicts = gitops.out(temp_worktree, "diff", "--name-only", "--diff-filter=U")
+                gitops.git(temp_worktree, "rebase", "--abort", check=False)
+                return EXIT_BLOCKED, ("Conflictos al rebasar sobre " + main + "; no se resuelven automáticamente:\n  "
+                                      + "\n  ".join(conflicts.splitlines() or [rebase.stderr.strip()]))
 
         timeout = int(cfg.get("limits", "verify_timeout_seconds"))
         test_command = str(cfg.get("execution", "test_command") or "")

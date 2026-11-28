@@ -34,7 +34,8 @@ def allowed_tools(role: str, workdir: Path) -> list[str]:
     directory = workdir.resolve().as_posix()
     if not any(char in directory for char in '\"\n\r*?[]`$;|&<>!(){}\\'):
         commands.extend(f'hefesto -C "{directory}" {command}' for command in HEFESTO_COMMANDS)
-    commands.extend(f"git {command}" for command in ("status", "diff", "log", "show", "ls-files"))
+    commands.extend(f"git {command}" for command in ("status", "diff", "log", "show", "ls-files", "rev-parse",
+                                                        "merge-base"))
     if (workdir / "pubspec.yaml").is_file():
         commands.extend(f"flutter {command}" for command in ("test", "analyze", "build"))
         commands.extend(f"dart {command}" for command in ("test", "analyze", "compile", "format", "fix"))

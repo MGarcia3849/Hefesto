@@ -217,7 +217,69 @@ def prepare_workdir(project: Path, cfg: config.Config, rm: roadmap.Roadmap, task
                 git(workdir, "checkout", "-q", branch)
     info["workdir"] = str(workdir)
     phases[slug] = info
+    if cfg.get("execution", "branch_mode") == "phase":
+        _sync_prior_phase_branches(project, workdir, cfg, rm, task, phases, branch)
     return info
+
+
+def _sync_prior_phase_branches(project: Path, workdir: Path, cfg: config.Config, rm: roadmap.Roadmap,
+                               task: roadmap.Task, phases: dict[str, Any], branch: str) -> None:
+    """Incorpora las ramas abiertas previas y dependencias que aún no estén en la fase actual."""
+    order = list(dict.fromkeys(t.phase_slug for t in rm.tasks))
+    current_index = order.index(task.phase_slug) if task.phase_slug in order else len(order)
+    phase_tasks = rm.by_id()
+    dep_ids: set[str] = set()
+    pending = list(task.depends_on)
+    while pending:
+        dep_id = pending.pop()
+        if dep_id in dep_ids or dep_id not in phase_tasks:
+            continue
+        dep_ids.add(dep_id)
+        pending.extend(phase_tasks[dep_id].depends_on)
+    dep_phases = {phase_tasks[d].phase_slug for d in dep_ids}
+    candidates: list[str] = []
+    for phase in order:
+        if phase not in dep_phases and order.index(phase) >= current_index:
+            continue
+        info = phases.get(phase)
+        dep_branch = info.get("branch") if isinstance(info, dict) else None
+        if dep_branch and dep_branch != branch and dep_branch not in candidates and branch_exists(project, dep_branch):
+            candidates.append(dep_branch)
+    for dep_branch in candidates:
+        if git(workdir, "merge-base", "--is-ancestor", dep_branch, "HEAD", check=False).returncode == 0:
+            continue
+        dirty = [p for p in dirty_paths(workdir, include_control=True) if not is_control_path(p)]
+        if dirty:
+            raise HefestoError(f"No se puede sincronizar {dep_branch}: worktree sucio ({', '.join(dirty)}).",
+                               EXIT_CONFLICT)
+        merged = git(workdir, "merge", "--no-edit", "-m",
+                     f"hefesto(sync): incorporar {dep_branch} en {branch}", dep_branch, check=False)
+        if merged.returncode == 0:
+            continue
+        conflicts = out(workdir, "diff", "--name-only", "--diff-filter=U").splitlines()
+        if conflicts and all(is_control_path(p) for p in conflicts):
+            for rel in conflicts:
+                source = project / rel
+                target = workdir / rel
+                if source.is_file() and source.resolve() != target.resolve():
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source, target)
+                else:
+                    theirs = git(workdir, "show", f":3:{rel}", check=False, binary=True)
+                    ours = git(workdir, "show", f":2:{rel}", check=False, binary=True)
+                    blob = theirs if theirs.returncode == 0 else ours
+                    target = workdir / rel
+                    if blob.returncode == 0:
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_bytes(blob.stdout)
+                    else:
+                        target.unlink(missing_ok=True)
+                git(workdir, "add", "--", rel)
+            git(workdir, "commit", "-q", "--no-edit")
+            continue
+        git(workdir, "merge", "--abort", check=False)
+        raise HefestoError(f"Conflicto al sincronizar {dep_branch}: {', '.join(conflicts) or merged.stderr.strip()}",
+                           EXIT_CONFLICT)
 
 
 def sync_control_files(project: Path, workdir: Path, cfg: config.Config | None = None) -> None:

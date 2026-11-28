@@ -1,0 +1,72 @@
+{
+  "attempts": 1,
+  "base_commit": "00e5ee3132f234e913729f40babfcd4ccca204ba",
+  "branch": "hefesto/fase-69-sincronizacion-automatica-de-ramas-entre-fases-y-git-de-solo-lectura-en-claude",
+  "commit": "71029fabec7c7ead5a0e3cd046ed1e141837ce8b",
+  "contract": [],
+  "created_at": "2026-11-28T09:18:56+00:00",
+  "files": [
+    {
+      "path": "hefesto/acceptance.py",
+      "sha256": "00b35aed5ccaf5f7da13216c6b2288fff9aae0db19952f0b2f721a65508fb805"
+    },
+    {
+      "path": "hefesto/adapters/claude_permissions.py",
+      "sha256": "e97238d5aa5ad9bdf9560948c1735ea9a5444dfe134d2c4c1ad662a1bc133f8a"
+    },
+    {
+      "path": "hefesto/gitops.py",
+      "sha256": "d881b1e78dfd251458b9e0795b6323bc6f33d270653ac5a93f656e97e44bba4e"
+    },
+    {
+      "path": "tests/test_phase_branch_sync.py",
+      "sha256": "027a99fdd2d0f5ec635c04981d857a2d809a3d16b3a4a024d80d8a231348a385"
+    }
+  ],
+  "phase": "Fase 69 — Sincronización automática de ramas entre fases y git de solo lectura en Claude",
+  "prev_sha256": "272e053c93876aded790331519e9038e70ed8d0c1be22dffe32143edbb85a14a",
+  "prev_task_id": "TASK-6801",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-28T09:15:53+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision cruzada Gemini (b50bb4584e25): sync ordenado de ramas previas/dependencias, resolucion de control sin git checkout, aborto limpio en conflicto/sucio, rebase condicional en finish y permisos git rev-parse/merge-base. 86 tests OK y lint OK.",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "b50bb4584e25",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "7ec38091dece",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "b50bb4584e25",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 240,
+  "task_id": "TASK-6901",
+  "title": "Sincronizar en `gitops.prepare_workdir` las ramas abiertas de fases anteriores o dependencias aún no contenidas en la rama actual, preservar merges limpios en `acceptance.finish` cuando `main` no avanzó y permitir `git rev-parse`/`merge-base` en Claude",
+  "verify": {
+    "command": "python -m unittest tests.test_phase_branch_sync tests.test_git tests.test_isolation tests.test_agent_permissions && python tools/dev.py lint",
+    "duration_seconds": 171.913,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-6901-a1-2026-11-28T091845+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (183 ficheros Python)\n......................................................................................\n----------------------------------------------------------------------\nRan 86 tests in 169.553s\n\nOK",
+    "sha256": "2e955ac7867a022a2285687d1c227e1d992afc861174507c4612ec4c1ad0cdcf",
+    "trust": "human"
+  }
+}
