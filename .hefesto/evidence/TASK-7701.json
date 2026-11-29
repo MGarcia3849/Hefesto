@@ -1,0 +1,66 @@
+{
+  "attempts": 1,
+  "base_commit": "4f69af7d9aa4a9740b00f112734f783cb384303c",
+  "branch": "hefesto/fase-77-core-portable-incremental-y-registro-declarativo-de-herramientas-spec-fase-45",
+  "commit": "090d23fc3f64044c66891a5a73241fc8764b7cbc",
+  "contract": [
+    "tests/test_core_portable.py"
+  ],
+  "created_at": "2026-11-29T06:09:07+00:00",
+  "files": [
+    {
+      "path": "contracts/v0.1.0/tool_manifest.schema.json",
+      "sha256": "08e92204c988f367d6f6eb71686566551840f01013f155bf1389019b4da0566f"
+    },
+    {
+      "path": "tests/test_core_portable.py",
+      "sha256": "b114ab8b7e008080bed65c6c36a6143af868fe4af5e05e9867009b466574bcd3"
+    }
+  ],
+  "phase": "Fase 77 — Core portable incremental y registro declarativo de herramientas (Spec Fase 45)",
+  "prev_sha256": "b0c3372c31205c3f310a21e4053c0b51624ecf32de9060117f25b5ad63c73cab",
+  "prev_task_id": "TASK-7601",
+  "providers": [
+    "claude:sonnet",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-29T06:08:50+00:00",
+    "attempt": 0,
+    "authors": [
+      "claude:sonnet"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: tool_manifest.schema.json v0.1.0 cerrado y tests/test_core_portable.py ContractDefinitionTests 7/7 OK",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "8d81ed5cf0e9",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "5335285f2c89",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "8d81ed5cf0e9",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 252,
+  "task_id": "TASK-7701",
+  "title": "Contrato del Core portable (`hefesto/core/`) y registro declarativo de herramientas",
+  "verify": {
+    "command": "python -m unittest tests.test_core_portable.ContractDefinitionTests",
+    "duration_seconds": 0.456,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-7701-a1-2026-11-29T060851+0000.log",
+    "output_summary": ".......\n----------------------------------------------------------------------\nRan 7 tests in 0.022s\n\nOK",
+    "sha256": "71b3b58f434995151c61e6fbd35e4bfab37dd22c68909b5543e51b526a38fe6a",
+    "trust": "human"
+  }
+}
