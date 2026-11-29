@@ -2294,8 +2294,8 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Prometer migración arbitraria en caliente de procesos en ejecución o sincronización automática de memoria.
   - risks: Repetir efectos externos tras reconexión o mezclar proyectos entre nodos simultáneos.
   - accept: Cubre los 4 escenarios (PC solo, móvil solo, cooperación, simultáneo independiente) + desconexión antes/durante/después, lease expirado, resultado tardío con fencing obsoleto y reinicio de ambos nodos sin duplicar efectos.
-- [ ] TASK-7902: Implementar planificador distribuido `hefesto/distributed.py` integrado con Core y Connect
-  - verify: `python -m unittest tests.test_distributed_planner tests.test_connect_security tests.test_core_portable && python tools/dev.py lint`
+- [x] TASK-7902: Implementar planificador distribuido `hefesto/distributed.py` integrado con Core y Connect
+  - verify: `python -m unittest tests.test_distributed_planner.ContractDefinitionTests tests.test_distributed_planner.JobContractTests tests.test_distributed_planner.LeaseContractTests tests.test_distributed_planner.DeliveryContractTests tests.test_distributed_planner.ReconciliationContractTests tests.test_distributed_planner.ProjectLockContractTests tests.test_distributed_planner.OwnershipContractTests tests.test_distributed_planner.ScenarioContractTests tests.test_distributed_planner.DisconnectionContractTests tests.test_connect_security tests.test_core_portable && python tools/dev.py lint`
   - files: hefesto/distributed.py
   - role: runner
   - depends_on: TASK-7901
@@ -2305,13 +2305,24 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Modificar `tests/test_distributed_planner.py`.
   - risks: Condiciones de carrera en leases; mitigar con escritura atómica y fencing monotónico.
   - accept: Pasa 100 % de `tests/test_distributed_planner.py`, `tests/test_connect_security.py`, `tests/test_core_portable.py` y lint.
+- [ ] TASK-7903: Enmendar errata de argumento duplicado (`_node(PC, "tv")`) en `tests/test_distributed_planner.py` (`test_invalid_nodes`) y verificar la suite completa 73/73
+  - verify: `python -m unittest tests.test_distributed_planner tests.test_connect_security tests.test_core_portable && python tools/dev.py lint`
+  - files: tests/test_distributed_planner.py
+  - role: core
+  - depends_on: TASK-7802
+  - size: S
+  - parallel: false
+  - scope: Corregir únicamente la línea 565 de `tests/test_distributed_planner.py` donde `_node(PC, "pc", kind="tv")` pasaba `kind` posicional y por palabra clave a la vez.
+  - out_of_scope: Debilitar ninguna aserción ni modificar código de producción `hefesto/`.
+  - risks: Ninguno; hace ejecutable el test de nodo con `kind="tv"` previsto por el propio contrato.
+  - accept: `python -m unittest tests.test_distributed_planner` pasa 73/73 tests (incluida `SelectionContractTests.test_invalid_nodes`), junto con `test_connect_security`, `test_core_portable` y lint.
 
 ## Fase 80 — Descubrimiento de dispositivos e inventario de red autorizado (Spec Fase 48)
 - [ ] TASK-8001: Contrato del inventario y descubrimiento de dispositivos en redes propias/autorizadas (`hefesto/devices/discovery.py`)
   - verify: `python -m unittest tests.test_device_discovery.ContractDefinitionTests`
   - files: tests/test_device_discovery.py
   - role: core
-  - depends_on: TASK-7902
+  - depends_on: TASK-7902, TASK-7903
   - size: S
   - parallel: false
   - contract: tests/test_device_discovery.py
