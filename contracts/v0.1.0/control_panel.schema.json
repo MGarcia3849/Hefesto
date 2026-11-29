@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:hefesto:contracts:0.1.0:control_panel",
+  "title": "Panel de control declarativo de Hefesto",
+  "description": "Panel de datos puros sobre un perfil verificado. Lo no declarado se rechaza: sin scripts, eval, shell, marcado, URL ni código dinámico. Toda escritura exige confirmación.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "panel_id",
+    "title",
+    "device_id",
+    "profile",
+    "allow_dynamic_code",
+    "require_verified_profile",
+    "require_write_confirmation",
+    "widgets"
+  ],
+  "properties": {
+    "schema_version": { "const": "0.1.0" },
+    "panel_id": { "$ref": "#/$defs/identifier" },
+    "title": { "$ref": "#/$defs/plain_text" },
+    "device_id": { "$ref": "#/$defs/device_id" },
+    "profile": { "$ref": "#/$defs/profile_ref" },
+    "allow_dynamic_code": { "const": false },
+    "require_verified_profile": { "const": true },
+    "require_write_confirmation": { "const": true },
+    "widgets": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/widget" }
+    }
+  },
+  "$defs": {
+    "identifier": {
+      "description": "Nombre lógico. Ningún segmento puede nombrar código, scripts, eval ni shell.",
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^[a-z][a-z0-9]*([._-][a-z0-9]+)*$",
+      "not": { "pattern": "(^|[._-])(args|argv|cmd|code|command|eval|exec|script|shell)($|[._-])" }
+    },
+    "plain_text": {
+      "description": "Texto plano: sin marcado, plantillas, escapes, caracteres de control ni URL javascript.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80,
+      "pattern": "^[^<>{}$`\\\\\\x00-\\x1f\\x7f]*$",
+      "not": { "pattern": "[Jj][Aa][Vv][Aa][Ss][Cc][Rr][Ii][Pp][Tt] *:" }
+    },
+    "device_id": {
+      "type": "string",
+      "maxLength": 20,
+      "pattern": "^dev-[0-9a-f]{16}$"
+    },
+    "semver": {
+      "type": "string",
+      "maxLength": 32,
+      "pattern": "^(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)$"
+    },
+    "bound": { "type": "integer", "minimum": -1000000, "maximum": 1000000 },
+    "profile_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile_id", "version"],
+      "properties": {
+        "profile_id": { "$ref": "#/$defs/identifier" },
+        "version": { "$ref": "#/$defs/semver" }
+      }
+    },
+    "widget": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["widget_id", "type", "label", "action"],
+      "properties": {
+        "widget_id": { "$ref": "#/$defs/identifier" },
+        "type": {
+          "enum": ["status_badge", "metric_readout", "toggle_button", "action_button", "slider_bounded"]
+        },
+        "label": { "$ref": "#/$defs/plain_text" },
+        "action": { "$ref": "#/$defs/identifier" },
+        "minimum": { "$ref": "#/$defs/bound" },
+        "maximum": { "$ref": "#/$defs/bound" },
+        "step": { "type": "integer", "minimum": 1, "maximum": 1000000 }
+      },
+      "if": { "properties": { "type": { "const": "slider_bounded" } }, "required": ["type"] },
+      "then": { "required": ["minimum", "maximum", "step"] },
+      "else": {
+        "allOf": [
+          { "not": { "required": ["minimum"] } },
+          { "not": { "required": ["maximum"] } },
+          { "not": { "required": ["step"] } }
+        ]
+      }
+    }
+  }
+}

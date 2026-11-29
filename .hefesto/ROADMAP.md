@@ -2343,7 +2343,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_device_discovery.py`, `tests/test_core_portable.py` y lint.
 
 ## Fase 81 — Bluetooth/BLE, USB/NFC, IoT local y paneles de control declarativos (Spec Fase 49)
-- [ ] TASK-8101: Contrato de adaptadores BLE/USB/NFC/IoT local y esquema de paneles declarativos JSON
+- [x] TASK-8101: Contrato de adaptadores BLE/USB/NFC/IoT local y esquema de paneles declarativos JSON
   - verify: `python -m unittest tests.test_hardware_iot.ContractDefinitionTests`
   - files: contracts/v0.1.0/control_panel.schema.json, tests/test_hardware_iot.py
   - role: core
