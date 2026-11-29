@@ -2232,7 +2232,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: `contracts/v0.1.0/manifest.json` fija versión `0.1.0` y SHA-256 exacto de cada contrato; `core_contracts.verify_bundle()` detecta manipulaciones; `.github/workflows/ci.yml` tiene `permissions: contents: read`, ejecuta lint, tests y `hefesto security`; `tests/test_contracts_release.py` pasa 100 %.
 
 ## Fase 77 — Core portable incremental y registro declarativo de herramientas (Spec Fase 45)
-- [ ] TASK-7701: Contrato del Core portable (`hefesto/core/`) y registro declarativo de herramientas
+- [x] TASK-7701: Contrato del Core portable (`hefesto/core/`) y registro declarativo de herramientas
   - verify: `python -m unittest tests.test_core_portable.ContractDefinitionTests`
   - files: contracts/v0.1.0/tool_manifest.schema.json, tests/test_core_portable.py
   - role: core
