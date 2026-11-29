@@ -2318,7 +2318,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: `python -m unittest tests.test_distributed_planner` pasa 73/73 tests (incluida `SelectionContractTests.test_invalid_nodes`), junto con `test_connect_security`, `test_core_portable` y lint.
 
 ## Fase 80 — Descubrimiento de dispositivos e inventario de red autorizado (Spec Fase 48)
-- [ ] TASK-8001: Contrato del inventario y descubrimiento de dispositivos en redes propias/autorizadas (`hefesto/devices/discovery.py`)
+- [x] TASK-8001: Contrato del inventario y descubrimiento de dispositivos en redes propias/autorizadas (`hefesto/devices/discovery.py`)
   - verify: `python -m unittest tests.test_device_discovery.ContractDefinitionTests`
   - files: tests/test_device_discovery.py
   - role: core
