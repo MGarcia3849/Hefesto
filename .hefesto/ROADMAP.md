@@ -2282,7 +2282,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_connect_security.py`, `tests/test_contracts_release.py`, `tests/test_cli.py` y lint.
 
 ## Fase 79 — Planificador distribuido, leases, idempotencia, recuperación y cuatro escenarios principales (Spec Fase 47)
-- [ ] TASK-7901: Contrato del planificador distribuido (`hefesto/distributed.py`) con leases, fencing tokens, idempotencia y reconciliación
+- [x] TASK-7901: Contrato del planificador distribuido (`hefesto/distributed.py`) con leases, fencing tokens, idempotencia y reconciliación
   - verify: `python -m unittest tests.test_distributed_planner.ContractDefinitionTests`
   - files: tests/test_distributed_planner.py
   - role: core
