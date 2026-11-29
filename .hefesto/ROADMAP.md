@@ -2390,7 +2390,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Ejecutar binarios desconocidos, evadir bootloader/DRM o flashear imágenes sin compatibilidad demostrada.
   - risks: Tratar archivos hostiles (zip slip, tamaños extremos) sin límites; mitigar validando rutas y tamaños antes de leer.
   - accept: Cubre fixtures sintéticos APK/firmware, protección contra zip slip/archivos hostiles, detección de incertidumbre, diagnóstico simulado de radio Android con alternativas seguras (actualización oficial / launcher / app propia) y rechazo automático de flasheo inseguro o cambios CAN/MCU.
-- [ ] TASK-8202: Implementar `hefesto/analysis/static_re.py` con inspección estática segura y flujo de radio Android
+- [x] TASK-8202: Implementar `hefesto/analysis/static_re.py` con inspección estática segura y flujo de radio Android
   - verify: `python -m unittest tests.test_static_analysis tests.test_core_portable && python tools/dev.py lint`
   - files: hefesto/analysis/__init__.py, hefesto/analysis/static_re.py
   - role: runner
