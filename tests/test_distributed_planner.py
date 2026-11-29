@@ -562,7 +562,7 @@ class SelectionContractTests(_Case):
     def test_invalid_nodes(self) -> None:
         incomplete = _node(PC, "pc")
         del incomplete["ram_mb"]
-        vectors = ([incomplete], [_node(PC, "pc", extra=1)], [_node(PC, "pc", kind="tv")],
+        vectors = ([incomplete], [_node(PC, "pc", extra=1)], [{**_node(PC, "pc"), "kind": "tv"}],
                    [_node(PC, "pc"), _node(PC, "pc")], [_node(PC, "mobile", battery=150)],
                    [_node(PC, "pc", load="0")], [_node(PC, "pc", online="yes")])
         for nodes in vectors:

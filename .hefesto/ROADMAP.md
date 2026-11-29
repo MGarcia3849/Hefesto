@@ -2305,7 +2305,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Modificar `tests/test_distributed_planner.py`.
   - risks: Condiciones de carrera en leases; mitigar con escritura atómica y fencing monotónico.
   - accept: Pasa 100 % de `tests/test_distributed_planner.py`, `tests/test_connect_security.py`, `tests/test_core_portable.py` y lint.
-- [ ] TASK-7903: Enmendar errata de argumento duplicado (`_node(PC, "tv")`) en `tests/test_distributed_planner.py` (`test_invalid_nodes`) y verificar la suite completa 73/73
+- [x] TASK-7903: Enmendar errata de argumento duplicado (`_node(PC, "tv")`) en `tests/test_distributed_planner.py` (`test_invalid_nodes`) y verificar la suite completa 73/73
   - verify: `python -m unittest tests.test_distributed_planner tests.test_connect_security tests.test_core_portable && python tools/dev.py lint`
   - files: tests/test_distributed_planner.py
   - role: core
