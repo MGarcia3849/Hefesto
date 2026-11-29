@@ -1,0 +1,72 @@
+{
+  "attempts": 1,
+  "base_commit": "1ccbd1834d3d5977f22b71dbf6e0b54ad0cdd11b",
+  "branch": "hefesto/fase-81-bluetooth-ble-usb-nfc-iot-local-y-paneles-de-control-declarativos-spec-fase-49",
+  "commit": "2435e33469e1123f1dbf0b5fd8f6202b1a62f0ec",
+  "contract": [],
+  "created_at": "2026-11-29T14:17:04+00:00",
+  "files": [
+    {
+      "path": "contracts/v0.1.0/manifest.json",
+      "sha256": "23513515c5a5f089280279d7381a812adeb23dbeeb7bca6d6405671903cdbb02"
+    },
+    {
+      "path": "hefesto/devices/ble.py",
+      "sha256": "dab1fed11ab1db030984c279026566a509364169e7dd3f5feb35030154dfb5cd"
+    },
+    {
+      "path": "hefesto/devices/iot.py",
+      "sha256": "04c3b2983b89a82e40e72550155ca1c136d309fecd5bd5e21c12fe2e087b16cc"
+    },
+    {
+      "path": "hefesto/devices/panels.py",
+      "sha256": "130cdc824df3a2b505e698f1f588d333796140c3a6651325bea21dbe9eb1e444"
+    }
+  ],
+  "phase": "Fase 81 — Bluetooth/BLE, USB/NFC, IoT local y paneles de control declarativos (Spec Fase 49)",
+  "prev_sha256": "49356d76aa553ca2f6bcfcfee3bb2455f129e4860c4fe786971e8f2271ae0868",
+  "prev_task_id": "TASK-8101",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-29T14:16:58+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: ble.py, iot.py, panels.py y manifest.json SHA-256 conformes con contrato y lint OK",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "2fad6265ae13",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "5944bd7e88e3",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "2fad6265ae13",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 262,
+  "task_id": "TASK-8102",
+  "title": "Implementar `hefesto/devices/ble.py`, `hefesto/devices/iot.py` y `hefesto/devices/panels.py`",
+  "verify": {
+    "command": "python -m unittest tests.test_hardware_iot.ContractDefinitionTests tests.test_hardware_iot.SurfaceContractTests tests.test_hardware_iot.ProfileContractTests tests.test_hardware_iot.AuthorizationContractTests tests.test_hardware_iot.BleContractTests tests.test_hardware_iot.PanelContractTests tests.test_contracts_release && python tools/dev.py lint",
+    "duration_seconds": 2.894,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-8102-a1-2026-11-29T141701+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (206 ficheros Python)\n............................................................\n----------------------------------------------------------------------\nRan 60 tests in 0.143s\n\nOK",
+    "sha256": "46f6420f693588333c8e07701fc401690bfd56f4a6d378203765d6bc90d75b41",
+    "trust": "human"
+  }
+}
