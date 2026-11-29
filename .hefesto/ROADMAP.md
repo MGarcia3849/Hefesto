@@ -2244,9 +2244,9 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Reescritura masiva de módulos de escritorio existentes.
   - risks: Acoplar Core a `subprocess`/rutas/Git del SO o romper compatibilidad de escritorio.
   - accept: Fija protocolos/interfaces puras sin dependencia de OS/CLI/Git, validación estricta del registro declarativo de herramientas (versión, licencia SPDX, plataforma, dependencias, entradas/salidas tipadas, requisitos de red/hardware, efectos, permisos, límites de recursos, riesgo, cancelación, verificación) y rechazo explícito de herramientas de shell genérico ilimitado.
-- [ ] TASK-7702: Implementar `hefesto/core/` incrementalmente con adaptadores de escritorio retrocompatibles
+- [x] TASK-7702: Implementar `hefesto/core/` incrementalmente con adaptadores de escritorio retrocompatibles
   - verify: `python -m unittest tests.test_core_portable tests.test_contracts_release tests.test_foundation && python tools/dev.py lint`
-  - files: hefesto/core/__init__.py, hefesto/core/interfaces.py, hefesto/core/registry.py, hefesto/core/desktop_adapters.py, contracts/v0.1.0/manifest.json
+  - files: hefesto/core/__init__.py, hefesto/core/interfaces.py, hefesto/core/registry.py, hefesto/core/desktop_adapters.py, contracts/v0.1.0/manifest.json, tests/test_contracts_release.py
   - role: runner
   - depends_on: TASK-7701
   - size: M

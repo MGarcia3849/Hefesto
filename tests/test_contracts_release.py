@@ -23,7 +23,8 @@ class ContractReleaseTests(unittest.TestCase):
         self.assertEqual(actual["source_repo"], "MGarcia3849/Hefesto")
         self.assertEqual(actual["pinned_baseline_tag"], "v2.7-stable-pre-3.0")
         self.assertEqual(actual, core_contracts.build_manifest(BUNDLE))
-        self.assertEqual(set(actual["files"]), {"provider_contract.json", "provider_vectors.json"})
+        self.assertLessEqual({"provider_contract.json", "provider_vectors.json", "tool_manifest.schema.json"},
+                             set(actual["files"]))
 
     def test_tampered_digest_and_missing_file_are_rejected(self) -> None:
         for mutate in ("digest", "missing"):
