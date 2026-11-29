@@ -1615,6 +1615,60 @@ def cmd_security(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_connect(args: argparse.Namespace) -> int:
+    import ssl
+    from hefesto import connect
+
+    service = connect.ConnectService()
+    action = args.connect_action
+    try:
+        if action == "enable":
+            if any(name in os.environ for name in ("HEFESTO_ROLE", "CLAUDECODE", "GEMINI_CLI", "CODEX_THREAD_ID")):
+                raise HefestoError("`connect enable` requiere una terminal humana fuera de un agente.", EXIT_BLOCKED)
+            util.require_tty("hefesto connect enable")
+            pem = Path(args.cert).read_text(encoding="ascii")
+            certificate = ssl.PEM_cert_to_DER_cert(pem)
+            result = service.enable(args.host, args.port, certificate)
+        elif action == "pair":
+            if any(name in os.environ for name in ("HEFESTO_ROLE", "CLAUDECODE", "GEMINI_CLI", "CODEX_THREAD_ID")):
+                raise HefestoError("`connect pair` requiere una terminal humana fuera de un agente.", EXIT_BLOCKED)
+            util.require_tty("hefesto connect pair")
+            scopes = []
+            for item in args.allow:
+                parts = item.split(":")
+                if len(parts) != 3:
+                    raise connect.ConnectError("invalid_scope")
+                scopes.append(dict(zip(("project", "tool", "operation"), parts)))
+            result = service.start_pairing(scopes)
+        elif action == "status":
+            result = service.status()
+        elif action == "nodes":
+            result = service.nodes()
+        elif action == "disable":
+            result = service.disable()
+        elif action == "revoke":
+            service.revoke(args.node_id)
+            if args.forget:
+                service.forget(args.node_id)
+            result = {"ok": True}
+        else:
+            raise HefestoError("Acción Connect desconocida.", EXIT_INPUT)
+        if getattr(args, "json", False):
+            print(json.dumps(result, ensure_ascii=False, indent=2))
+        else:
+            if action == "pair":
+                print(f"Verifica esta huella antes de emparejar: {result['fingerprint']}\n{result['qr']}")
+            else:
+                print(json.dumps(result, ensure_ascii=False, indent=2))
+        return EXIT_OK
+    except connect.ConnectError as exc:
+        print(f"hefesto: {exc}", file=sys.stderr)
+        return EXIT_INPUT
+    except (OSError, UnicodeError, ValueError, ssl.SSLError) as exc:
+        print(f"hefesto: entrada Connect no válida ({type(exc).__name__}).", file=sys.stderr)
+        return EXIT_INPUT
+
+
 def cmd_replica(args: argparse.Namespace) -> int:
     from hefesto import replica
 
@@ -1821,6 +1875,26 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"hefesto {__version__}")
     parser.add_argument("-C", "--project", help="directorio del proyecto (por defecto, el actual)")
     sub = parser.add_subparsers(dest="command", metavar="COMANDO")
+
+    p = sub.add_parser("connect", help="emparejamiento opt-in y gestión de nodos Connect")
+    cs = p.add_subparsers(dest="connect_action", required=True)
+    c = cs.add_parser("status", help="muestra el estado local de Connect")
+    c.add_argument("--json", action="store_true")
+    c.set_defaults(func=cmd_connect)
+    c = cs.add_parser("enable", help="activa Connect en una dirección local explícita")
+    c.add_argument("--host", required=True); c.add_argument("--port", required=True, type=int); c.add_argument("--cert", required=True)
+    c.set_defaults(func=cmd_connect)
+    c = cs.add_parser("disable", help="desactiva Connect y cancela el emparejamiento pendiente")
+    c.set_defaults(func=cmd_connect)
+    c = cs.add_parser("pair", help="crea una oferta temporal de emparejamiento")
+    c.add_argument("--allow", action="append", default=[]); c.add_argument("--json", action="store_true")
+    c.set_defaults(func=cmd_connect)
+    c = cs.add_parser("nodes", help="lista nodos emparejados y revocados")
+    c.add_argument("--json", action="store_true")
+    c.set_defaults(func=cmd_connect)
+    c = cs.add_parser("revoke", help="revoca un nodo; --forget también elimina su registro")
+    c.add_argument("node_id"); c.add_argument("--forget", action="store_true")
+    c.set_defaults(func=cmd_connect)
 
     p = sub.add_parser("program", help="coordina un programa multirrepositorio desde un manifiesto fijado")
     ps = p.add_subparsers(dest="program_cmd", required=True)

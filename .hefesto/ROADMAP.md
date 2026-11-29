@@ -2269,7 +2269,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Exposición automática de puertos a Internet o fallback sin cifrar.
   - risks: Confundir descubrimiento con confianza o permitir replay de mensajes.
   - accept: Incluye escenarios positivos y negativos obligatorios: nodo desconocido rechazado, certificado revocado rechazado, replay rechazado, payload sobredimensionado rechazado, scope insuficiente rechazado, desactivación por defecto y revocación/olvido de nodos.
-- [ ] TASK-7802: Implementar `hefesto/connect.py` y subcomando `hefesto connect` con emparejamiento, identidad, revocación y transporte autenticado
+- [x] TASK-7802: Implementar `hefesto/connect.py` y subcomando `hefesto connect` con emparejamiento, identidad, revocación y transporte autenticado
   - verify: `python -m unittest tests.test_connect_security tests.test_contracts_release tests.test_foundation && python tools/dev.py lint`
   - files: hefesto/connect.py, hefesto/cli.py, contracts/v0.1.0/manifest.json
   - role: runner
