@@ -2330,7 +2330,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Escaneo agresivo de puertos, redes ajenas o evasión de autenticación.
   - risks: Falsos positivos de identidad de hardware; mitigar exigiendo evidencias múltiples para confianza alta.
   - accept: Verifica descubrimiento con fixtures, cálculo explícito de confianza y evidencia, rechazo de redes fuera de ámbito autorizado y exportación estructurada de inventario.
-- [ ] TASK-8002: Implementar `hefesto/devices/discovery.py` y registro en `CapabilityRegistry`
+- [x] TASK-8002: Implementar `hefesto/devices/discovery.py` y registro en `CapabilityRegistry`
   - verify: `python -m unittest tests.test_device_discovery tests.test_core_portable && python tools/dev.py lint`
   - files: hefesto/devices/__init__.py, hefesto/devices/discovery.py
   - role: runner
