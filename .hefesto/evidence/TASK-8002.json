@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "base_commit": "7ab82100be1c8fa9f092bd659c87d06fcca75ca5",
+  "branch": "hefesto/fase-80-descubrimiento-de-dispositivos-e-inventario-de-red-autorizado-spec-fase-48",
+  "commit": "6a64746ac5d298b62d25e826da73e7094ff79d68",
+  "contract": [],
+  "created_at": "2026-11-29T13:24:53+00:00",
+  "files": [
+    {
+      "path": "hefesto/devices/__init__.py",
+      "sha256": "689b63e2ab0dd4dd39b7c3cf53474bbf3e0f119d73aab4c87c478db438ea0aca"
+    },
+    {
+      "path": "hefesto/devices/discovery.py",
+      "sha256": "83c7963203ae10fb1bedeb3d1bbe24dda83110d949be403feee38983e4d0e13a"
+    }
+  ],
+  "phase": "Fase 80 — Descubrimiento de dispositivos e inventario de red autorizado (Spec Fase 48)",
+  "prev_sha256": "557c50debde02e7519a0618b8581d95ad1c2e84daa48e3c6a451f619c8fc7fee",
+  "prev_task_id": "TASK-8001",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-29T13:24:47+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: devices/discovery.py autorizacion estricta, parsers offline, confianza graduada, inventario atomico y 77/77 tests OK",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "40ea7484c1bf",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "b6cd8449c570",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "40ea7484c1bf",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 260,
+  "task_id": "TASK-8002",
+  "title": "Implementar `hefesto/devices/discovery.py` y registro en `CapabilityRegistry`",
+  "verify": {
+    "command": "python -m unittest tests.test_device_discovery tests.test_core_portable && python tools/dev.py lint",
+    "duration_seconds": 2.902,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-8002-a1-2026-11-29T132451+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (202 ficheros Python)\n.............................................................................\n----------------------------------------------------------------------\nRan 77 tests in 0.222s\n\nOK",
+    "sha256": "a8db51b8332ecf1ad4311f5b8706d1f03cd885e6bf7c1dcf16791b928f82d239",
+    "trust": "human"
+  }
+}
