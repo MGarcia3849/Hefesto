@@ -1,0 +1,70 @@
+{
+  "attempts": 1,
+  "base_commit": "64c9ba94d2bc82cd084082f3fea978a301f7c327",
+  "branch": "hefesto/fase-75-puerta-de-viabilidad-temprana-contratos-de-proveedor-ia-nube-y-validacion-android-sin-pc-spec-fase-43",
+  "commit": "d3a8a2eb2bd4e43499b351dd444eabca67cdd3c0",
+  "contract": [
+    "tests/test_provider_contract.py"
+  ],
+  "created_at": "2026-11-29T00:54:36+00:00",
+  "files": [
+    {
+      "path": "contracts/v0.1.0/provider_contract.json",
+      "sha256": "9f78068a42a4b7be01e620053289eb6d52597acb88f3b717b10447675c7f4442"
+    },
+    {
+      "path": "contracts/v0.1.0/provider_vectors.json",
+      "sha256": "c1b4cbba0072de86ad57c0de6bac733e53ec681d3368c58d280dd1495b7f2475"
+    },
+    {
+      "path": "tests/test_provider_contract.py",
+      "sha256": "70557003fa9a55dd8d0e1c11539ebce1eacdda0f95823b3a2e7c013e31059235"
+    }
+  ],
+  "phase": "Fase 75 — Puerta de viabilidad temprana: contratos de proveedor IA nube y validación Android sin PC (Spec Fase 43)",
+  "prev_sha256": "7168d8e54e9ab9964f9472d638195ce8e0dbf5b8b15969a47fd59cb773b9e097",
+  "prev_task_id": "TASK-7402",
+  "providers": [
+    "claude:sonnet",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-29T00:54:33+00:00",
+    "attempt": 0,
+    "authors": [
+      "claude:sonnet"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: ContractDefinitionTests 18/18 OK, provider_contract.json v0.1.0 y provider_vectors.json conformes",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "95d561688a5a",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "af18d4c89cf2",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "95d561688a5a",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 249,
+  "task_id": "TASK-7501",
+  "title": "Contrato versionado `v0.1.0` de proveedores nube compartidos entre Hefesto PC y Prometeo Android",
+  "verify": {
+    "command": "python -m unittest tests.test_provider_contract.ContractDefinitionTests",
+    "duration_seconds": 0.219,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-7501-a1-2026-11-29T005433+0000.log",
+    "output_summary": "..................\n----------------------------------------------------------------------\nRan 18 tests in 0.008s\n\nOK",
+    "sha256": "5a18652080102638f6b4e3176db48bb35d3079a1b0ba33b12e78b34cf321a247",
+    "trust": "human"
+  }
+}
