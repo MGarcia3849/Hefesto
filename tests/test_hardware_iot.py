@@ -1290,8 +1290,8 @@ class IotContractTests(_Case):
         rig = self.iot_rig(register=False)
         missing = _connection("mqtt")
         del missing["secret_ref"]
-        for connection in (None, missing, _connection("mqtt", transport="ble"),
-                           _connection("mqtt", transport="zigbee"), {**_connection("mqtt"), "script": "x"}):
+        for connection in (None, missing, {**_connection("mqtt"), "transport": "ble"},
+                           {**_connection("mqtt"), "transport": "zigbee"}, {**_connection("mqtt"), "script": "x"}):
             with self.subTest(connection=connection):
                 self.assert_rejected(
                     "invalid_connection", rig.adapter.register, _device_id("mqtt"), connection,

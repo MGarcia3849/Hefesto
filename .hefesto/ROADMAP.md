@@ -2366,7 +2366,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Modificar `tests/test_hardware_iot.py`.
   - risks: Guardar secretos de dispositivos IoT en claro en el catálogo; mitigar exigiendo referencias opacas a almacén seguro.
   - accept: Pasa 100 % de `tests/test_hardware_iot.py`, `tests/test_contracts_release.py` y lint.
-- [ ] TASK-8103: Enmendar errata de argumento duplicado (`{**_connection("mqtt"), "transport": "ble"}`) en `tests/test_hardware_iot.py` línea 1293 y verificar la suite completa 71/71
+- [x] TASK-8103: Enmendar errata de argumento duplicado (`{**_connection("mqtt"), "transport": "ble"}`) en `tests/test_hardware_iot.py` línea 1293 y verificar la suite completa 71/71
   - verify: `python -m unittest tests.test_hardware_iot tests.test_contracts_release && python tools/dev.py lint`
   - files: tests/test_hardware_iot.py
   - role: core
