@@ -1,0 +1,66 @@
+{
+  "attempts": 1,
+  "base_commit": "0992603d07bd5c4de2c153cd473a8e6264dcaf18",
+  "branch": "hefesto/fase-81-bluetooth-ble-usb-nfc-iot-local-y-paneles-de-control-declarativos-spec-fase-49",
+  "commit": "c6c34388a87f9de0845589d2a7850e5bb5143225",
+  "contract": [],
+  "created_at": "2026-11-29T14:23:30+00:00",
+  "files": [
+    {
+      "path": "tests/test_hardware_iot.py",
+      "sha256": "06d3af147d063fd24afbe4af001bc7bf2f3295f035471b4f5b9906840698211c"
+    }
+  ],
+  "phase": "Fase 81 — Bluetooth/BLE, USB/NFC, IoT local y paneles de control declarativos (Spec Fase 49)",
+  "prev_sha256": "a3613dc3698e1ad3ccbe8f9c29eaa5496c3223bf074fd6a84200bc1104e16461",
+  "prev_task_id": "TASK-8102",
+  "providers": [
+    "claude:sonnet",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-29T14:23:24+00:00",
+    "attempt": 0,
+    "authors": [
+      "claude:sonnet"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: enmienda lineas 1293-1294 en test_hardware_iot.py, 71/71 tests OK y lint OK",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "37368b3c5be5",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "1afcb0933917",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "400e2ab239b2",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "37368b3c5be5",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 263,
+  "task_id": "TASK-8103",
+  "title": "Enmendar errata de argumento duplicado (`{**_connection(\"mqtt\"), \"transport\": \"ble\"}`) en `tests/test_hardware_iot.py` línea 1293 y verificar la suite completa 71/71",
+  "verify": {
+    "command": "python -m unittest tests.test_hardware_iot tests.test_contracts_release && python tools/dev.py lint",
+    "duration_seconds": 2.863,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-8103-a1-2026-11-29T142327+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (206 ficheros Python)\n.......................................................................\n----------------------------------------------------------------------\nRan 71 tests in 0.164s\n\nOK",
+    "sha256": "bb29ee71c2728d25719b0592cd6af2c35b0690ad57bad3ef94304f1de844785b",
+    "trust": "human"
+  }
+}
