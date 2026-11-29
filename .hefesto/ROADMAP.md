@@ -2378,7 +2378,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: `python -m unittest tests.test_hardware_iot tests.test_contracts_release` pasa 71/71 tests completos y lint OK.
 
 ## Fase 82 — Ingeniería inversa estática, análisis de firmware y caso de referencia radio Android (Spec Fase 50)
-- [ ] TASK-8201: Contrato de análisis estático en sandbox y flujo seguro de diagnóstico de radio Android del propietario
+- [x] TASK-8201: Contrato de análisis estático en sandbox y flujo seguro de diagnóstico de radio Android del propietario
   - verify: `python -m unittest tests.test_static_analysis.ContractDefinitionTests`
   - files: tests/test_static_analysis.py
   - role: core
