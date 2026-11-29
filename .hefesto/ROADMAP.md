@@ -2257,7 +2257,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_core_portable.py`, `tests/test_contracts_release.py`, `tests/test_cli.py` y lint.
 
 ## Fase 78 — Hefesto Connect: servicio opt-in, emparejamiento, identidad, canal cifrado y pruebas de nodo falso (Spec Fase 46)
-- [ ] TASK-7801: Contrato de seguridad y protocolo versionado de Hefesto Connect (`hefesto/connect.py`)
+- [x] TASK-7801: Contrato de seguridad y protocolo versionado de Hefesto Connect (`hefesto/connect.py`)
   - verify: `python -m unittest tests.test_connect_security.ContractDefinitionTests`
   - files: contracts/v0.1.0/connect_protocol.json, tests/test_connect_security.py
   - role: core
