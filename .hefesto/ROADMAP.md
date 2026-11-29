@@ -2219,7 +2219,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_provider_contract.py` y `python tools/dev.py lint`; `docs/program/ANDROID_PROVIDER_FEASIBILITY.md` recoge hechos verificados, restricciones de suscripción, alternativas oficiales y protocolo de smoke test.
 
 ## Fase 76 — Publicación de bundle versionado de contratos y CI reproducible en Hefesto (Spec Fase 44)
-- [ ] TASK-7601: Generar manifiesto SHA-256 del bundle `contracts/v0.1.0/manifest.json`, utilidades de verificación y workflow CI reproducible de Hefesto
+- [x] TASK-7601: Generar manifiesto SHA-256 del bundle `contracts/v0.1.0/manifest.json`, utilidades de verificación y workflow CI reproducible de Hefesto
   - verify: `python -m unittest tests.test_contracts_release tests.test_provider_contract && python tools/dev.py lint`
   - files: contracts/v0.1.0/manifest.json, hefesto/core_contracts.py, .github/workflows/ci.yml, tests/test_contracts_release.py
   - role: runner

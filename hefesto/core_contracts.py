@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import re
 from pathlib import Path
 from typing import Any
@@ -17,6 +18,90 @@ _AUTH = {"pc_authorized_cli", "official_api_key_keystore", "official_oauth"}
 _FORBIDDEN = {"cookie_scraping", "third_party_token_copy", "client_impersonation", "billing_bypass", "unbudgeted_paid_api"}
 _SENSITIVE = {"authorization", "api_key", "access_token", "refresh_token", "id_token", "client_secret", "password", "cookie", "set-cookie"}
 _SUITE_NAMES = {"runtime_mode", "auth", "budget", "backoff", "session_reset", "redaction", "compatibility"}
+_SEMVER = re.compile(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\Z")
+
+
+def _bundle_error() -> None:
+    raise HefestoError("Bundle de contratos no válido.", EXIT_INPUT)
+
+
+def _bundle_files(bundle_dir: str | Path) -> dict[str, str]:
+    """Return hashes of bundle JSON documents, refusing unsafe paths and links."""
+    root = Path(bundle_dir).resolve()
+    if not root.is_dir():
+        _bundle_error()
+    hashes: dict[str, str] = {}
+    try:
+        for path in sorted(root.rglob("*.json")):
+            if path.name == "manifest.json":
+                continue
+            # Reject symlinks even when their current target remains inside the bundle.
+            relative = path.relative_to(root)
+            if path.is_symlink() or any((root / part).is_symlink() for part in relative.parts):
+                _bundle_error()
+            resolved = path.resolve(strict=True)
+            if not resolved.is_relative_to(root) or not resolved.is_file():
+                _bundle_error()
+            name = relative.as_posix()
+            if name.startswith("/") or ".." in relative.parts:
+                _bundle_error()
+            hashes[name] = hashlib.sha256(resolved.read_bytes()).hexdigest()
+    except (OSError, ValueError, RuntimeError):
+        _bundle_error()
+    return hashes
+
+
+def build_manifest(bundle_dir: str | Path, core_version: str = CONTRACT_VERSION,
+                   source_repo: str = "MGarcia3849/Hefesto",
+                   pinned_baseline_tag: str = "v2.7-stable-pre-3.0") -> dict[str, Any]:
+    """Build deterministic metadata and SHA-256 hashes for JSON contracts."""
+    if not isinstance(core_version, str) or _SEMVER.fullmatch(core_version) is None:
+        _bundle_error()
+    if not isinstance(source_repo, str) or not source_repo or not isinstance(pinned_baseline_tag, str) or not pinned_baseline_tag:
+        _bundle_error()
+    files = _bundle_files(bundle_dir)
+    if not files:
+        _bundle_error()
+    return {"core_version": core_version, "source_repo": source_repo,
+            "pinned_baseline_tag": pinned_baseline_tag, "files": files}
+
+
+def verify_bundle(bundle_dir: str | Path) -> dict[str, Any]:
+    """Validate bundle manifest, strict SemVer, file set and content hashes."""
+    root = Path(bundle_dir).resolve()
+    manifest_path = root / "manifest.json"
+    if not manifest_path.is_file() or manifest_path.is_symlink():
+        _bundle_error()
+    manifest = _read_json(manifest_path)
+    required = {"core_version", "source_repo", "pinned_baseline_tag", "files"}
+    if not isinstance(manifest, dict) or set(manifest) != required:
+        _bundle_error()
+    version = manifest.get("core_version")
+    if not isinstance(version, str) or _SEMVER.fullmatch(version) is None:
+        _bundle_error()
+    files = manifest.get("files")
+    if not isinstance(files, dict) or not files:
+        _bundle_error()
+    for name, digest in files.items():
+        if (not isinstance(name, str) or not name or "\\" in name or name.startswith("/")
+                or any(part in ("", ".", "..") for part in name.split("/"))
+                or not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None):
+            _bundle_error()
+        candidate = root.joinpath(*name.split("/"))
+        try:
+            if any((root.joinpath(*name.split("/")[:i])).is_symlink() for i in range(1, len(name.split("/")) + 1)):
+                _bundle_error()
+            resolved = candidate.resolve(strict=True)
+            if not resolved.is_relative_to(root) or not resolved.is_file():
+                _bundle_error()
+            actual = hashlib.sha256(resolved.read_bytes()).hexdigest()
+        except (OSError, ValueError, RuntimeError):
+            _bundle_error()
+        if actual != digest:
+            _bundle_error()
+    if set(files) != set(_bundle_files(root)):
+        _bundle_error()
+    return manifest
 
 
 def _fail() -> None:

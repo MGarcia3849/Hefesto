@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: "3.12"
+      - name: Lint
+        run: python tools/dev.py lint
+      - name: Verify contract bundle
+        run: python -c "from hefesto.core_contracts import verify_bundle; verify_bundle('contracts/v0.1.0')"
+      - name: Unit tests
+        run: python -m unittest discover -s tests
+      - name: Passive security scan
+        run: python -m hefesto security
