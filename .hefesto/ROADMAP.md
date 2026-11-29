@@ -2206,7 +2206,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Llamadas reales de red con APIs de pago sin autorización.
   - risks: Ocultar dependencia de PC o filtrar tokens en respuestas/logs.
   - accept: Define contrato SemVer `0.1.0` con estados visibles `Autónomo nube`, `Potenciado` y `Sin IA por falta de conexión`; modos de autenticación legítimos (CLI PC / SDK oficial con clave en Keystore / OAuth oficial si existe), prohibición explícita de scraping de cookies o tokens ajenos, límite presupuestario obligatorio antes de activar APIs de pago, backoff/cooldown cooperativo para cuentas compartidas, reinicio de sesión y redacción de secretos; `ContractDefinitionTests` valida esquema y vectores golden.
-- [ ] TASK-7502: Implementar validador de contratos `hefesto/core_contracts.py` e informe técnico de viabilidad de proveedor Android sin PC
+- [x] TASK-7502: Implementar validador de contratos `hefesto/core_contracts.py` e informe técnico de viabilidad de proveedor Android sin PC
   - verify: `python -m unittest tests.test_provider_contract && python tools/dev.py lint`
   - files: hefesto/core_contracts.py, docs/program/ANDROID_PROVIDER_FEASIBILITY.md
   - role: runner
