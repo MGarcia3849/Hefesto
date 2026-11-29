@@ -138,3 +138,9 @@ TASK-3401 se inició en una rama de Fase 34 creada desde la Fase 33 (la Fase 34 
 **Contexto.** Al verificar `TASK-7902` (`hefesto/distributed.py`), 72 de los 73 tests de contrato pasaron a la primera y el único error fue `TypeError: _node() got multiple values for argument 'kind'` en la línea 565 de `tests/test_distributed_planner.py` (`_node(PC, "pc", kind="tv")`, pasando `kind` por posición y keyword a la vez).
 
 **Decisión.** Siguiendo el precedente de `TASK-907` y `TASK-1410`, el runner de `TASK-7902` no modifica el fichero de contrato; se crea la tarea Core `TASK-7903` (sin dependencia directa de `TASK-7901` para no disparar la guarda de contrato contra el propio Core) que corrige únicamente `_node(PC, "pc", kind="tv")` → `_node(PC, "tv")` y verifica los 73/73 tests completos antes de pasar a Fase 80.
+
+## 2026-11-29 — Enmienda Core TASK-8103 sobre errata en helper de `tests/test_hardware_iot.py`
+
+**Contexto.** En `TASK-8102` pasaron 70/71 tests a la primera y el único error fue `TypeError: _connection() got multiple values for argument 'transport'` en la línea 1293 de `tests/test_hardware_iot.py`.
+
+**Decisión.** El runner de `TASK-8102` conserva intacto el contrato; la tarea Core `TASK-8103` enmienda únicamente la línea 1293 (`{**_connection("mqtt"), "transport": "ble"}`) y verifica los 71/71 tests completos antes de pasar a Fase 82. (Nota para próximos contratos Core: evitar pasar argumentos duplicados posicional + keyword en helpers de test.)

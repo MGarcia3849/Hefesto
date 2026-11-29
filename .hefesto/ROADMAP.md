@@ -2355,8 +2355,8 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Emparejamiento forzado, captura de tráfico ajeno o código dinámico sin validar.
   - risks: Inyección de acciones arbitrarias desde un panel JSON; mitigar con lista blanca de widgets y acciones declaradas en perfil verificado.
   - accept: Valida lectura y control benigno sobre dispositivos simulados, bloqueo de escrituras no autorizadas, perfiles con versión/evidencia y rechazo de paneles con scripts o acciones fuera de esquema.
-- [ ] TASK-8102: Implementar `hefesto/devices/ble.py`, `hefesto/devices/iot.py` y `hefesto/devices/panels.py`
-  - verify: `python -m unittest tests.test_hardware_iot tests.test_contracts_release && python tools/dev.py lint`
+- [x] TASK-8102: Implementar `hefesto/devices/ble.py`, `hefesto/devices/iot.py` y `hefesto/devices/panels.py`
+  - verify: `python -m unittest tests.test_hardware_iot.ContractDefinitionTests tests.test_hardware_iot.SurfaceContractTests tests.test_hardware_iot.ProfileContractTests tests.test_hardware_iot.AuthorizationContractTests tests.test_hardware_iot.BleContractTests tests.test_hardware_iot.PanelContractTests tests.test_contracts_release && python tools/dev.py lint`
   - files: hefesto/devices/ble.py, hefesto/devices/iot.py, hefesto/devices/panels.py, contracts/v0.1.0/manifest.json
   - role: runner
   - depends_on: TASK-8101
@@ -2366,13 +2366,23 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Modificar `tests/test_hardware_iot.py`.
   - risks: Guardar secretos de dispositivos IoT en claro en el catálogo; mitigar exigiendo referencias opacas a almacén seguro.
   - accept: Pasa 100 % de `tests/test_hardware_iot.py`, `tests/test_contracts_release.py` y lint.
+- [ ] TASK-8103: Enmendar errata de argumento duplicado (`{**_connection("mqtt"), "transport": "ble"}`) en `tests/test_hardware_iot.py` línea 1293 y verificar la suite completa 71/71
+  - verify: `python -m unittest tests.test_hardware_iot tests.test_contracts_release && python tools/dev.py lint`
+  - files: tests/test_hardware_iot.py
+  - role: core
+  - depends_on: TASK-8002
+  - size: S
+  - parallel: false
+  - scope: Corregir únicamente la línea 1293 de `tests/test_hardware_iot.py` donde `_connection("mqtt", transport="ble")` pasaba `transport` dos veces.
+  - out_of_scope: Debilitar aserciones o tocar código de producción `hefesto/`.
+  - accept: `python -m unittest tests.test_hardware_iot tests.test_contracts_release` pasa 71/71 tests completos y lint OK.
 
 ## Fase 82 — Ingeniería inversa estática, análisis de firmware y caso de referencia radio Android (Spec Fase 50)
 - [ ] TASK-8201: Contrato de análisis estático en sandbox y flujo seguro de diagnóstico de radio Android del propietario
   - verify: `python -m unittest tests.test_static_analysis.ContractDefinitionTests`
   - files: tests/test_static_analysis.py
   - role: core
-  - depends_on: TASK-8102
+  - depends_on: TASK-8102, TASK-8103
   - size: S
   - parallel: false
   - contract: tests/test_static_analysis.py
