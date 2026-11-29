@@ -2194,7 +2194,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_program_coordinator.py`, `tests/test_cli.py` y `python tools/dev.py lint`; `hefesto program validate` y `hefesto program status` funcionan sobre `docs/program/program.toml`.
 
 ## Fase 75 — Puerta de viabilidad temprana: contratos de proveedor IA nube y validación Android sin PC (Spec Fase 43)
-- [ ] TASK-7501: Contrato versionado `v0.1.0` de proveedores nube compartidos entre Hefesto PC y Prometeo Android
+- [x] TASK-7501: Contrato versionado `v0.1.0` de proveedores nube compartidos entre Hefesto PC y Prometeo Android
   - verify: `python -m unittest tests.test_provider_contract.ContractDefinitionTests`
   - files: contracts/v0.1.0/provider_contract.json, contracts/v0.1.0/provider_vectors.json, tests/test_provider_contract.py
   - role: core
