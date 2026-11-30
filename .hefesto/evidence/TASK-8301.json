@@ -1,0 +1,69 @@
+{
+  "attempts": 1,
+  "base_commit": "3cdcc28d193dcf1535f999b067698198176e7107",
+  "branch": "hefesto/fase-83-generacion-de-apps-controladores-compilacion-reproducible-y-exportacion-spec-fase-51",
+  "commit": "2c80d9ba3900a450ee66471c4c1fe21d3cf0d636",
+  "contract": [
+    "tests/test_app_codegen.py"
+  ],
+  "created_at": "2026-11-30T21:02:38+00:00",
+  "files": [
+    {
+      "path": "tests/test_app_codegen.py",
+      "sha256": "4141151b48d4993f926625fa1fb634facbc4ecd72ca78b61ba828f61569a60f4"
+    }
+  ],
+  "phase": "Fase 83 — Generación de apps/controladores, compilación reproducible y exportación (Spec Fase 51)",
+  "prev_sha256": "d203796d1d50b4dc8935f1f34e50b7b97308e4777e056f1be438ad40fc838560",
+  "prev_task_id": "TASK-8202",
+  "providers": [
+    "claude:sonnet",
+    "codex:gpt-6.1-sol",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-30T21:02:09+00:00",
+    "attempt": 0,
+    "authors": [
+      "claude:sonnet"
+    ],
+    "exception": null,
+    "notes": "Contrato revisado: determinismo, evidencia, rutas seguras, toolchain y delegación autorizada; 10/10 tests de definición pasan.",
+    "reviewer": "codex:gpt-6.1-sol",
+    "run_id": "85d460f4caef",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "524341a83a01",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "85d460f4caef",
+      "success": false
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "reviewer",
+      "run_id": "85d460f4caef",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 266,
+  "task_id": "TASK-8301",
+  "title": "Contrato de generación de apps/controladores y exportación reproducible con fallback a PC",
+  "verify": {
+    "command": "python -m unittest tests.test_app_codegen.ContractDefinitionTests",
+    "duration_seconds": 0.425,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-8301-a1-2026-11-30T210212+0000.log",
+    "output_summary": "..........\n----------------------------------------------------------------------\nRan 10 tests in 0.025s\n\nOK",
+    "sha256": "09b358a71a9979536ce9150b631f0fbaeb6e04dafa80eedff45448123b9392dc",
+    "trust": "human"
+  }
+}
