@@ -2403,7 +2403,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_static_analysis.py`, `tests/test_core_portable.py` y lint.
 
 ## Fase 83 — Generación de apps/controladores, compilación reproducible y exportación (Spec Fase 51)
-- [ ] TASK-8301: Contrato de generación de apps/controladores y exportación reproducible con fallback a PC
+- [x] TASK-8301: Contrato de generación de apps/controladores y exportación reproducible con fallback a PC
   - verify: `python -m unittest tests.test_app_codegen.ContractDefinitionTests`
   - files: tests/test_app_codegen.py
   - role: core
