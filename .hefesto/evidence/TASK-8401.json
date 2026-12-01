@@ -1,0 +1,62 @@
+{
+  "attempts": 1,
+  "base_commit": "43a0a293b59cd3bdcb6c4f84412b206582ae2c6e",
+  "branch": "hefesto/fase-84-osint-documental-analisis-multimedia-y-geoint-con-privacidad-y-trazabilidad-spec-fase-52",
+  "commit": "a424781eca65d83c4785347b3d4779d5f75d7848",
+  "contract": [
+    "tests/test_osint_geoint.py"
+  ],
+  "created_at": "2026-12-01T13:17:34+00:00",
+  "files": [
+    {
+      "path": "tests/test_osint_geoint.py",
+      "sha256": "8732dedcc1ba5715ede51fe7a6170f2d1f72182ea8b923e887027fe5c8b3d64d"
+    }
+  ],
+  "phase": "Fase 84 — OSINT documental, análisis multimedia y GEOINT con privacidad y trazabilidad (Spec Fase 52)",
+  "prev_sha256": "a21ee997fe76f70ade640e0261536733216a558ddabaf823346179ea2f6c8111",
+  "prev_task_id": "TASK-8302",
+  "providers": [
+    "claude:sonnet",
+    "codex:gpt-6.1-sol"
+  ],
+  "review": {
+    "at": "2026-12-01T13:17:26+00:00",
+    "attempt": 0,
+    "authors": [
+      "claude:sonnet"
+    ],
+    "exception": null,
+    "notes": "Contrato revisado: 11 tests de definición, trazabilidad UTC, hechos/hipótesis, privacidad, fixtures multimedia y GeoJSON determinista. Sin cambios de producción.",
+    "reviewer": "codex:gpt-6.1-sol",
+    "run_id": "b49a27ac1fa5",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "addd2ff0d1a0",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "reviewer",
+      "run_id": "b49a27ac1fa5",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 268,
+  "task_id": "TASK-8401",
+  "title": "Contrato de OSINT documental, verificación multimedia y GEOINT con guardarraíles éticos y de privacidad",
+  "verify": {
+    "command": "python -m unittest tests.test_osint_geoint.ContractDefinitionTests",
+    "duration_seconds": 0.403,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-8401-a1-2026-12-01T131731+0000.log",
+    "output_summary": "...........\n----------------------------------------------------------------------\nRan 11 tests in 0.029s\n\nOK",
+    "sha256": "434c79576cc7f499fbb9798c8a8afeaaddffc8507a3e1111d7bc31711ff7e1eb",
+    "trust": "human"
+  }
+}
