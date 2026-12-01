@@ -1,0 +1,90 @@
+{
+  "attempts": 3,
+  "base_commit": "9ad52f219f6fad7f1e1f7a1c2295ff3c52ef8b8d",
+  "branch": "hefesto/fase-83-generacion-de-apps-controladores-compilacion-reproducible-y-exportacion-spec-fase-51",
+  "commit": "1e7d46e562d84733ceeb2094b15bd5dbdda4b84d",
+  "contract": [],
+  "created_at": "2026-12-01T00:43:04+00:00",
+  "files": [
+    {
+      "path": "hefesto/codegen/__init__.py",
+      "sha256": "5e9be4f7f05149b759187f26edbc7a2c43d1173f489f801f4c59b9be102c6129"
+    },
+    {
+      "path": "hefesto/codegen/builder.py",
+      "sha256": "4088de60c02bc56561f10410f128915f7a12aa266a21ce90035c33bfe5d44b54"
+    }
+  ],
+  "phase": "Fase 83 — Generación de apps/controladores, compilación reproducible y exportación (Spec Fase 51)",
+  "prev_sha256": "c1afcd52010112c6a4d0887a09d712f1ad0ad2714ed27541807da54fda4cf94b",
+  "prev_task_id": "TASK-8301",
+  "providers": [
+    "claude:sonnet",
+    "codex:gpt-6-luna",
+    "codex:gpt-6.1-sol"
+  ],
+  "review": {
+    "at": "2026-12-01T00:42:54+00:00",
+    "attempt": 2,
+    "authors": [
+      "codex:gpt-6-luna",
+      "codex:gpt-6.1-sol"
+    ],
+    "exception": null,
+    "notes": "Forge resolvió hallazgos de ambas revisiones; perfil, secretos, symlinks, escritura exclusiva, manifiesto e integridad comprobados. Reviewer pass; notas menores no bloqueantes registradas.",
+    "reviewer": "claude:sonnet",
+    "run_id": "78341269b40a",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "bfb30ef13f82",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "c1b0c62c33b4",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "d792a4aa6d61",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "b3a363cb15ac",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "forge",
+      "run_id": "9e17b8a3e204",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "78341269b40a",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 267,
+  "task_id": "TASK-8302",
+  "title": "Implementar `hefesto/codegen/builder.py` para generación y exportación reproducible",
+  "verify": {
+    "command": "python -m unittest tests.test_app_codegen tests.test_hardware_iot && python tools/dev.py lint",
+    "duration_seconds": 3.467,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-8302-a3-2026-12-01T004301+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (212 ficheros Python)\n.....................................................................................................................\n----------------------------------------------------------------------\nRan 117 tests in 0.569s\n\nOK",
+    "sha256": "b40528b91de5aaff780c94d371a4360c05401da21016e09585934243544c519e",
+    "trust": "human"
+  }
+}
