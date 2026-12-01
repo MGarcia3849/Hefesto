@@ -144,3 +144,19 @@ TASK-3401 se inició en una rama de Fase 34 creada desde la Fase 33 (la Fase 34 
 **Contexto.** En `TASK-8102` pasaron 70/71 tests a la primera y el único error fue `TypeError: _connection() got multiple values for argument 'transport'` en la línea 1293 de `tests/test_hardware_iot.py`.
 
 **Decisión.** El runner de `TASK-8102` conserva intacto el contrato; la tarea Core `TASK-8103` enmienda únicamente la línea 1293 (`{**_connection("mqtt"), "transport": "ble"}`) y verifica los 71/71 tests completos antes de pasar a Fase 82. (Nota para próximos contratos Core: evitar pasar argumentos duplicados posicional + keyword en helpers de test.)
+
+## 2026-12-01 — Desbloqueo de TASK-8402
+
+Autorizo un
+
+## 2026-12-01 — Desbloqueo de TASK-8402
+
+Autorizo corregir los fallos residuales de la última revisión
+
+## 2026-12-01 — Desbloqueo de TASK-8402
+
+Autorizo corregir los hallazgos de la revisión 87b2eef7e9a7
+
+## 2026-12-01 — Desbloqueo de TASK-8402
+
+Autorización permanente del propietario en chat 2026-12-01; revisión de arquitectura: sustituir parches regex por política conservadora de metadatos de texto, normalización única antes de inspección y salida, y límites lineales medidos. Hallazgos reviewer 919fc2d96488.

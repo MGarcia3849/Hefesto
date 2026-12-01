@@ -2440,7 +2440,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Consultas en vivo no deterministas en tests, acceso a cuentas ajenas o perfilado de personas privadas.
   - risks: Confundir hipótesis de IA con hecho verificado; mitigar exigiendo etiqueta obligatoria `fact | hypothesis | unverifiable`.
   - accept: Valida trazabilidad completa, metadatos multimedia sobre fixtures sintéticos, generación GeoJSON compatible con MapLibre y rechazo automático de consultas de seguimiento/doxxing/vigilancia.
-- [ ] TASK-8402: Implementar `hefesto/analysis/osint.py` y `hefesto/analysis/geoint.py`
+- [x] TASK-8402: Implementar `hefesto/analysis/osint.py` y `hefesto/analysis/geoint.py`
   - verify: `python -m unittest tests.test_osint_geoint tests.test_static_analysis && python tools/dev.py lint`
   - files: hefesto/analysis/osint.py, hefesto/analysis/geoint.py
   - role: runner
