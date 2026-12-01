@@ -6,6 +6,11 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## Sin publicar
 
+### Gate de movimiento en tareas que no son de interfaz
+- En tareas `backend`, `docs`, `infra` o `code`, y antes de `deploy`, el gate ya no analiza las salidas que git ignora (`dist/` regenerado por el verify) ni el código de servidor (`.ts`, `.py`, `.go`…) fuera de rutas de interfaz que solo menciona `.mp4` o transiciones de ffmpeg. Antes esas tareas quedaban bloqueadas sin poder aprobarse.
+- Si una de esas tareas introduce movimiento en interfaz, el bloqueo indica que la tarea debe declararse `kind: app` o `kind: web`, y busca aprobaciones de esos tipos.
+- Las tareas `app`/`web` y la etapa `deploy` no cambian: las salidas ignoradas se siguen revisando en todas las etapas con la exención por baseline.
+
 ### Replica funcional
 - Documenta el inventario observable, la matriz de funcionalidades, las propuestas de mejora y los comandos `replica study`, `features`, `approve`, `plan` y `check`, con sus límites legales y técnicos.
 

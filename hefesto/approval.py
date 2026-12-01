@@ -21,11 +21,13 @@ from collections import Counter
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from hefesto import gitops, guard, util, visual
+from hefesto import gitops, guard, roadmap, util, visual
 from hefesto.util import EXIT_BLOCKED, EXIT_INPUT, HefestoError
 
 EFFECTS = ("animation", "video", "motion-graphic", "3d")
 KINDS = visual.PASS_KINDS
+SERVER_SOURCE_SUFFIXES = {".ts", ".mts", ".cts", ".py", ".go", ".rs", ".java", ".kt", ".rb", ".php",
+                          ".sh", ".sql", ".c", ".h", ".cpp", ".cs", ".swift"}
 SCOPE_KEYS = ("project", "page", "kind", "effect", "proposal", "sha256")
 PROPOSAL_KEYS = ("id", "project", "page", "kind", "effect", "description", "sha256", "at")
 APPROVAL_KEYS = ("id", "proposal", "project", "page", "kind", "effect", "sha256", "approved_at",
@@ -481,7 +483,7 @@ def load_motion_baseline(project: Path, task_id: str) -> frozenset[tuple[str, in
 
 def motion_findings(project: Path, workdir: Path, base: str, stage: str, *,
                     preexisting: frozenset[tuple[str, int, int]] | None = None,
-                    check_ignored: bool = True) -> list[dict[str, Any]]:
+                    check_ignored: bool = True, skip_ignored: bool = False) -> list[dict[str, Any]]:
     if stage not in GATE_STAGES:
         raise HefestoError(f"Etapa de movimiento desconocida: {stage}.", EXIT_INPUT)
     path = "<git o registro>"
@@ -496,7 +498,8 @@ def motion_findings(project: Path, workdir: Path, base: str, stage: str, *,
         staged = gitops.git(workdir, "diff", "--no-ext-diff", "--no-renames", "--cached",
                             "--name-only", "-z", base, "--")
         # Solo se eximen cachés de dependencias/herramientas que git realmente ignora.
-        others_args = (("ls-files", "--others", "-z") if check_ignored else
+        # Tareas que no son de interfaz: las salidas ignoradas del build no son su trabajo (hasta deploy).
+        others_args = (("ls-files", "--others", "-z") if check_ignored and not skip_ignored else
                        ("ls-files", "--others", "--exclude-standard", "-z"))
         others = gitops.git(workdir, *others_args)
         ignored_result = gitops.git(workdir, "ls-files", "--others", "--ignored", "--exclude-standard", "-z")
@@ -575,6 +578,11 @@ def motion_findings(project: Path, workdir: Path, base: str, stage: str, *,
             except OSError:
                 pass
         findings = list({f["fingerprint"]: f for f in findings}.values())
+        if skip_ignored:
+            # Código de servidor fuera de una ruta de interfaz: mencionar `.mp4` o una transición no es movimiento.
+            findings = [f for f in findings if not (
+                PurePosixPath(f["path"]).suffix.lower() in SERVER_SOURCE_SUFFIXES
+                and roadmap._file_kind(f["path"]) not in KINDS)]
         return findings
     except (HefestoError, OSError, ValueError, TypeError, KeyError) as exc:
         if isinstance(exc, HefestoError) and exc.code == EXIT_BLOCKED:
@@ -584,11 +592,29 @@ def motion_findings(project: Path, workdir: Path, base: str, stage: str, *,
                            "revisa `hefesto approval` antes de continuar.", EXIT_BLOCKED) from exc
 
 
+def _approved(project: Path, finding: dict[str, Any], kinds: set[str]) -> dict[str, Any] | None:
+    """Solo app/web admiten aprobaciones: una tarea que no es de interfaz busca en esos tipos."""
+    search = [k for k in kinds if k in KINDS] or list(KINDS)
+    return next((match for approval_kind in search
+                 if (match := find(project, finding["path"], approval_kind, finding["effect"],
+                                   finding["fingerprint"])) is not None), None)
+
+
+def _blocked(finding: dict[str, Any], kinds: set[str]) -> HefestoError:
+    hint = ""
+    if not set(kinds) & set(KINDS):
+        hint = (f" La tarea es de tipo {', '.join(sorted(kinds))}; para poder aprobar el movimiento debe "
+                "declararse 'kind: app' o 'kind: web'.")
+    return HefestoError(f"Movimiento bloqueado en {finding['path']} ({finding['effect']}); "
+                        f"requiere aprobación específica con `hefesto approval`.{hint}", EXIT_BLOCKED)
+
+
 def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume: bool = False, *,
          preexisting: frozenset[tuple[str, int, int]] | None = None,
          tasks: list[Any] | None = None, check_ignored: bool = True) -> list[dict[str, Any]]:
     findings = motion_findings(project, workdir, base, stage, preexisting=preexisting,
-                               check_ignored=check_ignored)
+                               check_ignored=check_ignored,
+                               skip_ignored=kind not in KINDS and stage != "deploy")
     covered: dict[str, list[str]] = {}
     for finding in findings:
         owner_kinds = set()
@@ -599,12 +625,9 @@ def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume
             if owner_kinds and kind not in owner_kinds:
                 continue
         kinds = owner_kinds if owner_kinds else {kind}
-        record = next((match for owner_kind in kinds
-                       if (match := find(project, finding["path"], owner_kind, finding["effect"],
-                                         finding["fingerprint"])) is not None), None)
+        record = _approved(project, finding, kinds)
         if record is None:
-            raise HefestoError(f"Movimiento bloqueado en {finding['path']} ({finding['effect']}); "
-                               "requiere aprobación específica con `hefesto approval`.", EXIT_BLOCKED)
+            raise _blocked(finding, kinds)
         covered.setdefault(record["id"], []).append(finding["fingerprint"])
     if consume:
         for approval_id, fingerprints in covered.items():
@@ -615,19 +638,18 @@ def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume
 def gate_tasks(project: Path, workdir: Path, base: str, tasks: list[Any], stage: str, consume: bool = False, *,
                preexisting: frozenset[tuple[str, int, int]] | None = None) -> list[dict[str, Any]]:
     """Comprueba cada hallazgo con el kind de la tarea que declara su ruta."""
-    findings = motion_findings(project, workdir, base, stage, preexisting=preexisting)
+    task_kinds = {task.kind for task in tasks} or {"code"}
+    findings = motion_findings(project, workdir, base, stage, preexisting=preexisting,
+                               skip_ignored=not task_kinds & set(KINDS) and stage != "deploy")
     covered: dict[str, list[str]] = {}
     for finding in findings:
         path = finding["path"].replace("\\", "/")
         applicable = {task.kind for task in tasks
                       if gitops._in_scope(path, [str(file).replace("\\", "/") for file in task.files])}
-        kinds = applicable or {task.kind for task in tasks} or {"code"}
-        record = next((match for kind in kinds
-                       if (match := find(project, finding["path"], kind, finding["effect"],
-                                         finding["fingerprint"])) is not None), None)
+        kinds = applicable or task_kinds
+        record = _approved(project, finding, kinds)
         if record is None:
-            raise HefestoError(f"Movimiento bloqueado en {finding['path']} ({finding['effect']}); "
-                               "requiere aprobación específica con `hefesto approval`.", EXIT_BLOCKED)
+            raise _blocked(finding, kinds)
         covered.setdefault(record["id"], []).append(finding["fingerprint"])
     if consume:
         for approval_id, fingerprints in covered.items():
