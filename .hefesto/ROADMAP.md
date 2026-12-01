@@ -2415,7 +2415,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Auto-instalar APKs sin confirmación nativa del usuario o guardar claves de firma en el repositorio.
   - risks: Generar código con inyección de plantilla o rutas fuera de destino; mitigar saneando identificadores y rutas.
   - accept: Comprueba determinismo de salida (mismo perfil → mismo hash de manifiesto), validación de toolchain, fallback explícito de compilación en PC y rechazo de perfiles sin evidencia o identificadores inseguros.
-- [ ] TASK-8302: Implementar `hefesto/codegen/builder.py` para generación y exportación reproducible
+- [x] TASK-8302: Implementar `hefesto/codegen/builder.py` para generación y exportación reproducible
   - verify: `python -m unittest tests.test_app_codegen tests.test_hardware_iot && python tools/dev.py lint`
   - files: hefesto/codegen/__init__.py, hefesto/codegen/builder.py
   - role: runner
