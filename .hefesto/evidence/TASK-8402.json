@@ -1,0 +1,76 @@
+{
+  "attempts": 2,
+  "base_commit": "24f7d7f0747fe7adbbd1fd55c68ba6920b0f6a2d",
+  "branch": "hefesto/fase-84-osint-documental-analisis-multimedia-y-geoint-con-privacidad-y-trazabilidad-spec-fase-52",
+  "commit": "280ed8271ae98854a2c4ceda246931f90a7ca7c9",
+  "contract": [],
+  "created_at": "2026-12-01T19:26:09+00:00",
+  "files": [
+    {
+      "path": "hefesto/analysis/geoint.py",
+      "sha256": "660f2d77221901281b98eeabeb2634485c613c55b6ccfc788c76679968838f4b"
+    },
+    {
+      "path": "hefesto/analysis/osint.py",
+      "sha256": "30d957235de77039ca55e0cd30624760f6e9726af412334a02ebd6c710027081"
+    }
+  ],
+  "phase": "Fase 84 — OSINT documental, análisis multimedia y GEOINT con privacidad y trazabilidad (Spec Fase 52)",
+  "prev_sha256": "713a5a1bfe80e054a91873fece6e659869868ff5e6593552854410b74aff447d",
+  "prev_task_id": "TASK-8401",
+  "providers": [
+    "claude:sonnet",
+    "codex:gpt-6-luna"
+  ],
+  "review": {
+    "at": "2026-12-01T19:25:55+00:00",
+    "attempt": 1,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Normalización Cc whitespace corregida; revisión confirma que inspección y salida coinciden, sin regresiones detectadas. 108 tests y lint reportados OK.",
+    "reviewer": "claude:sonnet",
+    "run_id": "042b6b5e39df",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "59c20ce0ed15",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "43e43de7b08a",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "0e5174452b67",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "042b6b5e39df",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 269,
+  "task_id": "TASK-8402",
+  "title": "Implementar `hefesto/analysis/osint.py` y `hefesto/analysis/geoint.py`",
+  "verify": {
+    "command": "python -m unittest tests.test_osint_geoint tests.test_static_analysis && python tools/dev.py lint",
+    "duration_seconds": 3.281,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-8402-a2-2026-12-01T192605+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (216 ficheros Python)\n............................................................................................................\n----------------------------------------------------------------------\nRan 108 tests in 0.517s\n\nOK",
+    "sha256": "4577557d76f6f93cf2cbec74b819e3f9d93ebc558655a18aed15e4b29d0d2aef",
+    "trust": "human"
+  }
+}

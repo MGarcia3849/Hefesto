@@ -2428,7 +2428,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_app_codegen.py`, `tests/test_hardware_iot.py` y lint.
 
 ## Fase 84 — OSINT documental, análisis multimedia y GEOINT con privacidad y trazabilidad (Spec Fase 52)
-- [ ] TASK-8401: Contrato de OSINT documental, verificación multimedia y GEOINT con guardarraíles éticos y de privacidad
+- [x] TASK-8401: Contrato de OSINT documental, verificación multimedia y GEOINT con guardarraíles éticos y de privacidad
   - verify: `python -m unittest tests.test_osint_geoint.ContractDefinitionTests`
   - files: tests/test_osint_geoint.py
   - role: core
@@ -2440,7 +2440,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Consultas en vivo no deterministas en tests, acceso a cuentas ajenas o perfilado de personas privadas.
   - risks: Confundir hipótesis de IA con hecho verificado; mitigar exigiendo etiqueta obligatoria `fact | hypothesis | unverifiable`.
   - accept: Valida trazabilidad completa, metadatos multimedia sobre fixtures sintéticos, generación GeoJSON compatible con MapLibre y rechazo automático de consultas de seguimiento/doxxing/vigilancia.
-- [ ] TASK-8402: Implementar `hefesto/analysis/osint.py` y `hefesto/analysis/geoint.py`
+- [x] TASK-8402: Implementar `hefesto/analysis/osint.py` y `hefesto/analysis/geoint.py`
   - verify: `python -m unittest tests.test_osint_geoint tests.test_static_analysis && python tools/dev.py lint`
   - files: hefesto/analysis/osint.py, hefesto/analysis/geoint.py
   - role: runner
