@@ -1,0 +1,80 @@
+{
+  "attempts": 1,
+  "base_commit": "278731895fcc42cec695bcf48f4456884baff422",
+  "branch": "hefesto/fase-77-core-portable-incremental-y-registro-declarativo-de-herramientas-spec-fase-45",
+  "commit": "19ec0cac20797600a4b518ef250d296381eda884",
+  "contract": [],
+  "created_at": "2026-11-29T08:03:15+00:00",
+  "files": [
+    {
+      "path": "contracts/v0.1.0/manifest.json",
+      "sha256": "631796b69e5deaf2a4e948827b42b14d6fd890b231de69b1d59753f70428c9b6"
+    },
+    {
+      "path": "hefesto/core/__init__.py",
+      "sha256": "336e3672346de595983f037008b1496b0175c49aeb3756fd9d4e62a2c1ed603e"
+    },
+    {
+      "path": "hefesto/core/desktop_adapters.py",
+      "sha256": "b3f210a5da7043c51a7f597b3ad5203053f6d03510ad3355a953a074b38cf223"
+    },
+    {
+      "path": "hefesto/core/interfaces.py",
+      "sha256": "afca2753b41c459eb3abbd021781b8328c58e036f29d47cb19127b991a98e9c6"
+    },
+    {
+      "path": "hefesto/core/registry.py",
+      "sha256": "cfd61900ac966d52d2cdfb92fd8af84d9be28aa673a566e4d6322ef6a9c14157"
+    },
+    {
+      "path": "tests/test_contracts_release.py",
+      "sha256": "1c57f236fcf8035be83e84a258f35806156167a8e3cde67fc7c40bc51fada97a"
+    }
+  ],
+  "phase": "Fase 77 — Core portable incremental y registro declarativo de herramientas (Spec Fase 45)",
+  "prev_sha256": "d57ebe76dd4c44e4c126ae504b0d5dfeb0725e3513bcd2880816e764f0fee4d1",
+  "prev_task_id": "TASK-7701",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-29T08:03:04+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: 8 interfaces puras portables, CapabilityRegistry estricto, DesktopAdapters, manifest SHA-256 y 51/51 tests OK",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "71c878a042b4",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "7dc024280a6c",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "71c878a042b4",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 253,
+  "task_id": "TASK-7702",
+  "title": "Implementar `hefesto/core/` incrementalmente con adaptadores de escritorio retrocompatibles",
+  "verify": {
+    "command": "python -m unittest tests.test_core_portable tests.test_contracts_release tests.test_foundation && python tools/dev.py lint",
+    "duration_seconds": 7.67,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-7702-a1-2026-11-29T080312+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (195 ficheros Python)\n...................................................\n----------------------------------------------------------------------\nRan 51 tests in 5.220s\n\nOK",
+    "sha256": "416c000f8001ffe5264fb79640465b68b21e392f88c0e56f7f3f7544bd4d6ccb",
+    "trust": "human"
+  }
+}

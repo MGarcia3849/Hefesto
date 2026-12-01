@@ -1,0 +1,66 @@
+{
+  "attempts": 1,
+  "base_commit": "5642d6d774cfbeece1398ec4ac8cfa450cde84e0",
+  "branch": "hefesto/fase-81-bluetooth-ble-usb-nfc-iot-local-y-paneles-de-control-declarativos-spec-fase-49",
+  "commit": "735af9ba659f5f50cfa9597655cba5d842d18ff9",
+  "contract": [
+    "tests/test_hardware_iot.py"
+  ],
+  "created_at": "2026-11-29T14:06:58+00:00",
+  "files": [
+    {
+      "path": "contracts/v0.1.0/control_panel.schema.json",
+      "sha256": "c8b908ce7daca49c73cfb0fa3651592398da941365c8c3e51d47a7e50035340a"
+    },
+    {
+      "path": "tests/test_hardware_iot.py",
+      "sha256": "27633c0637aa04554c7d454970334e9162b6e5adc7fd64d72d735d7cfb70c6c4"
+    }
+  ],
+  "phase": "Fase 81 — Bluetooth/BLE, USB/NFC, IoT local y paneles de control declarativos (Spec Fase 49)",
+  "prev_sha256": "97d0b5b430a1968973df005b1c9c983f03e4388eece1f410525d4172aaa74751",
+  "prev_task_id": "TASK-8002",
+  "providers": [
+    "claude:sonnet",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-29T14:06:55+00:00",
+    "attempt": 0,
+    "authors": [
+      "claude:sonnet"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: control_panel.schema.json v0.1.0 cerrado y test_hardware_iot.py ContractDefinitionTests 13/13 OK",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "ca1542b4cdf1",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "2bbc1051a933",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "ca1542b4cdf1",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 261,
+  "task_id": "TASK-8101",
+  "title": "Contrato de adaptadores BLE/USB/NFC/IoT local y esquema de paneles declarativos JSON",
+  "verify": {
+    "command": "python -m unittest tests.test_hardware_iot.ContractDefinitionTests",
+    "duration_seconds": 0.457,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-8101-a1-2026-11-29T140656+0000.log",
+    "output_summary": ".............\n----------------------------------------------------------------------\nRan 13 tests in 0.040s\n\nOK",
+    "sha256": "5921bbc2e492392de584ff71b11f6bc3f03e5149f1d3be426fa2323cdcbba7ec",
+    "trust": "human"
+  }
+}

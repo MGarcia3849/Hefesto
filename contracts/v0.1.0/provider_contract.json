@@ -1,0 +1,224 @@
+{
+  "contract": "hefesto.cloud_provider",
+  "schema_version": "0.1.0",
+  "consumers": ["hefesto-pc", "prometeo-android"],
+  "platforms": ["pc", "android"],
+  "runtime_modes": [
+    {
+      "id": "cloud_autonomous",
+      "label": "Autónomo nube",
+      "requires_pc": false,
+      "ai_available": true,
+      "description": "El teléfono usa un proveedor nube con autenticación oficial propia, sin ordenador."
+    },
+    {
+      "id": "pc_boosted",
+      "label": "Potenciado",
+      "requires_pc": true,
+      "ai_available": true,
+      "description": "Un nodo PC autorizado y conectado aporta el proveedor. Depende del ordenador y se muestra como tal."
+    },
+    {
+      "id": "offline_no_ai",
+      "label": "Sin IA por falta de conexión",
+      "requires_pc": false,
+      "ai_available": false,
+      "description": "No hay ninguna vía de IA utilizable. Las funciones sin IA siguen disponibles."
+    }
+  ],
+  "runtime_mode_policy": {
+    "evaluation_order": ["pc_boosted", "cloud_autonomous", "offline_no_ai"],
+    "pc_boosted_requires": ["pc_node_connected", "pc_provider_ready"],
+    "cloud_autonomous_requires": ["internet_online", "android_provider_ready"],
+    "cloud_autonomous_auth_methods": ["official_api_key_keystore", "official_oauth"],
+    "reasons": {
+      "pc_boosted": "pc_node_provider",
+      "cloud_autonomous": "android_provider",
+      "offline_without_internet": "no_connection",
+      "offline_with_internet": "no_provider_ready"
+    }
+  },
+  "allowed_auth_methods": [
+    {
+      "id": "pc_authorized_cli",
+      "description": "CLI del proveedor ya autenticada por el usuario en su PC.",
+      "platforms": ["pc"],
+      "requires_pc": true,
+      "credential_storage": ["provider_cli_managed"],
+      "requires_official_support": false
+    },
+    {
+      "id": "official_api_key_keystore",
+      "description": "SDK o API oficial con una clave propia del usuario custodiada en Android Keystore.",
+      "platforms": ["android"],
+      "requires_pc": false,
+      "credential_storage": ["android_keystore"],
+      "requires_official_support": true
+    },
+    {
+      "id": "official_oauth",
+      "description": "Flujo OAuth publicado por el proveedor para este tipo de cliente, solo si existe.",
+      "platforms": ["pc", "android"],
+      "requires_pc": false,
+      "credential_storage": ["android_keystore", "os_credential_store"],
+      "requires_official_support": true
+    }
+  ],
+  "auth_policy": {
+    "credential_storage_by_platform": {
+      "pc": ["provider_cli_managed", "os_credential_store"],
+      "android": ["android_keystore"]
+    },
+    "evaluation_order": [
+      "forbidden_practice",
+      "unknown_method",
+      "platform_not_supported",
+      "official_support_unverified",
+      "insecure_storage",
+      "ok"
+    ]
+  },
+  "forbidden_practices": [
+    {
+      "id": "cookie_scraping",
+      "description": "Extraer cookies o sesiones de navegadores o aplicaciones."
+    },
+    {
+      "id": "third_party_token_copy",
+      "description": "Copiar tokens emitidos a otra aplicación, CLI o dispositivo."
+    },
+    {
+      "id": "client_impersonation",
+      "description": "Presentarse como un cliente oficial distinto del real."
+    },
+    {
+      "id": "billing_bypass",
+      "description": "Eludir la facturación, las cuotas o los límites del proveedor."
+    },
+    {
+      "id": "unbudgeted_paid_api",
+      "description": "Llamar a una API de pago sin autorización explícita y límite presupuestario."
+    }
+  ],
+  "budget_policy": {
+    "default_paid_calls_enabled": false,
+    "requires_explicit_authorization": true,
+    "requires_monthly_limit": true,
+    "period": "calendar_month",
+    "amount_unit": "integer_cents",
+    "billing_types": ["subscription", "paid_api"],
+    "evaluation_order": [
+      "unknown_billing",
+      "not_paid",
+      "paid_calls_disabled",
+      "missing_authorization",
+      "missing_budget_limit",
+      "unknown_spend",
+      "invalid_cost",
+      "budget_exceeded",
+      "ok"
+    ]
+  },
+  "token_sync_across_nodes": false,
+  "rate_limit_policy": {
+    "cooperative": true,
+    "cooldown_scope": "account",
+    "shared_between_nodes": ["cooldown_remaining_seconds"],
+    "base_seconds": 30,
+    "factor": 2,
+    "max_backoff_seconds": 900,
+    "max_attempts": 5,
+    "honor_retry_after": true,
+    "formula": "wait = max(min(max_backoff_seconds, base_seconds * factor^(attempt-1)), retry_after, shared_cooldown_remaining); retry = attempt < max_attempts"
+  },
+  "session_reset": {
+    "invariants": {
+      "preserve_budget_ledger": true,
+      "preserve_cooldown": true
+    },
+    "events": {
+      "user_reset": {
+        "clear_session_context": true,
+        "delete_local_credential": false,
+        "require_reauthentication": false
+      },
+      "auth_expired": {
+        "clear_session_context": true,
+        "delete_local_credential": false,
+        "require_reauthentication": true
+      },
+      "auth_revoked": {
+        "clear_session_context": true,
+        "delete_local_credential": true,
+        "require_reauthentication": true
+      },
+      "user_logout": {
+        "clear_session_context": true,
+        "delete_local_credential": true,
+        "require_reauthentication": true
+      }
+    }
+  },
+  "secret_redaction": {
+    "placeholder": "[REDACTED]",
+    "applies_to": ["responses", "logs", "errors", "evidence", "node_messages"],
+    "sensitive_keys": [
+      "authorization",
+      "proxy-authorization",
+      "x-api-key",
+      "x-goog-api-key",
+      "api_key",
+      "apikey",
+      "access_token",
+      "refresh_token",
+      "id_token",
+      "client_secret",
+      "password",
+      "cookie",
+      "set-cookie"
+    ],
+    "sensitive_key_match": "case_insensitive_exact",
+    "text_patterns": [
+      {
+        "id": "private_key",
+        "regex": "-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\\s\\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)"
+      },
+      {
+        "id": "cookie_header",
+        "regex": "(?i)\\b(?:set-)?cookie\\s*:\\s*[^\\r\\n]+"
+      },
+      {
+        "id": "bearer",
+        "regex": "(?i)\\bbearer\\s+[A-Za-z0-9._~+/=\\-]{8,}"
+      },
+      {
+        "id": "anthropic_key",
+        "regex": "\\bsk-ant-[A-Za-z0-9_\\-]{20,}"
+      },
+      {
+        "id": "openai_key",
+        "regex": "\\bsk-(?:proj-|svcacct-)?[A-Za-z0-9_\\-]{32,}"
+      },
+      {
+        "id": "google_key",
+        "regex": "\\bAIza[0-9A-Za-z_\\-]{35}"
+      },
+      {
+        "id": "github_token",
+        "regex": "\\b(?:gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,})"
+      },
+      {
+        "id": "jwt",
+        "regex": "\\beyJ[A-Za-z0-9_\\-]{10,}\\.eyJ[A-Za-z0-9_\\-]{10,}\\.[A-Za-z0-9_\\-]{10,}"
+      }
+    ]
+  },
+  "compatibility": {
+    "policy": "exact_pin",
+    "components": {
+      "core": ["0.1.0"],
+      "connect": ["0.1.0"],
+      "app": ["0.1.0"]
+    }
+  }
+}

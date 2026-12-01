@@ -1,0 +1,60 @@
+{
+  "attempts": 1,
+  "base_commit": "ed0012b4d1c74e54e509795d85e1aaca10f56ea6",
+  "branch": "hefesto/fase-79-planificador-distribuido-leases-idempotencia-recuperacion-y-cuatro-escenarios-principales-spec-fase-47",
+  "commit": "8b084a885bf790391ef8ba3c4f952d563b15d9de",
+  "contract": [],
+  "created_at": "2026-11-29T10:03:45+00:00",
+  "files": [
+    {
+      "path": "hefesto/distributed.py",
+      "sha256": "26bc64fedb98820afdda624a1468adeceb78c52da865825a0f13af83fdc15051"
+    }
+  ],
+  "phase": "Fase 79 — Planificador distribuido, leases, idempotencia, recuperación y cuatro escenarios principales (Spec Fase 47)",
+  "prev_sha256": "72a65bc69fcb5387094b8b8d54a4caf92aa99f71b5d31b952d4a50832233800c",
+  "prev_task_id": "TASK-7901",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-29T10:03:27+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: hefesto/distributed.py completo, 149/149 tests OK y lint OK",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "112dc31eac2c",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "dcedf3acef0f",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "112dc31eac2c",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 257,
+  "task_id": "TASK-7902",
+  "title": "Implementar planificador distribuido `hefesto/distributed.py` integrado con Core y Connect",
+  "verify": {
+    "command": "python -m unittest tests.test_distributed_planner.ContractDefinitionTests tests.test_distributed_planner.JobContractTests tests.test_distributed_planner.LeaseContractTests tests.test_distributed_planner.DeliveryContractTests tests.test_distributed_planner.ReconciliationContractTests tests.test_distributed_planner.ProjectLockContractTests tests.test_distributed_planner.OwnershipContractTests tests.test_distributed_planner.ScenarioContractTests tests.test_distributed_planner.DisconnectionContractTests tests.test_connect_security tests.test_core_portable && python tools/dev.py lint",
+    "duration_seconds": 15.012,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-7902-a1-2026-11-29T100342+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (199 ficheros Python)\n.........................................................................................................................s...........................\n----------------------------------------------------------------------\nRan 149 tests in 12.312s\n\nOK (skipped=1)",
+    "sha256": "37002ce0b42250e6017db4a795f783f76b5f57fdb8e466294ba4169c64603490",
+    "trust": "human"
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "base_commit": "372496b7da353730589833ed833700a1e21c9a50",
+  "branch": "hefesto/fase-75-puerta-de-viabilidad-temprana-contratos-de-proveedor-ia-nube-y-validacion-android-sin-pc-spec-fase-43",
+  "commit": "154452aa207d5078316c668d858357a66e6a0a89",
+  "contract": [],
+  "created_at": "2026-11-29T02:51:31+00:00",
+  "files": [
+    {
+      "path": "docs/program/ANDROID_PROVIDER_FEASIBILITY.md",
+      "sha256": "bdb03624a56940319f3f7be67f5873f63c56eb81c83bb4d95fd70a4d591e9436"
+    },
+    {
+      "path": "hefesto/core_contracts.py",
+      "sha256": "323fe1256a4b0f85010f8e9c431c96a86551954dae6b5f7c3aeeea41203cf108"
+    }
+  ],
+  "phase": "Fase 75 — Puerta de viabilidad temprana: contratos de proveedor IA nube y validación Android sin PC (Spec Fase 43)",
+  "prev_sha256": "65cf054701e1c0bb369fb0d978e6174f6cdd4108c81251ad27326952644dd8a8",
+  "prev_task_id": "TASK-7501",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-29T02:51:26+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: core_contracts.py 32/32 tests OK, vectores golden verificados, ANDROID_PROVIDER_FEASIBILITY.md riguroso y lint OK",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "b102968f3ec6",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "bfc677e88a80",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "b102968f3ec6",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 250,
+  "task_id": "TASK-7502",
+  "title": "Implementar validador de contratos `hefesto/core_contracts.py` e informe técnico de viabilidad de proveedor Android sin PC",
+  "verify": {
+    "command": "python -m unittest tests.test_provider_contract && python tools/dev.py lint",
+    "duration_seconds": 2.339,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-7502-a1-2026-11-29T025129+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (189 ficheros Python)\n................................\n----------------------------------------------------------------------\nRan 32 tests in 0.031s\n\nOK",
+    "sha256": "5a8d06b1e24bb161df0aa6091f9d38f3220d1edeebdcc2af02f28dec8131f346",
+    "trust": "human"
+  }
+}

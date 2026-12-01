@@ -2169,7 +2169,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: 1) `docs/program/BASELINE_AUDIT.md` registra commit `150a337686`, tag `v2.7-stable-pre-3.0`, instancia ejecutora estable separada (`C:\Users\mggcp\hefesto`), 245 tareas completadas e integridad de evidencias, entorno real (Python 3.13, Java 21, Android SDK API 31–36, AVDs), proveedores en modo suscripción y creación del repo privado `MGarcia3849/Prometeo`; 2) `docs/program/CANDIDATES_CATALOG.md` contiene una ficha estructurada para cada uno de los 39 repositorios de la Sección 8 con propietario, actividad, estrellas, licencia SPDX real (incluidas las comprobadas en ficheros LICENSE para LGPL-2.1, GPL-3.0, EPL-2.0/BSD-3-Clause, VSL-1.0) y clasificación `integrar | adaptar | usar como referencia | descartar`; 3) `docs/program/ADRS.md` define ADR-01 (Core portable SemVer y estrategia Kotlin nativo vs Chaquopy), ADR-02 (Automodificación segura e instancia estable), ADR-03 (Hefesto Connect opt-in mTLS/mDNS/NSD/QR), ADR-04 (Puerta temprana de proveedor nube Android sin PC y política de costes/privacidad) y ADR-05 (Modo profesional segregado y no-intrusión en Centuria); 4) `docs/program/REGRESSION_MATRIX.md` detalla las 9 categorías obligatorias de la Sección 9 y las suites de regresión de Hefesto; 5) `docs/program/MASTER_PROGRESS.md` crea el informe maestro persistente (repos, ramas, commits, fases 73–88, pruebas, bloqueos y siguiente paso); 6) `tests/test_program_baseline_docs.py` valida presencia, integridad de los 39 repositorios, los 5 ADRs, las 9 categorías y ausencia de secretos/tokens en `docs/program/`.
 
 ## Fase 74 — Coordinador maestro y orquestación multirrepositorio (Spec Fase 42)
-- [ ] TASK-7401: Contrato del coordinador multirrepositorio (`hefesto program`) con DAG entre repos, contratos versionados y recuperación
+- [x] TASK-7401: Contrato del coordinador multirrepositorio (`hefesto program`) con DAG entre repos, contratos versionados y recuperación
   - verify: `python -m unittest tests.test_program_coordinator.ContractDefinitionTests`
   - files: tests/test_program_coordinator.py
   - role: core
@@ -2181,8 +2181,8 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Implementación de producción en `hefesto/program.py` o `hefesto/cli.py`.
   - risks: Permitir dependencias circulares, `main` flotante o mezcla de estados entre repos.
   - accept: Incluye `ContractDefinitionTests` y tests de comportamiento verificando: carga y validación de manifiesto de programa (`program.toml`) con múltiples repositorios (`Hefesto`, `Prometeo`), `base_ref`, `pinned_core_version` SemVer (rechaza `main` o refs flotantes), tareas con `repo`, `depends_on` intra e inter-repositorio, `scope`, `out_of_scope`, `budget`, `requires_approval`; detección de ciclos y dependencias faltantes; selección determinista del siguiente lote ejecutable omitiendo tareas bloqueadas por hardware/aprobación sin detener tareas independientes; actualización atómica de estado, evidencia y recuperación tras fallo transitorio sin duplicar efectos; rechazo de rutas fuera de proyecto o secretos en estado/informes.
-- [ ] TASK-7402: Implementar coordinador multirrepositorio `hefesto/program.py`, CLI `hefesto program` y manifiesto del programa `docs/program/program.toml`
-  - verify: `python -m unittest tests.test_program_coordinator tests.test_cli && python tools/dev.py lint`
+- [x] TASK-7402: Implementar coordinador multirrepositorio `hefesto/program.py`, CLI `hefesto program` y manifiesto del programa `docs/program/program.toml`
+  - verify: `python -m unittest tests.test_program_coordinator tests.test_foundation && python tools/dev.py lint`
   - files: hefesto/program.py, hefesto/cli.py, docs/program/program.toml
   - role: runner
   - depends_on: TASK-7401
@@ -2190,11 +2190,11 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - parallel: false
   - scope: Implementar `hefesto/program.py`, registrar subcomando `program` (`status`, `validate`, `next`, `sync-report`) en `hefesto/cli.py` y crear `docs/program/program.toml` con el grafo real de `Hefesto` + `Prometeo`.
   - out_of_scope: Modificar `tests/test_program_coordinator.py` ni alterar subcomandos existentes de `hefesto`.
-  - risks: Romper parsing CLI existente; mitigar cubriendo `tests.test_cli` y manteniendo compatibilidad hacia atrás.
+  - risks: Romper parsing CLI existente; mitigar cubriendo `tests.test_foundation` y manteniendo compatibilidad hacia atrás.
   - accept: Pasa 100 % de `tests/test_program_coordinator.py`, `tests/test_cli.py` y `python tools/dev.py lint`; `hefesto program validate` y `hefesto program status` funcionan sobre `docs/program/program.toml`.
 
 ## Fase 75 — Puerta de viabilidad temprana: contratos de proveedor IA nube y validación Android sin PC (Spec Fase 43)
-- [ ] TASK-7501: Contrato versionado `v0.1.0` de proveedores nube compartidos entre Hefesto PC y Prometeo Android
+- [x] TASK-7501: Contrato versionado `v0.1.0` de proveedores nube compartidos entre Hefesto PC y Prometeo Android
   - verify: `python -m unittest tests.test_provider_contract.ContractDefinitionTests`
   - files: contracts/v0.1.0/provider_contract.json, contracts/v0.1.0/provider_vectors.json, tests/test_provider_contract.py
   - role: core
@@ -2206,7 +2206,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Llamadas reales de red con APIs de pago sin autorización.
   - risks: Ocultar dependencia de PC o filtrar tokens en respuestas/logs.
   - accept: Define contrato SemVer `0.1.0` con estados visibles `Autónomo nube`, `Potenciado` y `Sin IA por falta de conexión`; modos de autenticación legítimos (CLI PC / SDK oficial con clave en Keystore / OAuth oficial si existe), prohibición explícita de scraping de cookies o tokens ajenos, límite presupuestario obligatorio antes de activar APIs de pago, backoff/cooldown cooperativo para cuentas compartidas, reinicio de sesión y redacción de secretos; `ContractDefinitionTests` valida esquema y vectores golden.
-- [ ] TASK-7502: Implementar validador de contratos `hefesto/core_contracts.py` e informe técnico de viabilidad de proveedor Android sin PC
+- [x] TASK-7502: Implementar validador de contratos `hefesto/core_contracts.py` e informe técnico de viabilidad de proveedor Android sin PC
   - verify: `python -m unittest tests.test_provider_contract && python tools/dev.py lint`
   - files: hefesto/core_contracts.py, docs/program/ANDROID_PROVIDER_FEASIBILITY.md
   - role: runner
@@ -2219,7 +2219,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_provider_contract.py` y `python tools/dev.py lint`; `docs/program/ANDROID_PROVIDER_FEASIBILITY.md` recoge hechos verificados, restricciones de suscripción, alternativas oficiales y protocolo de smoke test.
 
 ## Fase 76 — Publicación de bundle versionado de contratos y CI reproducible en Hefesto (Spec Fase 44)
-- [ ] TASK-7601: Generar manifiesto SHA-256 del bundle `contracts/v0.1.0/manifest.json`, utilidades de verificación y workflow CI reproducible de Hefesto
+- [x] TASK-7601: Generar manifiesto SHA-256 del bundle `contracts/v0.1.0/manifest.json`, utilidades de verificación y workflow CI reproducible de Hefesto
   - verify: `python -m unittest tests.test_contracts_release tests.test_provider_contract && python tools/dev.py lint`
   - files: contracts/v0.1.0/manifest.json, hefesto/core_contracts.py, .github/workflows/ci.yml, tests/test_contracts_release.py
   - role: runner
@@ -2232,7 +2232,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: `contracts/v0.1.0/manifest.json` fija versión `0.1.0` y SHA-256 exacto de cada contrato; `core_contracts.verify_bundle()` detecta manipulaciones; `.github/workflows/ci.yml` tiene `permissions: contents: read`, ejecuta lint, tests y `hefesto security`; `tests/test_contracts_release.py` pasa 100 %.
 
 ## Fase 77 — Core portable incremental y registro declarativo de herramientas (Spec Fase 45)
-- [ ] TASK-7701: Contrato del Core portable (`hefesto/core/`) y registro declarativo de herramientas
+- [x] TASK-7701: Contrato del Core portable (`hefesto/core/`) y registro declarativo de herramientas
   - verify: `python -m unittest tests.test_core_portable.ContractDefinitionTests`
   - files: contracts/v0.1.0/tool_manifest.schema.json, tests/test_core_portable.py
   - role: core
@@ -2244,9 +2244,9 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Reescritura masiva de módulos de escritorio existentes.
   - risks: Acoplar Core a `subprocess`/rutas/Git del SO o romper compatibilidad de escritorio.
   - accept: Fija protocolos/interfaces puras sin dependencia de OS/CLI/Git, validación estricta del registro declarativo de herramientas (versión, licencia SPDX, plataforma, dependencias, entradas/salidas tipadas, requisitos de red/hardware, efectos, permisos, límites de recursos, riesgo, cancelación, verificación) y rechazo explícito de herramientas de shell genérico ilimitado.
-- [ ] TASK-7702: Implementar `hefesto/core/` incrementalmente con adaptadores de escritorio retrocompatibles
-  - verify: `python -m unittest tests.test_core_portable tests.test_contracts_release tests.test_cli && python tools/dev.py lint`
-  - files: hefesto/core/__init__.py, hefesto/core/interfaces.py, hefesto/core/registry.py, hefesto/core/desktop_adapters.py, contracts/v0.1.0/manifest.json
+- [x] TASK-7702: Implementar `hefesto/core/` incrementalmente con adaptadores de escritorio retrocompatibles
+  - verify: `python -m unittest tests.test_core_portable tests.test_contracts_release tests.test_foundation && python tools/dev.py lint`
+  - files: hefesto/core/__init__.py, hefesto/core/interfaces.py, hefesto/core/registry.py, hefesto/core/desktop_adapters.py, contracts/v0.1.0/manifest.json, tests/test_contracts_release.py
   - role: runner
   - depends_on: TASK-7701
   - size: M
@@ -2257,7 +2257,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_core_portable.py`, `tests/test_contracts_release.py`, `tests/test_cli.py` y lint.
 
 ## Fase 78 — Hefesto Connect: servicio opt-in, emparejamiento, identidad, canal cifrado y pruebas de nodo falso (Spec Fase 46)
-- [ ] TASK-7801: Contrato de seguridad y protocolo versionado de Hefesto Connect (`hefesto/connect.py`)
+- [x] TASK-7801: Contrato de seguridad y protocolo versionado de Hefesto Connect (`hefesto/connect.py`)
   - verify: `python -m unittest tests.test_connect_security.ContractDefinitionTests`
   - files: contracts/v0.1.0/connect_protocol.json, tests/test_connect_security.py
   - role: core
@@ -2269,8 +2269,8 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Exposición automática de puertos a Internet o fallback sin cifrar.
   - risks: Confundir descubrimiento con confianza o permitir replay de mensajes.
   - accept: Incluye escenarios positivos y negativos obligatorios: nodo desconocido rechazado, certificado revocado rechazado, replay rechazado, payload sobredimensionado rechazado, scope insuficiente rechazado, desactivación por defecto y revocación/olvido de nodos.
-- [ ] TASK-7802: Implementar `hefesto/connect.py` y subcomando `hefesto connect` con emparejamiento, identidad, revocación y transporte autenticado
-  - verify: `python -m unittest tests.test_connect_security tests.test_contracts_release tests.test_cli && python tools/dev.py lint`
+- [x] TASK-7802: Implementar `hefesto/connect.py` y subcomando `hefesto connect` con emparejamiento, identidad, revocación y transporte autenticado
+  - verify: `python -m unittest tests.test_connect_security tests.test_contracts_release tests.test_foundation && python tools/dev.py lint`
   - files: hefesto/connect.py, hefesto/cli.py, contracts/v0.1.0/manifest.json
   - role: runner
   - depends_on: TASK-7801
@@ -2282,7 +2282,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_connect_security.py`, `tests/test_contracts_release.py`, `tests/test_cli.py` y lint.
 
 ## Fase 79 — Planificador distribuido, leases, idempotencia, recuperación y cuatro escenarios principales (Spec Fase 47)
-- [ ] TASK-7901: Contrato del planificador distribuido (`hefesto/distributed.py`) con leases, fencing tokens, idempotencia y reconciliación
+- [x] TASK-7901: Contrato del planificador distribuido (`hefesto/distributed.py`) con leases, fencing tokens, idempotencia y reconciliación
   - verify: `python -m unittest tests.test_distributed_planner.ContractDefinitionTests`
   - files: tests/test_distributed_planner.py
   - role: core
@@ -2294,8 +2294,8 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Prometer migración arbitraria en caliente de procesos en ejecución o sincronización automática de memoria.
   - risks: Repetir efectos externos tras reconexión o mezclar proyectos entre nodos simultáneos.
   - accept: Cubre los 4 escenarios (PC solo, móvil solo, cooperación, simultáneo independiente) + desconexión antes/durante/después, lease expirado, resultado tardío con fencing obsoleto y reinicio de ambos nodos sin duplicar efectos.
-- [ ] TASK-7902: Implementar planificador distribuido `hefesto/distributed.py` integrado con Core y Connect
-  - verify: `python -m unittest tests.test_distributed_planner tests.test_connect_security tests.test_core_portable && python tools/dev.py lint`
+- [x] TASK-7902: Implementar planificador distribuido `hefesto/distributed.py` integrado con Core y Connect
+  - verify: `python -m unittest tests.test_distributed_planner.ContractDefinitionTests tests.test_distributed_planner.JobContractTests tests.test_distributed_planner.LeaseContractTests tests.test_distributed_planner.DeliveryContractTests tests.test_distributed_planner.ReconciliationContractTests tests.test_distributed_planner.ProjectLockContractTests tests.test_distributed_planner.OwnershipContractTests tests.test_distributed_planner.ScenarioContractTests tests.test_distributed_planner.DisconnectionContractTests tests.test_connect_security tests.test_core_portable && python tools/dev.py lint`
   - files: hefesto/distributed.py
   - role: runner
   - depends_on: TASK-7901
@@ -2305,13 +2305,24 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Modificar `tests/test_distributed_planner.py`.
   - risks: Condiciones de carrera en leases; mitigar con escritura atómica y fencing monotónico.
   - accept: Pasa 100 % de `tests/test_distributed_planner.py`, `tests/test_connect_security.py`, `tests/test_core_portable.py` y lint.
+- [x] TASK-7903: Enmendar errata de argumento duplicado (`_node(PC, "tv")`) en `tests/test_distributed_planner.py` (`test_invalid_nodes`) y verificar la suite completa 73/73
+  - verify: `python -m unittest tests.test_distributed_planner tests.test_connect_security tests.test_core_portable && python tools/dev.py lint`
+  - files: tests/test_distributed_planner.py
+  - role: core
+  - depends_on: TASK-7802
+  - size: S
+  - parallel: false
+  - scope: Corregir únicamente la línea 565 de `tests/test_distributed_planner.py` donde `_node(PC, "pc", kind="tv")` pasaba `kind` posicional y por palabra clave a la vez.
+  - out_of_scope: Debilitar ninguna aserción ni modificar código de producción `hefesto/`.
+  - risks: Ninguno; hace ejecutable el test de nodo con `kind="tv"` previsto por el propio contrato.
+  - accept: `python -m unittest tests.test_distributed_planner` pasa 73/73 tests (incluida `SelectionContractTests.test_invalid_nodes`), junto con `test_connect_security`, `test_core_portable` y lint.
 
 ## Fase 80 — Descubrimiento de dispositivos e inventario de red autorizado (Spec Fase 48)
-- [ ] TASK-8001: Contrato del inventario y descubrimiento de dispositivos en redes propias/autorizadas (`hefesto/devices/discovery.py`)
+- [x] TASK-8001: Contrato del inventario y descubrimiento de dispositivos en redes propias/autorizadas (`hefesto/devices/discovery.py`)
   - verify: `python -m unittest tests.test_device_discovery.ContractDefinitionTests`
   - files: tests/test_device_discovery.py
   - role: core
-  - depends_on: TASK-7902
+  - depends_on: TASK-7902, TASK-7903
   - size: S
   - parallel: false
   - contract: tests/test_device_discovery.py
@@ -2319,7 +2330,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Escaneo agresivo de puertos, redes ajenas o evasión de autenticación.
   - risks: Falsos positivos de identidad de hardware; mitigar exigiendo evidencias múltiples para confianza alta.
   - accept: Verifica descubrimiento con fixtures, cálculo explícito de confianza y evidencia, rechazo de redes fuera de ámbito autorizado y exportación estructurada de inventario.
-- [ ] TASK-8002: Implementar `hefesto/devices/discovery.py` y registro en `CapabilityRegistry`
+- [x] TASK-8002: Implementar `hefesto/devices/discovery.py` y registro en `CapabilityRegistry`
   - verify: `python -m unittest tests.test_device_discovery tests.test_core_portable && python tools/dev.py lint`
   - files: hefesto/devices/__init__.py, hefesto/devices/discovery.py
   - role: runner
@@ -2332,7 +2343,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_device_discovery.py`, `tests/test_core_portable.py` y lint.
 
 ## Fase 81 — Bluetooth/BLE, USB/NFC, IoT local y paneles de control declarativos (Spec Fase 49)
-- [ ] TASK-8101: Contrato de adaptadores BLE/USB/NFC/IoT local y esquema de paneles declarativos JSON
+- [x] TASK-8101: Contrato de adaptadores BLE/USB/NFC/IoT local y esquema de paneles declarativos JSON
   - verify: `python -m unittest tests.test_hardware_iot.ContractDefinitionTests`
   - files: contracts/v0.1.0/control_panel.schema.json, tests/test_hardware_iot.py
   - role: core
@@ -2344,8 +2355,8 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Emparejamiento forzado, captura de tráfico ajeno o código dinámico sin validar.
   - risks: Inyección de acciones arbitrarias desde un panel JSON; mitigar con lista blanca de widgets y acciones declaradas en perfil verificado.
   - accept: Valida lectura y control benigno sobre dispositivos simulados, bloqueo de escrituras no autorizadas, perfiles con versión/evidencia y rechazo de paneles con scripts o acciones fuera de esquema.
-- [ ] TASK-8102: Implementar `hefesto/devices/ble.py`, `hefesto/devices/iot.py` y `hefesto/devices/panels.py`
-  - verify: `python -m unittest tests.test_hardware_iot tests.test_contracts_release && python tools/dev.py lint`
+- [x] TASK-8102: Implementar `hefesto/devices/ble.py`, `hefesto/devices/iot.py` y `hefesto/devices/panels.py`
+  - verify: `python -m unittest tests.test_hardware_iot.ContractDefinitionTests tests.test_hardware_iot.SurfaceContractTests tests.test_hardware_iot.ProfileContractTests tests.test_hardware_iot.AuthorizationContractTests tests.test_hardware_iot.BleContractTests tests.test_hardware_iot.PanelContractTests tests.test_contracts_release && python tools/dev.py lint`
   - files: hefesto/devices/ble.py, hefesto/devices/iot.py, hefesto/devices/panels.py, contracts/v0.1.0/manifest.json
   - role: runner
   - depends_on: TASK-8101
@@ -2355,13 +2366,23 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Modificar `tests/test_hardware_iot.py`.
   - risks: Guardar secretos de dispositivos IoT en claro en el catálogo; mitigar exigiendo referencias opacas a almacén seguro.
   - accept: Pasa 100 % de `tests/test_hardware_iot.py`, `tests/test_contracts_release.py` y lint.
+- [x] TASK-8103: Enmendar errata de argumento duplicado (`{**_connection("mqtt"), "transport": "ble"}`) en `tests/test_hardware_iot.py` línea 1293 y verificar la suite completa 71/71
+  - verify: `python -m unittest tests.test_hardware_iot tests.test_contracts_release && python tools/dev.py lint`
+  - files: tests/test_hardware_iot.py
+  - role: core
+  - depends_on: TASK-8002
+  - size: S
+  - parallel: false
+  - scope: Corregir únicamente la línea 1293 de `tests/test_hardware_iot.py` donde `_connection("mqtt", transport="ble")` pasaba `transport` dos veces.
+  - out_of_scope: Debilitar aserciones o tocar código de producción `hefesto/`.
+  - accept: `python -m unittest tests.test_hardware_iot tests.test_contracts_release` pasa 71/71 tests completos y lint OK.
 
 ## Fase 82 — Ingeniería inversa estática, análisis de firmware y caso de referencia radio Android (Spec Fase 50)
-- [ ] TASK-8201: Contrato de análisis estático en sandbox y flujo seguro de diagnóstico de radio Android del propietario
+- [x] TASK-8201: Contrato de análisis estático en sandbox y flujo seguro de diagnóstico de radio Android del propietario
   - verify: `python -m unittest tests.test_static_analysis.ContractDefinitionTests`
   - files: tests/test_static_analysis.py
   - role: core
-  - depends_on: TASK-8102
+  - depends_on: TASK-8102, TASK-8103
   - size: S
   - parallel: false
   - contract: tests/test_static_analysis.py
@@ -2369,7 +2390,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Ejecutar binarios desconocidos, evadir bootloader/DRM o flashear imágenes sin compatibilidad demostrada.
   - risks: Tratar archivos hostiles (zip slip, tamaños extremos) sin límites; mitigar validando rutas y tamaños antes de leer.
   - accept: Cubre fixtures sintéticos APK/firmware, protección contra zip slip/archivos hostiles, detección de incertidumbre, diagnóstico simulado de radio Android con alternativas seguras (actualización oficial / launcher / app propia) y rechazo automático de flasheo inseguro o cambios CAN/MCU.
-- [ ] TASK-8202: Implementar `hefesto/analysis/static_re.py` con inspección estática segura y flujo de radio Android
+- [x] TASK-8202: Implementar `hefesto/analysis/static_re.py` con inspección estática segura y flujo de radio Android
   - verify: `python -m unittest tests.test_static_analysis tests.test_core_portable && python tools/dev.py lint`
   - files: hefesto/analysis/__init__.py, hefesto/analysis/static_re.py
   - role: runner
@@ -2382,7 +2403,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_static_analysis.py`, `tests/test_core_portable.py` y lint.
 
 ## Fase 83 — Generación de apps/controladores, compilación reproducible y exportación (Spec Fase 51)
-- [ ] TASK-8301: Contrato de generación de apps/controladores y exportación reproducible con fallback a PC
+- [x] TASK-8301: Contrato de generación de apps/controladores y exportación reproducible con fallback a PC
   - verify: `python -m unittest tests.test_app_codegen.ContractDefinitionTests`
   - files: tests/test_app_codegen.py
   - role: core
@@ -2394,7 +2415,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Auto-instalar APKs sin confirmación nativa del usuario o guardar claves de firma en el repositorio.
   - risks: Generar código con inyección de plantilla o rutas fuera de destino; mitigar saneando identificadores y rutas.
   - accept: Comprueba determinismo de salida (mismo perfil → mismo hash de manifiesto), validación de toolchain, fallback explícito de compilación en PC y rechazo de perfiles sin evidencia o identificadores inseguros.
-- [ ] TASK-8302: Implementar `hefesto/codegen/builder.py` para generación y exportación reproducible
+- [x] TASK-8302: Implementar `hefesto/codegen/builder.py` para generación y exportación reproducible
   - verify: `python -m unittest tests.test_app_codegen tests.test_hardware_iot && python tools/dev.py lint`
   - files: hefesto/codegen/__init__.py, hefesto/codegen/builder.py
   - role: runner
@@ -2470,7 +2491,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - risks: Permitir escalada de permisos o prompt injection desde documentación externa; mitigar tratando toda entrada como dato no confiable.
   - accept: Comprueba flujo completo proponer → auditar → generar contrato/SBOM → aprobar, y rechazos deterministas ante licencia incompatible, código remoto no revisado, herencia de permisos o capacidades maliciosas.
 - [ ] TASK-8602: Implementar `hefesto/tool_factory.py` y CLI `hefesto tools`
-  - verify: `python -m unittest tests.test_tool_factory tests.test_core_portable tests.test_cli && python tools/dev.py lint`
+  - verify: `python -m unittest tests.test_tool_factory tests.test_core_portable tests.test_foundation && python tools/dev.py lint`
   - files: hefesto/tool_factory.py, hefesto/cli.py
   - role: runner
   - depends_on: TASK-8601

@@ -1,0 +1,68 @@
+{
+  "attempts": 1,
+  "base_commit": "d623a95ea3b5977176a70e0a97827faf78a150fc",
+  "branch": "hefesto/fase-78-hefesto-connect-servicio-opt-in-emparejamiento-identidad-canal-cifrado-y-pruebas-de-nodo-falso-spec-fase-46",
+  "commit": "8688015f7d068075be8ed7c6083fcd0035177e81",
+  "contract": [],
+  "created_at": "2026-11-29T08:51:58+00:00",
+  "files": [
+    {
+      "path": "contracts/v0.1.0/manifest.json",
+      "sha256": "d8a8dddf4313e384f99e20a0d6f8110b12ddbd42da7f7d22cc3fdaca6f047e03"
+    },
+    {
+      "path": "hefesto/cli.py",
+      "sha256": "704bca2e717226a32407ab4b7ab57a1027ce2399b1207b0212b264bf199e9b05"
+    },
+    {
+      "path": "hefesto/connect.py",
+      "sha256": "0469858174124cf2804ec98b00d332882c09fb02b82ebfca4a6f755d1b8b44db"
+    }
+  ],
+  "phase": "Fase 78 — Hefesto Connect: servicio opt-in, emparejamiento, identidad, canal cifrado y pruebas de nodo falso (Spec Fase 46)",
+  "prev_sha256": "682c98b86f045af5e3d59936ffc8ecf6b221f41d8460bf513811086524d5dac7",
+  "prev_task_id": "TASK-7801",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-29T08:51:42+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: connect.py mTLS/HMAC/anti-replay/revocacion permanente/TTY, cli.py, manifest SHA-256 y 89/89 tests OK",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "eae55fbeb4b0",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "d4d80cf96c78",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "eae55fbeb4b0",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 255,
+  "task_id": "TASK-7802",
+  "title": "Implementar `hefesto/connect.py` y subcomando `hefesto connect` con emparejamiento, identidad, revocación y transporte autenticado",
+  "verify": {
+    "command": "python -m unittest tests.test_connect_security tests.test_contracts_release tests.test_foundation && python tools/dev.py lint",
+    "duration_seconds": 13.117,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-7802-a1-2026-11-29T085155+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (197 ficheros Python)\n............................................................s............................\n----------------------------------------------------------------------\nRan 89 tests in 10.599s\n\nOK (skipped=1)",
+    "sha256": "cc1d47c3c464902ad7ae68a21ebb4985b3db3cd4d9a9c624592c48d5b82d17cd",
+    "trust": "human"
+  }
+}

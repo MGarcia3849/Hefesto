@@ -1,0 +1,62 @@
+{
+  "attempts": 1,
+  "base_commit": "c6117b84f47c36c6c3c32b20d6887dcd27e3bef3",
+  "branch": "hefesto/fase-79-planificador-distribuido-leases-idempotencia-recuperacion-y-cuatro-escenarios-principales-spec-fase-47",
+  "commit": "027f5b364e283a9fefc9484bbb6dd24bbcf52dae",
+  "contract": [
+    "tests/test_distributed_planner.py"
+  ],
+  "created_at": "2026-11-29T09:05:27+00:00",
+  "files": [
+    {
+      "path": "tests/test_distributed_planner.py",
+      "sha256": "cd3f25290a98f09a52c9b81ba0314faf4b90d92aabf7215ec2ac1f2be65d4514"
+    }
+  ],
+  "phase": "Fase 79 — Planificador distribuido, leases, idempotencia, recuperación y cuatro escenarios principales (Spec Fase 47)",
+  "prev_sha256": "c107f50b329901e56fc05b0c5b29a63fc3790b2af6129b7b883c259b39442979",
+  "prev_task_id": "TASK-7802",
+  "providers": [
+    "claude:sonnet",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-29T09:05:24+00:00",
+    "attempt": 0,
+    "authors": [
+      "claude:sonnet"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: 9 clases de contrato, seleccion multicriterio, leases/fencing, reconciliacion, 4 escenarios y desconexion/reinicio",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "247678a59371",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "86286c9b4fdf",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "247678a59371",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 256,
+  "task_id": "TASK-7901",
+  "title": "Contrato del planificador distribuido (`hefesto/distributed.py`) con leases, fencing tokens, idempotencia y reconciliación",
+  "verify": {
+    "command": "python -m unittest tests.test_distributed_planner.ContractDefinitionTests",
+    "duration_seconds": 0.263,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-7901-a1-2026-11-29T090525+0000.log",
+    "output_summary": ".........\n----------------------------------------------------------------------\nRan 9 tests in 0.018s\n\nOK",
+    "sha256": "42a6e61baca0c94a6cf0d648249b18cfbc55de8b3b212fc7f7ed9cbbd94c6da7",
+    "trust": "human"
+  }
+}

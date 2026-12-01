@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "base_commit": "1f764bae55298ae6d46c4216e47ee11cb6ba0ec4",
+  "branch": "hefesto/fase-82-ingenieria-inversa-estatica-analisis-de-firmware-y-caso-de-referencia-radio-android-spec-fase-50",
+  "commit": "3b358a8560deb755237106130abb7a8f6e3c80ac",
+  "contract": [],
+  "created_at": "2026-11-29T16:56:25+00:00",
+  "files": [
+    {
+      "path": "hefesto/analysis/__init__.py",
+      "sha256": "697ea885ba31f2413343ddd322e3c36b676daea67462e25ef4e6dec3e16a9e63"
+    },
+    {
+      "path": "hefesto/analysis/static_re.py",
+      "sha256": "5a1d703e50448a830bf29f31bd6334d6908cc36c1219fba8e57433c0e6fbbd16"
+    }
+  ],
+  "phase": "Fase 82 — Ingeniería inversa estática, análisis de firmware y caso de referencia radio Android (Spec Fase 50)",
+  "prev_sha256": "0ea1061f62bee43f3224db7a811a873330a818c991e0b24011b48c5159bd94ec",
+  "prev_task_id": "TASK-8201",
+  "providers": [
+    "codex:gpt-6-luna",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-29T16:55:53+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: analysis/static_re.py completo, proteccion archivos hostiles, radio solo lectura, 88/88 tests OK y lint OK",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "9990539c2691",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "2391a79621c6",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "9990539c2691",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 265,
+  "task_id": "TASK-8202",
+  "title": "Implementar `hefesto/analysis/static_re.py` con inspección estática segura y flujo de radio Android",
+  "verify": {
+    "command": "python -m unittest tests.test_static_analysis tests.test_core_portable && python tools/dev.py lint",
+    "duration_seconds": 14.624,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-8202-a1-2026-11-29T165609+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (209 ficheros Python)\n........................................................................................\n----------------------------------------------------------------------\nRan 88 tests in 0.794s\n\nOK",
+    "sha256": "750e9f148cb01828628bf30d0b2fef884d8e2365dcd42681716412e3e357aa2a",
+    "trust": "human"
+  }
+}

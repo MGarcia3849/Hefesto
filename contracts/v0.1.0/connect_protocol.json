@@ -1,0 +1,143 @@
+{
+  "contract": "hefesto.connect",
+  "schema_version": "0.1.0",
+  "protocol": "hefesto-connect/1",
+  "enabled_by_default": false,
+  "service_type": "_hefesto._tcp.local.",
+  "announcement": {
+    "fields": ["service_type", "instance", "port", "txt"],
+    "txt_fields": ["proto", "id"],
+    "grants_trust": false
+  },
+  "manual_address_fallback": true,
+  "require_pairing_fingerprint": true,
+  "require_mutual_auth": true,
+  "allow_insecure_fallback": false,
+  "allow_arbitrary_remote_shell": false,
+  "allow_internet_exposure": false,
+  "max_payload_bytes": 1048576,
+  "replay_window_seconds": 60,
+  "bind": {
+    "default_host": null,
+    "min_port": 1024,
+    "max_port": 65535,
+    "allowed_networks": [
+      "127.0.0.0/8",
+      "10.0.0.0/8",
+      "172.16.0.0/12",
+      "192.168.0.0/16",
+      "169.254.0.0/16",
+      "::1/128",
+      "fc00::/7",
+      "fe80::/10"
+    ]
+  },
+  "transport": {
+    "tls_min_version": "TLSv1.3",
+    "client_certificate_required": true,
+    "trust_system_certificates": false
+  },
+  "identity": {
+    "node_id_pattern": "^[0-9a-f]{32}$",
+    "fingerprint_algorithm": "sha256",
+    "signature_algorithm": "hmac-sha256",
+    "signature_domain": "hefesto-connect/1\n",
+    "credential_bytes": 32,
+    "nonce_pattern": "^[0-9a-f]{32,128}$"
+  },
+  "pairing": {
+    "qr_prefix": "hefesto-connect:1:",
+    "qr_fields": ["node_id", "host", "port", "fingerprint", "code"],
+    "min_code_chars": 8,
+    "code_ttl_seconds": 300,
+    "max_attempts": 5,
+    "single_use": true,
+    "default_scopes": []
+  },
+  "envelope_fields": [
+    "protocol",
+    "node_id",
+    "recipient_id",
+    "credential_version",
+    "timestamp",
+    "nonce",
+    "project",
+    "tool",
+    "operation",
+    "payload",
+    "signature"
+  ],
+  "authorization": {
+    "default": "deny",
+    "scope_fields": ["project", "tool", "operation"],
+    "identifier_pattern": "^[a-z][a-z0-9]*([._-][a-z0-9]+)*$",
+    "identifier_max_length": 64,
+    "wildcards_allowed": false
+  },
+  "operations": [
+    { "name": "capability.describe", "version": "1.0.0" },
+    { "name": "job.submit", "version": "1.0.0" },
+    { "name": "job.status", "version": "1.0.0" },
+    { "name": "job.cancel", "version": "1.0.0" }
+  ],
+  "shell_guard": {
+    "forbidden_payload_keys": [
+      "args",
+      "argv",
+      "cmd",
+      "code",
+      "command",
+      "command_line",
+      "exec",
+      "script",
+      "shell",
+      "shell_command"
+    ],
+    "forbidden_tools": ["shell", "sh", "bash", "zsh", "cmd", "powershell", "pwsh", "python", "node", "wsl"]
+  },
+  "verification_order": [
+    "disabled",
+    "payload_too_large",
+    "malformed",
+    "wrong_recipient",
+    "mutual_auth_required",
+    "certificate_revoked",
+    "unknown_node",
+    "node_revoked",
+    "certificate_mismatch",
+    "credential_revoked",
+    "invalid_signature",
+    "stale_timestamp",
+    "replay",
+    "arbitrary_shell_forbidden",
+    "operation_not_allowed",
+    "scope_denied"
+  ],
+  "other_rejections": [
+    "invalid_address",
+    "invalid_scope",
+    "pairing_invalid",
+    "pairing_expired",
+    "fingerprint_mismatch",
+    "node_exists",
+    "state_invalid"
+  ],
+  "required_scenarios": [
+    "authorized_message",
+    "disabled_by_default",
+    "explicit_private_bind",
+    "minimal_announcement",
+    "fingerprint_pairing",
+    "mutual_authentication",
+    "rogue_node",
+    "revoked_certificate",
+    "credential_rotation",
+    "replayed_nonce",
+    "expired_timestamp",
+    "oversized_payload",
+    "insufficient_scope",
+    "arbitrary_remote_shell",
+    "revoke_and_forget",
+    "cli_subcommands"
+  ]
+}

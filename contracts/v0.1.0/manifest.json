@@ -1,0 +1,12 @@
+{
+  "core_version": "0.1.0",
+  "source_repo": "MGarcia3849/Hefesto",
+  "pinned_baseline_tag": "v2.7-stable-pre-3.0",
+  "files": {
+    "connect_protocol.json": "ab3b15573bff16618a8c88c7861c2df9a25b93704651f870841becc001e48d69",
+    "control_panel.schema.json": "c8b908ce7daca49c73cfb0fa3651592398da941365c8c3e51d47a7e50035340a",
+    "provider_contract.json": "9f78068a42a4b7be01e620053289eb6d52597acb88f3b717b10447675c7f4442",
+    "provider_vectors.json": "c1b4cbba0072de86ad57c0de6bac733e53ec681d3368c58d280dd1495b7f2475",
+    "tool_manifest.schema.json": "08e92204c988f367d6f6eb71686566551840f01013f155bf1389019b4da0566f"
+  }
+}

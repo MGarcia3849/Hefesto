@@ -1,0 +1,60 @@
+{
+  "attempts": 1,
+  "base_commit": "d85506cc20c787c277c67d84edc16276847bc2da",
+  "branch": "hefesto/fase-79-planificador-distribuido-leases-idempotencia-recuperacion-y-cuatro-escenarios-principales-spec-fase-47",
+  "commit": "a30f9d5284bac3fdbdae59a872533ed286ad898f",
+  "contract": [],
+  "created_at": "2026-11-29T12:00:53+00:00",
+  "files": [
+    {
+      "path": "tests/test_distributed_planner.py",
+      "sha256": "49eb31037f6351cdee76c5dc2a2ea71b7e96df2ab504fff455cb2f7c595887c1"
+    }
+  ],
+  "phase": "Fase 79 — Planificador distribuido, leases, idempotencia, recuperación y cuatro escenarios principales (Spec Fase 47)",
+  "prev_sha256": "115bd90b1c97d5b2bb93db02d672aed0cc2095dc16c510d2cd7b1565cc4a6818",
+  "prev_task_id": "TASK-7902",
+  "providers": [
+    "claude:sonnet",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-29T12:00:34+00:00",
+    "attempt": 0,
+    "authors": [
+      "claude:sonnet"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: enmienda Core linea 565 test_distributed_planner.py, 73/73 + 161/161 tests OK y lint OK",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "711acc2eeddc",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "44fb232fe71a",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "711acc2eeddc",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 258,
+  "task_id": "TASK-7903",
+  "title": "Enmendar errata de argumento duplicado (`_node(PC, \"tv\")`) en `tests/test_distributed_planner.py` (`test_invalid_nodes`) y verificar la suite completa 73/73",
+  "verify": {
+    "command": "python -m unittest tests.test_distributed_planner tests.test_connect_security tests.test_core_portable && python tools/dev.py lint",
+    "duration_seconds": 16.2,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-7903-a1-2026-11-29T120051+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (199 ficheros Python)\n.....................................................................................................................................s...........................\n----------------------------------------------------------------------\nRan 161 tests in 13.521s\n\nOK (skipped=1)",
+    "sha256": "c2675390c4eb640161c3277293e91a98fe28148602b4457008f00c0a7649e6b6",
+    "trust": "human"
+  }
+}

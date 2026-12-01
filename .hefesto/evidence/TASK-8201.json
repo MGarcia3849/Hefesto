@@ -1,0 +1,62 @@
+{
+  "attempts": 1,
+  "base_commit": "5a505731b973070578ca5cee538fad07d216eb5e",
+  "branch": "hefesto/fase-82-ingenieria-inversa-estatica-analisis-de-firmware-y-caso-de-referencia-radio-android-spec-fase-50",
+  "commit": "cde1a9f0a07ed74ef43b35c5d7eacdfe0bdd1f1a",
+  "contract": [
+    "tests/test_static_analysis.py"
+  ],
+  "created_at": "2026-11-29T14:49:33+00:00",
+  "files": [
+    {
+      "path": "tests/test_static_analysis.py",
+      "sha256": "89f19d2a492ed1a27c5bb6e2006c3eab50acad604c41589d9b5bdfdfa4eb6790"
+    }
+  ],
+  "phase": "Fase 82 — Ingeniería inversa estática, análisis de firmware y caso de referencia radio Android (Spec Fase 50)",
+  "prev_sha256": "af3d7450c19bc1977bbf6387273e1531d88604f89cb2c8a149324eb6fa0ea8a7",
+  "prev_task_id": "TASK-8103",
+  "providers": [
+    "claude:sonnet",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-29T14:49:29+00:00",
+    "attempt": 0,
+    "authors": [
+      "claude:sonnet"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: test_static_analysis.py 11/11 ContractDefinitionTests OK y cobertura completa de seguridad/sandbox/radio Android",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "b1850f1a6cc7",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "e9b24fa42696",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "b1850f1a6cc7",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 264,
+  "task_id": "TASK-8201",
+  "title": "Contrato de análisis estático en sandbox y flujo seguro de diagnóstico de radio Android del propietario",
+  "verify": {
+    "command": "python -m unittest tests.test_static_analysis.ContractDefinitionTests",
+    "duration_seconds": 0.462,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-8201-a1-2026-11-29T144930+0000.log",
+    "output_summary": "...........\n----------------------------------------------------------------------\nRan 11 tests in 0.043s\n\nOK",
+    "sha256": "36ff901b2351ef2f1557bae8068b3ccb4344d291efeb3216f584442151d0d5b3",
+    "trust": "human"
+  }
+}

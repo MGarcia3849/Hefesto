@@ -1,0 +1,361 @@
+{
+  "contract": "hefesto.cloud_provider",
+  "schema_version": "0.1.0",
+  "vectors": {
+    "runtime_mode": [
+      {
+        "id": "rm-autonomous-keystore",
+        "input": {"internet_online": true, "android_auth_method": "official_api_key_keystore", "android_provider_ready": true, "pc_node_connected": false, "pc_provider_ready": false},
+        "expected": {"mode": "cloud_autonomous", "label": "Autónomo nube", "requires_pc": false, "reason": "android_provider"}
+      },
+      {
+        "id": "rm-autonomous-oauth",
+        "input": {"internet_online": true, "android_auth_method": "official_oauth", "android_provider_ready": true, "pc_node_connected": false, "pc_provider_ready": false},
+        "expected": {"mode": "cloud_autonomous", "label": "Autónomo nube", "requires_pc": false, "reason": "android_provider"}
+      },
+      {
+        "id": "rm-autonomous-when-pc-not-ready",
+        "input": {"internet_online": true, "android_auth_method": "official_api_key_keystore", "android_provider_ready": true, "pc_node_connected": true, "pc_provider_ready": false},
+        "expected": {"mode": "cloud_autonomous", "label": "Autónomo nube", "requires_pc": false, "reason": "android_provider"}
+      },
+      {
+        "id": "rm-boosted",
+        "input": {"internet_online": true, "android_auth_method": null, "android_provider_ready": false, "pc_node_connected": true, "pc_provider_ready": true},
+        "expected": {"mode": "pc_boosted", "label": "Potenciado", "requires_pc": true, "reason": "pc_node_provider"}
+      },
+      {
+        "id": "rm-boosted-over-autonomous",
+        "input": {"internet_online": true, "android_auth_method": "official_api_key_keystore", "android_provider_ready": true, "pc_node_connected": true, "pc_provider_ready": true},
+        "expected": {"mode": "pc_boosted", "label": "Potenciado", "requires_pc": true, "reason": "pc_node_provider"}
+      },
+      {
+        "id": "rm-boosted-lan-without-phone-internet",
+        "input": {"internet_online": false, "android_auth_method": null, "android_provider_ready": false, "pc_node_connected": true, "pc_provider_ready": true},
+        "expected": {"mode": "pc_boosted", "label": "Potenciado", "requires_pc": true, "reason": "pc_node_provider"}
+      },
+      {
+        "id": "rm-pc-cli-never-autonomous",
+        "input": {"internet_online": true, "android_auth_method": "pc_authorized_cli", "android_provider_ready": true, "pc_node_connected": false, "pc_provider_ready": true},
+        "expected": {"mode": "offline_no_ai", "label": "Sin IA por falta de conexión", "requires_pc": false, "reason": "no_provider_ready"}
+      },
+      {
+        "id": "rm-forbidden-method-never-autonomous",
+        "input": {"internet_online": true, "android_auth_method": "cookie_scraping", "android_provider_ready": true, "pc_node_connected": false, "pc_provider_ready": false},
+        "expected": {"mode": "offline_no_ai", "label": "Sin IA por falta de conexión", "requires_pc": false, "reason": "no_provider_ready"}
+      },
+      {
+        "id": "rm-offline",
+        "input": {"internet_online": false, "android_auth_method": "official_api_key_keystore", "android_provider_ready": true, "pc_node_connected": false, "pc_provider_ready": true},
+        "expected": {"mode": "offline_no_ai", "label": "Sin IA por falta de conexión", "requires_pc": false, "reason": "no_connection"}
+      },
+      {
+        "id": "rm-online-without-provider",
+        "input": {"internet_online": true, "android_auth_method": null, "android_provider_ready": false, "pc_node_connected": false, "pc_provider_ready": false},
+        "expected": {"mode": "offline_no_ai", "label": "Sin IA por falta de conexión", "requires_pc": false, "reason": "no_provider_ready"}
+      }
+    ],
+    "auth": [
+      {
+        "id": "auth-pc-cli",
+        "input": {"method": "pc_authorized_cli", "platform": "pc", "official_support_verified": false, "credential_storage": "provider_cli_managed"},
+        "expected": {"allowed": true, "reason": "ok"}
+      },
+      {
+        "id": "auth-pc-cli-on-android",
+        "input": {"method": "pc_authorized_cli", "platform": "android", "official_support_verified": true, "credential_storage": "android_keystore"},
+        "expected": {"allowed": false, "reason": "platform_not_supported"}
+      },
+      {
+        "id": "auth-keystore-android",
+        "input": {"method": "official_api_key_keystore", "platform": "android", "official_support_verified": true, "credential_storage": "android_keystore"},
+        "expected": {"allowed": true, "reason": "ok"}
+      },
+      {
+        "id": "auth-keystore-on-pc",
+        "input": {"method": "official_api_key_keystore", "platform": "pc", "official_support_verified": true, "credential_storage": "android_keystore"},
+        "expected": {"allowed": false, "reason": "platform_not_supported"}
+      },
+      {
+        "id": "auth-keystore-unverified",
+        "input": {"method": "official_api_key_keystore", "platform": "android", "official_support_verified": false, "credential_storage": "android_keystore"},
+        "expected": {"allowed": false, "reason": "official_support_unverified"}
+      },
+      {
+        "id": "auth-keystore-insecure-storage",
+        "input": {"method": "official_api_key_keystore", "platform": "android", "official_support_verified": true, "credential_storage": "shared_preferences"},
+        "expected": {"allowed": false, "reason": "insecure_storage"}
+      },
+      {
+        "id": "auth-oauth-android",
+        "input": {"method": "official_oauth", "platform": "android", "official_support_verified": true, "credential_storage": "android_keystore"},
+        "expected": {"allowed": true, "reason": "ok"}
+      },
+      {
+        "id": "auth-oauth-pc",
+        "input": {"method": "official_oauth", "platform": "pc", "official_support_verified": true, "credential_storage": "os_credential_store"},
+        "expected": {"allowed": true, "reason": "ok"}
+      },
+      {
+        "id": "auth-oauth-not-offered",
+        "input": {"method": "official_oauth", "platform": "android", "official_support_verified": false, "credential_storage": "android_keystore"},
+        "expected": {"allowed": false, "reason": "official_support_unverified"}
+      },
+      {
+        "id": "auth-oauth-storage-of-other-platform",
+        "input": {"method": "official_oauth", "platform": "pc", "official_support_verified": true, "credential_storage": "android_keystore"},
+        "expected": {"allowed": false, "reason": "insecure_storage"}
+      },
+      {
+        "id": "auth-cookie-scraping",
+        "input": {"method": "cookie_scraping", "platform": "android", "official_support_verified": true, "credential_storage": "android_keystore"},
+        "expected": {"allowed": false, "reason": "forbidden_practice"}
+      },
+      {
+        "id": "auth-third-party-token",
+        "input": {"method": "third_party_token_copy", "platform": "android", "official_support_verified": true, "credential_storage": "android_keystore"},
+        "expected": {"allowed": false, "reason": "forbidden_practice"}
+      },
+      {
+        "id": "auth-client-impersonation",
+        "input": {"method": "client_impersonation", "platform": "pc", "official_support_verified": true, "credential_storage": "os_credential_store"},
+        "expected": {"allowed": false, "reason": "forbidden_practice"}
+      },
+      {
+        "id": "auth-billing-bypass",
+        "input": {"method": "billing_bypass", "platform": "pc", "official_support_verified": true, "credential_storage": "os_credential_store"},
+        "expected": {"allowed": false, "reason": "forbidden_practice"}
+      },
+      {
+        "id": "auth-unbudgeted-paid-api",
+        "input": {"method": "unbudgeted_paid_api", "platform": "android", "official_support_verified": true, "credential_storage": "android_keystore"},
+        "expected": {"allowed": false, "reason": "forbidden_practice"}
+      },
+      {
+        "id": "auth-unknown-method",
+        "input": {"method": "browser_session", "platform": "android", "official_support_verified": true, "credential_storage": "android_keystore"},
+        "expected": {"allowed": false, "reason": "unknown_method"}
+      }
+    ],
+    "budget": [
+      {
+        "id": "budget-unknown-billing",
+        "input": {"billing": "free_trial", "paid_calls_enabled": true, "human_authorized": true, "monthly_limit_cents": 500, "spent_cents": 0, "estimated_cost_cents": 1},
+        "expected": {"allowed": false, "reason": "unknown_billing"}
+      },
+      {
+        "id": "budget-subscription",
+        "input": {"billing": "subscription", "paid_calls_enabled": false, "human_authorized": false, "monthly_limit_cents": null, "spent_cents": null, "estimated_cost_cents": null},
+        "expected": {"allowed": true, "reason": "not_paid"}
+      },
+      {
+        "id": "budget-disabled-by-default",
+        "input": {"billing": "paid_api"},
+        "expected": {"allowed": false, "reason": "paid_calls_disabled"}
+      },
+      {
+        "id": "budget-missing-authorization",
+        "input": {"billing": "paid_api", "paid_calls_enabled": true, "human_authorized": false, "monthly_limit_cents": 500, "spent_cents": 0, "estimated_cost_cents": 1},
+        "expected": {"allowed": false, "reason": "missing_authorization"}
+      },
+      {
+        "id": "budget-missing-limit",
+        "input": {"billing": "paid_api", "paid_calls_enabled": true, "human_authorized": true, "monthly_limit_cents": null, "spent_cents": 0, "estimated_cost_cents": 1},
+        "expected": {"allowed": false, "reason": "missing_budget_limit"}
+      },
+      {
+        "id": "budget-zero-limit",
+        "input": {"billing": "paid_api", "paid_calls_enabled": true, "human_authorized": true, "monthly_limit_cents": 0, "spent_cents": 0, "estimated_cost_cents": 1},
+        "expected": {"allowed": false, "reason": "missing_budget_limit"}
+      },
+      {
+        "id": "budget-boolean-limit",
+        "input": {"billing": "paid_api", "paid_calls_enabled": true, "human_authorized": true, "monthly_limit_cents": true, "spent_cents": 0, "estimated_cost_cents": 1},
+        "expected": {"allowed": false, "reason": "missing_budget_limit"}
+      },
+      {
+        "id": "budget-unknown-spend",
+        "input": {"billing": "paid_api", "paid_calls_enabled": true, "human_authorized": true, "monthly_limit_cents": 500, "spent_cents": null, "estimated_cost_cents": 1},
+        "expected": {"allowed": false, "reason": "unknown_spend"}
+      },
+      {
+        "id": "budget-invalid-cost",
+        "input": {"billing": "paid_api", "paid_calls_enabled": true, "human_authorized": true, "monthly_limit_cents": 500, "spent_cents": 0, "estimated_cost_cents": 0},
+        "expected": {"allowed": false, "reason": "invalid_cost"}
+      },
+      {
+        "id": "budget-exceeded",
+        "input": {"billing": "paid_api", "paid_calls_enabled": true, "human_authorized": true, "monthly_limit_cents": 500, "spent_cents": 499, "estimated_cost_cents": 2},
+        "expected": {"allowed": false, "reason": "budget_exceeded"}
+      },
+      {
+        "id": "budget-exactly-at-limit",
+        "input": {"billing": "paid_api", "paid_calls_enabled": true, "human_authorized": true, "monthly_limit_cents": 500, "spent_cents": 499, "estimated_cost_cents": 1},
+        "expected": {"allowed": true, "reason": "ok"}
+      }
+    ],
+    "backoff": [
+      {
+        "id": "backoff-first",
+        "input": {"attempt": 1, "retry_after_seconds": null, "shared_cooldown_remaining_seconds": null},
+        "expected": {"retry": true, "wait_seconds": 30}
+      },
+      {
+        "id": "backoff-third",
+        "input": {"attempt": 3, "retry_after_seconds": null, "shared_cooldown_remaining_seconds": 0},
+        "expected": {"retry": true, "wait_seconds": 120}
+      },
+      {
+        "id": "backoff-retry-after-wins",
+        "input": {"attempt": 1, "retry_after_seconds": 1200, "shared_cooldown_remaining_seconds": null},
+        "expected": {"retry": true, "wait_seconds": 1200}
+      },
+      {
+        "id": "backoff-shared-cooldown-wins",
+        "input": {"attempt": 1, "retry_after_seconds": 45, "shared_cooldown_remaining_seconds": 300},
+        "expected": {"retry": true, "wait_seconds": 300}
+      },
+      {
+        "id": "backoff-exponential-wins",
+        "input": {"attempt": 3, "retry_after_seconds": 45, "shared_cooldown_remaining_seconds": 10},
+        "expected": {"retry": true, "wait_seconds": 120}
+      },
+      {
+        "id": "backoff-last-attempt",
+        "input": {"attempt": 5, "retry_after_seconds": null, "shared_cooldown_remaining_seconds": null},
+        "expected": {"retry": false, "wait_seconds": 480}
+      },
+      {
+        "id": "backoff-capped",
+        "input": {"attempt": 8, "retry_after_seconds": null, "shared_cooldown_remaining_seconds": null},
+        "expected": {"retry": false, "wait_seconds": 900}
+      }
+    ],
+    "session_reset": [
+      {
+        "id": "reset-user",
+        "input": {"event": "user_reset"},
+        "expected": {"clear_session_context": true, "delete_local_credential": false, "require_reauthentication": false, "preserve_budget_ledger": true, "preserve_cooldown": true}
+      },
+      {
+        "id": "reset-auth-expired",
+        "input": {"event": "auth_expired"},
+        "expected": {"clear_session_context": true, "delete_local_credential": false, "require_reauthentication": true, "preserve_budget_ledger": true, "preserve_cooldown": true}
+      },
+      {
+        "id": "reset-auth-revoked",
+        "input": {"event": "auth_revoked"},
+        "expected": {"clear_session_context": true, "delete_local_credential": true, "require_reauthentication": true, "preserve_budget_ledger": true, "preserve_cooldown": true}
+      },
+      {
+        "id": "reset-logout",
+        "input": {"event": "user_logout"},
+        "expected": {"clear_session_context": true, "delete_local_credential": true, "require_reauthentication": true, "preserve_budget_ledger": true, "preserve_cooldown": true}
+      }
+    ],
+    "redaction": [
+      {
+        "id": "redact-anthropic",
+        "input": {"text_parts": ["clave ", "sk-", "ant-", "api03-", "ZYXWVUTSRQPONMLKJIHGFEDCBA9876543210", " rechazada"]},
+        "expected": {"text": "clave [REDACTED] rechazada"}
+      },
+      {
+        "id": "redact-openai",
+        "input": {"text_parts": ["key=", "sk-", "proj-", "FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE0123"]},
+        "expected": {"text": "key=[REDACTED]"}
+      },
+      {
+        "id": "redact-google",
+        "input": {"text_parts": ["g ", "AI", "za", "SyFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE0"]},
+        "expected": {"text": "g [REDACTED]"}
+      },
+      {
+        "id": "redact-github",
+        "input": {"text_parts": ["gh", "p_", "FAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKEFAKE"]},
+        "expected": {"text": "[REDACTED]"}
+      },
+      {
+        "id": "redact-jwt",
+        "input": {"text_parts": ["jwt ", "ey", "JhbGciOiJub25lIn0", ".", "ey", "JzdWIiOiJmYWtlIn0", ".", "ZmFrZXNpZ25hdHVyZQ"]},
+        "expected": {"text": "jwt [REDACTED]"}
+      },
+      {
+        "id": "redact-bearer",
+        "input": {"text_parts": ["Authorization: ", "Bear", "er ", "fake-opaque-value-000"]},
+        "expected": {"text": "Authorization: [REDACTED]"}
+      },
+      {
+        "id": "redact-cookie-header",
+        "input": {"text_parts": ["GET /v1\n", "Cookie: session=fake-session; theme=dark", "\nAccept: */*"]},
+        "expected": {"text": "GET /v1\n[REDACTED]\nAccept: */*"}
+      },
+      {
+        "id": "redact-private-key",
+        "input": {"text_parts": ["-----BEGIN ", "PRIVATE KEY-----", "\nZmFrZQ==\n", "-----END PRIVATE KEY-----", " fin"]},
+        "expected": {"text": "[REDACTED] fin"}
+      },
+      {
+        "id": "redact-nothing",
+        "input": {"text_parts": ["cuota agotada; reintenta en 60 s"]},
+        "expected": {"text": "cuota agotada; reintenta en 60 s"}
+      },
+      {
+        "id": "redact-structured",
+        "input": {
+          "object": {
+            "provider": "demo",
+            "headers": {"Authorization": "fake-value", "X-Api-Key": "fake-value"},
+            "items": [{"refresh_token": "fake-value", "status": "ok"}],
+            "cookie": ["a=1"],
+            "retry_after": 60
+          }
+        },
+        "expected": {
+          "object": {
+            "provider": "demo",
+            "headers": {"Authorization": "[REDACTED]", "X-Api-Key": "[REDACTED]"},
+            "items": [{"refresh_token": "[REDACTED]", "status": "ok"}],
+            "cookie": "[REDACTED]",
+            "retry_after": 60
+          }
+        }
+      }
+    ],
+    "compatibility": [
+      {
+        "id": "compat-core",
+        "input": {"component": "core", "contract_version": "0.1.0"},
+        "expected": {"compatible": true, "reason": "ok"}
+      },
+      {
+        "id": "compat-connect",
+        "input": {"component": "connect", "contract_version": "0.1.0"},
+        "expected": {"compatible": true, "reason": "ok"}
+      },
+      {
+        "id": "compat-app",
+        "input": {"component": "app", "contract_version": "0.1.0"},
+        "expected": {"compatible": true, "reason": "ok"}
+      },
+      {
+        "id": "compat-floating-main",
+        "input": {"component": "app", "contract_version": "main"},
+        "expected": {"compatible": false, "reason": "not_exact_version"}
+      },
+      {
+        "id": "compat-range",
+        "input": {"component": "app", "contract_version": "^0.1.0"},
+        "expected": {"compatible": false, "reason": "not_exact_version"}
+      },
+      {
+        "id": "compat-other-version",
+        "input": {"component": "app", "contract_version": "0.2.0"},
+        "expected": {"compatible": false, "reason": "unsupported_version"}
+      },
+      {
+        "id": "compat-unknown-component",
+        "input": {"component": "firmware", "contract_version": "0.1.0"},
+        "expected": {"compatible": false, "reason": "unknown_component"}
+      }
+    ]
+  }
+}

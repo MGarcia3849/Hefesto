@@ -1,0 +1,52 @@
+schema_version = 1
+id = "hefesto-prometeo-3"
+title = "Programa maestro Hefesto 3.0 y Prometeo"
+
+[repos.Hefesto]
+remote = "MGarcia3849/Hefesto"
+base_ref = "150a3376865b2696a63babf2d4602fc327d643e3"
+pinned_core_version = "0.1.0"
+
+[repos.Prometeo]
+remote = "MGarcia3849/Prometeo"
+base_ref = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+pinned_core_version = "0.1.0"
+
+[[tasks]]
+id = "H-CORE-CONTRACTS"
+repo = "Hefesto"
+title = "Publicar contratos del núcleo"
+scope = "Interfaces puras y contratos versionados"
+out_of_scope = "Implementación Android"
+requires_approval = false
+budget = { max_attempts = 3, max_minutes = 90, max_cost_eur = 0 }
+
+[[tasks]]
+id = "H-CORE-EXTRACTION"
+repo = "Hefesto"
+title = "Extraer núcleo portable"
+depends_on = ["H-CORE-CONTRACTS"]
+scope = "Núcleo portable Hefesto"
+out_of_scope = "Aplicación Android"
+requires_approval = false
+budget = { max_attempts = 3, max_minutes = 90, max_cost_eur = 0 }
+
+[[tasks]]
+id = "P-ANDROID-APP"
+repo = "Prometeo"
+title = "Construir aplicación Android"
+depends_on = ["H-CORE-CONTRACTS"]
+scope = "APK Kotlin y Compose"
+out_of_scope = "Publicación"
+requires_approval = false
+budget = { max_attempts = 3, max_minutes = 90, max_cost_eur = 0 }
+
+[[tasks]]
+id = "P-CONTRACT-PARITY"
+repo = "Prometeo"
+title = "Verificar paridad de contratos"
+depends_on = ["H-CORE-EXTRACTION", "P-ANDROID-APP"]
+scope = "Vectores golden compartidos"
+out_of_scope = "Entrega comercial"
+requires_approval = false
+budget = { max_attempts = 3, max_minutes = 60, max_cost_eur = 0 }

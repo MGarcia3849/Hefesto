@@ -1,0 +1,62 @@
+{
+  "attempts": 1,
+  "base_commit": "820e03b3f41156146b87209b836ea002dc3cc5c9",
+  "branch": "hefesto/fase-74-coordinador-maestro-y-orquestacion-multirrepositorio-spec-fase-42",
+  "commit": "ccdc16c2d0cea1ab0ecb15880623c8ac7d3bd74a",
+  "contract": [
+    "tests/test_program_coordinator.py"
+  ],
+  "created_at": "2026-11-28T23:04:02+00:00",
+  "files": [
+    {
+      "path": "tests/test_program_coordinator.py",
+      "sha256": "a4ea635c85da0fe428cd83ec90cbf1cb3325908549b11cc763a4a736d2c144d3"
+    }
+  ],
+  "phase": "Fase 74 — Coordinador maestro y orquestación multirrepositorio (Spec Fase 42)",
+  "prev_sha256": "51d0e3d31a509e9dbe694bb5254fab5c9503b978d060772906d1c48b883cb698",
+  "prev_task_id": "TASK-7301",
+  "providers": [
+    "claude:sonnet",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-28T23:03:59+00:00",
+    "attempt": 0,
+    "authors": [
+      "claude:sonnet"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: ContractDefinitionTests 9/9 OK y 8 clases de contrato completas",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "29113cd81901",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "fa03254952a6",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "29113cd81901",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 247,
+  "task_id": "TASK-7401",
+  "title": "Contrato del coordinador multirrepositorio (`hefesto program`) con DAG entre repos, contratos versionados y recuperación",
+  "verify": {
+    "command": "python -m unittest tests.test_program_coordinator.ContractDefinitionTests",
+    "duration_seconds": 0.388,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-7401-a1-2026-11-28T230400+0000.log",
+    "output_summary": ".........\n----------------------------------------------------------------------\nRan 9 tests in 0.065s\n\nOK",
+    "sha256": "47f832ec6d6ca762c27df2ba79700e892127c0c7f40429b94646c845d27e5b45",
+    "trust": "human"
+  }
+}

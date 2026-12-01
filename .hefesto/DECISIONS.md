@@ -132,3 +132,15 @@ TASK-3401 se inició en una rama de Fase 34 creada desde la Fase 33 (la Fase 34 
 5. **Hefesto Connect (ADR-03) y Modo Profesional (ADR-05):** Connect es opt-in, desactivado por defecto, con descubrimiento mDNS/NSD + IP manual, emparejamiento QR/huella, autenticación mutua, anti-replay y revocación. El Modo Profesional segrega almacenamiento y credenciales sin salida hacia nube de consumo ni memoria compartida; el repositorio Centuria no se toca en este programa.
 
 **Consecuencias.** Ambos repositorios (`MGarcia3849/Hefesto` y `MGarcia3849/Prometeo`) avanzan en paralelo bajo contratos verificados, pruebas deterministas y revisión independiente; cualquier operación que requiera autorización humana (`git push`, activación de API de pago/presupuesto, actualización de la copia estable `C:\Users\mggcp\hefesto` o prueba en dispositivo físico) queda agrupada y explícita sin detener las tareas independientes.
+
+## 2026-11-29 — Enmienda Core TASK-7903 sobre errata en helper de `tests/test_distributed_planner.py`
+
+**Contexto.** Al verificar `TASK-7902` (`hefesto/distributed.py`), 72 de los 73 tests de contrato pasaron a la primera y el único error fue `TypeError: _node() got multiple values for argument 'kind'` en la línea 565 de `tests/test_distributed_planner.py` (`_node(PC, "pc", kind="tv")`, pasando `kind` por posición y keyword a la vez).
+
+**Decisión.** Siguiendo el precedente de `TASK-907` y `TASK-1410`, el runner de `TASK-7902` no modifica el fichero de contrato; se crea la tarea Core `TASK-7903` (sin dependencia directa de `TASK-7901` para no disparar la guarda de contrato contra el propio Core) que corrige únicamente `_node(PC, "pc", kind="tv")` → `_node(PC, "tv")` y verifica los 73/73 tests completos antes de pasar a Fase 80.
+
+## 2026-11-29 — Enmienda Core TASK-8103 sobre errata en helper de `tests/test_hardware_iot.py`
+
+**Contexto.** En `TASK-8102` pasaron 70/71 tests a la primera y el único error fue `TypeError: _connection() got multiple values for argument 'transport'` en la línea 1293 de `tests/test_hardware_iot.py`.
+
+**Decisión.** El runner de `TASK-8102` conserva intacto el contrato; la tarea Core `TASK-8103` enmienda únicamente la línea 1293 (`{**_connection("mqtt"), "transport": "ble"}`) y verifica los 71/71 tests completos antes de pasar a Fase 82. (Nota para próximos contratos Core: evitar pasar argumentos duplicados posicional + keyword en helpers de test.)

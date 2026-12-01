@@ -1,0 +1,62 @@
+{
+  "attempts": 1,
+  "base_commit": "d5f2ed4670ea62e608c076fba9a789fc83fbd311",
+  "branch": "hefesto/fase-80-descubrimiento-de-dispositivos-e-inventario-de-red-autorizado-spec-fase-48",
+  "commit": "fa8e100d56a52b35908c23fd8ca855691990a9d6",
+  "contract": [
+    "tests/test_device_discovery.py"
+  ],
+  "created_at": "2026-11-29T12:37:50+00:00",
+  "files": [
+    {
+      "path": "tests/test_device_discovery.py",
+      "sha256": "51ca222de14f02292c7191162526ff23541717008c120cb30f32db163ce80810"
+    }
+  ],
+  "phase": "Fase 80 — Descubrimiento de dispositivos e inventario de red autorizado (Spec Fase 48)",
+  "prev_sha256": "7c4d414f643b3c6a74dd5febf4137965848c4b4a876e23cfcd1e72ae7db474ad",
+  "prev_task_id": "TASK-7903",
+  "providers": [
+    "claude:sonnet",
+    "gemini:gemini-3.8-flash-high"
+  ],
+  "review": {
+    "at": "2026-11-29T12:37:47+00:00",
+    "attempt": 0,
+    "authors": [
+      "claude:sonnet"
+    ],
+    "exception": null,
+    "notes": "Revision independiente Gemini pass: test_device_discovery.py 7 clases de contrato y ContractDefinitionTests 9/9 OK",
+    "reviewer": "gemini:gemini-3.8-flash-high",
+    "run_id": "26440822946e",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "538241c1d774",
+      "success": true
+    },
+    {
+      "model_id": "gemini:gemini-3.8-flash-high",
+      "role": "reviewer",
+      "run_id": "26440822946e",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 259,
+  "task_id": "TASK-8001",
+  "title": "Contrato del inventario y descubrimiento de dispositivos en redes propias/autorizadas (`hefesto/devices/discovery.py`)",
+  "verify": {
+    "command": "python -m unittest tests.test_device_discovery.ContractDefinitionTests",
+    "duration_seconds": 0.456,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-8001-a1-2026-11-29T123748+0000.log",
+    "output_summary": ".........\n----------------------------------------------------------------------\nRan 9 tests in 0.026s\n\nOK",
+    "sha256": "816ec8a5b90d7a8f42b10ed583e6bd1ad1c24f6d116453ba54a20b9e9d859531",
+    "trust": "human"
+  }
+}
