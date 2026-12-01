@@ -18,11 +18,13 @@ from collections import Counter
 from pathlib import Path, PurePosixPath
 from typing import Any
 
-from hefesto import gitops, guard, util, visual
+from hefesto import gitops, guard, roadmap, util, visual
 from hefesto.util import EXIT_BLOCKED, EXIT_INPUT, HefestoError
 
 EFFECTS = ("animation", "video", "motion-graphic", "3d")
 KINDS = visual.PASS_KINDS
+SERVER_SOURCE_SUFFIXES = {".ts", ".mts", ".cts", ".py", ".go", ".rs", ".java", ".kt", ".rb", ".php",
+                          ".sh", ".sql", ".c", ".h", ".cpp", ".cs", ".swift"}
 SCOPE_KEYS = ("project", "page", "kind", "effect", "proposal", "sha256")
 PROPOSAL_KEYS = ("id", "project", "page", "kind", "effect", "description", "sha256", "at")
 APPROVAL_KEYS = ("id", "proposal", "project", "page", "kind", "effect", "sha256", "approved_at",
@@ -325,8 +327,10 @@ def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume
         changed = gitops.git(workdir, "diff", "--no-ext-diff", "--no-renames", "--name-only", "-z", base, "--")
         staged = gitops.git(workdir, "diff", "--no-ext-diff", "--no-renames", "--cached",
                             "--name-only", "-z", base, "--")
-        # Incluye salidas ignoradas: .gitignore no es una barrera de publicación.
-        others = gitops.git(workdir, "ls-files", "--others", "-z")
+        # Las salidas ignoradas solo se omiten en tareas que no son de interfaz y antes de deploy:
+        # .gitignore no es una barrera de publicación.
+        other_args = ("--exclude-standard",) if kind not in KINDS and stage != "deploy" else ()
+        others = gitops.git(workdir, "ls-files", "--others", *other_args, "-z")
         untracked = set(filter(None, others.stdout.split("\0")))
         paths = set(filter(None, changed.stdout.split("\0"))) | set(filter(None, staged.stdout.split("\0"))) | untracked
         findings = []
@@ -365,12 +369,22 @@ def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume
                                          "--no-color", "--full-index", "-U1000000", "--cached", base, "--", path).stdout
                 findings.extend(detect_motion(staged_diff))
         findings = list({f["fingerprint"]: f for f in findings}.values())
+        if kind not in KINDS and stage != "deploy":
+            findings = [f for f in findings if not (
+                PurePosixPath(f["path"]).suffix.lower() in SERVER_SOURCE_SUFFIXES
+                and roadmap._file_kind(f["path"]) not in KINDS)]
         covered: dict[str, list[str]] = {}
         for finding in findings:
-            record = find(project, finding["path"], kind, finding["effect"], finding["fingerprint"])
+            record = None
+            for approval_kind in (kind,) if kind in KINDS else KINDS:
+                record = find(project, finding["path"], approval_kind, finding["effect"], finding["fingerprint"])
+                if record is not None:
+                    break
             if record is None:
+                hint = (f" La tarea es de tipo {kind}; para poder aprobar el movimiento debe declararse "
+                        "'kind: app' o 'kind: web'.") if kind not in KINDS else ""
                 raise HefestoError(f"Movimiento bloqueado en {finding['path']} ({finding['effect']}); "
-                                   "requiere aprobación específica con `hefesto approval`.", EXIT_BLOCKED)
+                                   f"requiere aprobación específica con `hefesto approval`.{hint}", EXIT_BLOCKED)
             covered.setdefault(record["id"], []).append(finding["fingerprint"])
         if consume:
             for approval_id, fingerprints in covered.items():
