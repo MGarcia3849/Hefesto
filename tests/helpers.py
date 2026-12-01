@@ -103,6 +103,13 @@ class HefestoTestCase(unittest.TestCase):
         return self.run_cli("-C", str(self.project), *args, **kw)  # type: ignore[arg-type]
 
 
+# Utilidades del sistema que los fakes y los tests pueden invocar por nombre (nunca CLIs de agentes ni gh).
+_SYSTEM_TOOLS = ("git", "bash", "sh", "env", "dirname", "basename", "grep", "sed", "awk", "cat", "head", "tail",
+                 "tr", "cut", "sort", "uniq", "wc", "printf", "echo", "true", "false", "sleep", "rm", "mkdir", "cp",
+                 "mv", "ls", "ln", "touch", "chmod", "find", "xargs", "readlink", "realpath", "mktemp", "uname",
+                 "id", "date", "tee", "test", "[", "expr", "diff", "cmp", "kill", "ps", "nohup", "timeout")
+
+
 def path_with_fakes(target: Path, *names: str) -> str:
     """PATH con `target` (que recibe solo los fakes pedidos) más git, bash y python."""
     shutil.rmtree(target, ignore_errors=True)
@@ -117,11 +124,27 @@ def path_with_fakes(target: Path, *names: str) -> str:
             dest.write_text(f'#!/bin/sh\nexec "{sys.executable}" "{src}" "$@"\n', encoding="utf-8")
             dest.chmod(0o755)
     keep = [str(target)]
-    for tool in ("git", "bash"):
-        found = shutil.which(tool)
-        if found:
-            keep.append(str(Path(found).parent))
-    keep.append(str(Path(sys.executable).parent))
+    if os.name == "nt":
+        for tool in ("git", "bash"):
+            found = shutil.which(tool)
+            if found:
+                keep.append(str(Path(found).parent))
+        keep.append(str(Path(sys.executable).parent))
+        return os.pathsep.join(keep)
+    # Enlaces sueltos en vez de directorios enteros: en Linux git, bash y python suelen vivir en
+    # /usr/bin junto a CLIs reales (gh, claude, codex…) que los tests no deben ver.
+    # Rutas reales antes de borrar: un PATH previo puede apuntar a los enlaces que se van a rehacer.
+    tools = {name: shutil.which(name) for name in _SYSTEM_TOOLS}
+    tools.update({Path(sys.executable).name: sys.executable, "python3": sys.executable, "python": sys.executable})
+    system = target.parent / f"{target.name}-system"
+    tools = {name: (os.path.realpath(found) if Path(found).parent == system else found)
+             for name, found in tools.items() if found}
+    shutil.rmtree(system, ignore_errors=True)
+    system.mkdir(parents=True)
+    for name, found in tools.items():
+        if name not in names:
+            (system / name).symlink_to(found)
+    keep.append(str(system))
     return os.pathsep.join(keep)
 
 
