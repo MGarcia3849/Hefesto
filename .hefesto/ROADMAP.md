@@ -2428,7 +2428,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_app_codegen.py`, `tests/test_hardware_iot.py` y lint.
 
 ## Fase 84 — OSINT documental, análisis multimedia y GEOINT con privacidad y trazabilidad (Spec Fase 52)
-- [ ] TASK-8401: Contrato de OSINT documental, verificación multimedia y GEOINT con guardarraíles éticos y de privacidad
+- [x] TASK-8401: Contrato de OSINT documental, verificación multimedia y GEOINT con guardarraíles éticos y de privacidad
   - verify: `python -m unittest tests.test_osint_geoint.ContractDefinitionTests`
   - files: tests/test_osint_geoint.py
   - role: core
