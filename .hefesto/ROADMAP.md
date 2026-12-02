@@ -2478,7 +2478,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_forensics_pro_mode.py`, `tests/test_osint_geoint.py` y lint.
 
 ## Fase 86 — Fábrica de herramientas con contratos, sandbox, SBOM y aprobación (Spec Fase 54)
-- [ ] TASK-8601: Contrato de la fábrica de herramientas (`hefesto/tool_factory.py`) con auditoría SPDX, sandbox, SBOM y aprobación humana
+- [x] TASK-8601: Contrato de la fábrica de herramientas (`hefesto/tool_factory.py`) con auditoría SPDX, sandbox, SBOM y aprobación humana
   - verify: `python -m unittest tests.test_tool_factory.ContractDefinitionTests`
   - files: tests/test_tool_factory.py
   - role: core
