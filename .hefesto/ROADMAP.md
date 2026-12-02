@@ -2453,7 +2453,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_osint_geoint.py`, `tests/test_static_analysis.py` y lint.
 
 ## Fase 85 — Evidencias técnicas forenses y modo profesional aislado (Spec Fase 53)
-- [ ] TASK-8501: Contrato de preservación técnica de evidencias (`hefesto/forensics.py`) y modo profesional segregado (`hefesto/pro_mode.py`)
+- [x] TASK-8501: Contrato de preservación técnica de evidencias (`hefesto/forensics.py`) y modo profesional segregado (`hefesto/pro_mode.py`)
   - verify: `python -m unittest tests.test_forensics_pro_mode.ContractDefinitionTests`
   - files: tests/test_forensics_pro_mode.py
   - role: core
