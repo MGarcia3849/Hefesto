@@ -1,0 +1,74 @@
+{
+  "attempts": 2,
+  "base_commit": "85d0e89fd94b54ae46452f63c47fe1628804120c",
+  "branch": "hefesto/fase-86-fabrica-de-herramientas-con-contratos-sandbox-sbom-y-aprobacion-spec-fase-54",
+  "commit": "d0103041096d240c0372fff8e4fd9b836b39d219",
+  "contract": [
+    "tests/test_tool_factory.py"
+  ],
+  "created_at": "2026-12-02T08:40:49+00:00",
+  "files": [
+    {
+      "path": "tests/test_tool_factory.py",
+      "sha256": "8b3a0a66678491d8f42472bb7eea43a2778becc2431fcde9deed58e4462d4450"
+    }
+  ],
+  "phase": "Fase 86 — Fábrica de herramientas con contratos, sandbox, SBOM y aprobación (Spec Fase 54)",
+  "prev_sha256": "87eca1279dd846379001309a5ae92746947503b9b7fd88b524536d3ef8036358",
+  "prev_task_id": "TASK-8502",
+  "providers": [
+    "claude:sonnet",
+    "codex:gpt-6.1-sol"
+  ],
+  "review": {
+    "at": "2026-12-02T08:40:28+00:00",
+    "attempt": 1,
+    "authors": [
+      "claude:sonnet"
+    ],
+    "exception": null,
+    "notes": "Contrato completo; reapproval sustituye permisos, cambios sin bump invalidan, bloqueos de I/O antes del import y licencia ausente coherente. ContractDefinitionTests 8/8 y lint OK.",
+    "reviewer": "codex:gpt-6.1-sol",
+    "run_id": "b4ad97df3c33",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "47115ec46093",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "reviewer",
+      "run_id": "e9599863955c",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "2d626fc3ee58",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "reviewer",
+      "run_id": "b4ad97df3c33",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 272,
+  "task_id": "TASK-8601",
+  "title": "Contrato de la fábrica de herramientas (`hefesto/tool_factory.py`) con auditoría SPDX, sandbox, SBOM y aprobación humana",
+  "verify": {
+    "command": "python -m unittest tests.test_tool_factory.ContractDefinitionTests",
+    "duration_seconds": 0.382,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-8601-a2-2026-12-02T084038+0000.log",
+    "output_summary": "........\n----------------------------------------------------------------------\nRan 8 tests in 0.013s\n\nOK",
+    "sha256": "ced258d2a5794fccb04fdd01ac6cbe85c01ecf25e90a268aff20cff8b4f93577",
+    "trust": "human"
+  }
+}
