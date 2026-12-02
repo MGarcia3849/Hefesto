@@ -1,0 +1,64 @@
+{
+  "attempts": 1,
+  "base_commit": "ddabc8cfa08e475b2929c1508721f8d3a11bda8a",
+  "branch": "hefesto/fase-86-fabrica-de-herramientas-con-contratos-sandbox-sbom-y-aprobacion-spec-fase-54",
+  "commit": "125bb306d994821a2cbc5a288ff2ddcaec66f3fb",
+  "contract": [],
+  "created_at": "2026-12-02T09:06:58+00:00",
+  "files": [
+    {
+      "path": "hefesto/cli.py",
+      "sha256": "e994f4a8c21682a741c694b4073334eaddfbfc400fc11c45a626eba9cf1aef79"
+    },
+    {
+      "path": "hefesto/tool_factory.py",
+      "sha256": "c2ae841cd8b6ed4c2c07cf197ec6c6b599a4fd1ab1553f2f93e4c9f8b3692dd7"
+    }
+  ],
+  "phase": "Fase 86 — Fábrica de herramientas con contratos, sandbox, SBOM y aprobación (Spec Fase 54)",
+  "prev_sha256": "4427f23bf66535b02afc5420d6abe36024b3c3005f28114dbfa16b9ae0171c40",
+  "prev_task_id": "TASK-8601",
+  "providers": [
+    "claude:sonnet",
+    "codex:gpt-6-luna"
+  ],
+  "review": {
+    "at": "2026-12-02T09:06:34+00:00",
+    "attempt": 0,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Pass: autoridad separada bajo visual-approvals protegida por hook, fuera de store/proyecto/worktrees; reauditoría desde propuesta, SBOM/contrato reconstruidos, permisos cerrados y CLI humana. Verify 83/83 y lint OK con HEFESTO_HOME temporal externo; hook Write+Bash bloqueados.",
+    "reviewer": "claude:sonnet",
+    "run_id": "7beeb129662b",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "a754a9adc53d",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "7beeb129662b",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 273,
+  "task_id": "TASK-8602",
+  "title": "Implementar `hefesto/tool_factory.py` y CLI `hefesto tools`",
+  "verify": {
+    "command": "python -m unittest tests.test_tool_factory tests.test_core_portable tests.test_foundation && python tools/dev.py lint",
+    "duration_seconds": 10.454,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-8602-a1-2026-12-02T090656+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (221 ficheros Python)\n...................................................................................\n----------------------------------------------------------------------\nRan 83 tests in 7.597s\n\nOK",
+    "sha256": "7216b943de4c11d130b200949e8c48e75ff99fe268dcafdf95e032fe4d8b3e5b",
+    "trust": "human"
+  }
+}

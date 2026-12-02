@@ -1560,6 +1560,38 @@ def cmd_approval(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_tools(args: argparse.Namespace) -> int:
+    """Gestiona propuestas locales; aprobar requiere una sesión humana."""
+    from hefesto import approval, tool_factory, util
+
+    store = Path(args.store) if args.store else _project(args) / ".hefesto" / "tools"
+    action = args.tools_cmd
+    if action == "propose":
+        try:
+            proposal = json.loads(Path(args.file).read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise HefestoError("No se pudo leer la propuesta JSON.", EXIT_INPUT) from exc
+        result = tool_factory.propose(store, proposal)
+    elif action == "audit":
+        result = tool_factory.audit(store, args.id)
+    elif action == "contract":
+        result = tool_factory.build_contract(store, args.id)
+    elif action == "sbom":
+        result = tool_factory.build_sbom(store, args.id)
+    elif action == "approve":
+        if not approval.human_channel():
+            raise HefestoError("La aprobación requiere un canal humano interactivo.", EXIT_BLOCKED)
+        if not util.confirm(f"¿Apruebas los permisos {args.permission!r} para {args.id}?", default=False):
+            raise HefestoError("Aprobación cancelada.", EXIT_BLOCKED)
+        result = tool_factory.approve(store, args.id, args.permission, "interactive-terminal")
+    elif action == "status":
+        result = {"id": args.id, "status": tool_factory.status(store, args.id),
+                  "approved": tool_factory.is_approved(store, args.id),
+                  "effective_permissions": tool_factory.effective_permissions(store, args.id)}
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return EXIT_OK
+
+
 def cmd_visual_experience(args: argparse.Namespace) -> int:
     from hefesto import visual_experience as vx
 
@@ -2279,6 +2311,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--effect", required=True, choices=("animation", "video", "motion-graphic", "3d"))
     c.add_argument("description")
     c.set_defaults(func=cmd_approval)
+
     c = asub.add_parser("approve", help="aprueba una propuesta desde una terminal humana interactiva")
     c.add_argument("id")
     c.set_defaults(func=cmd_approval)
@@ -2287,6 +2320,23 @@ def build_parser() -> argparse.ArgumentParser:
     c.set_defaults(func=cmd_approval)
     c = asub.add_parser("list", help="lista propuestas y su estado")
     c.set_defaults(func=cmd_approval)
+
+    p = sub.add_parser("tools", help="propone, audita y aprueba herramientas locales de forma explícita")
+    tsub = p.add_subparsers(dest="tools_cmd", metavar="ACCIÓN", required=True)
+    c = tsub.add_parser("propose", help="registra una propuesta JSON sin conceder permisos")
+    c.add_argument("file", help="fichero JSON de propuesta")
+    c.add_argument("--store", help="directorio local de registro (por defecto .hefesto/tools)")
+    c.set_defaults(func=cmd_tools)
+    for action in ("audit", "contract", "sbom", "status"):
+        c = tsub.add_parser(action)
+        c.add_argument("id")
+        c.add_argument("--store", help="directorio local de registro (por defecto .hefesto/tools)")
+        c.set_defaults(func=cmd_tools)
+    c = tsub.add_parser("approve", help="aprueba permisos explícitos desde un canal humano")
+    c.add_argument("id")
+    c.add_argument("--permission", action="append", default=[], help="permiso aprobado (repetible)")
+    c.add_argument("--store", help="directorio local de registro (por defecto .hefesto/tools)")
+    c.set_defaults(func=cmd_tools)
 
     p = sub.add_parser("visual-experience", help="inspecciona y propone experiencia visual sin implementarla")
     vsub = p.add_subparsers(dest="vx_cmd", metavar="ACCIÓN", required=True)
