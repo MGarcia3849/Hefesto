@@ -1,0 +1,92 @@
+{
+  "attempts": 3,
+  "base_commit": "875dd6fb9c89c4b5a4b94562c5631401d353e59c",
+  "branch": "hefesto/fase-85-evidencias-tecnicas-forenses-y-modo-profesional-aislado-spec-fase-53",
+  "commit": "8b0de44cdf6263484db6341e954b718ce58ee510",
+  "contract": [
+    "tests/test_forensics_pro_mode.py"
+  ],
+  "created_at": "2026-12-02T07:54:12+00:00",
+  "files": [
+    {
+      "path": "tests/test_forensics_pro_mode.py",
+      "sha256": "719f94eca26bc2f0b56dd463ecb00891db6a6fd73eb7d5315a806076f6a7ed26"
+    }
+  ],
+  "phase": "Fase 85 — Evidencias técnicas forenses y modo profesional aislado (Spec Fase 53)",
+  "prev_sha256": "2f19331a43cb8521bc2a891b4179281a3314d73cd0974180c882890c7438437b",
+  "prev_task_id": "TASK-8402",
+  "providers": [
+    "claude:sonnet",
+    "codex:gpt-6.1-sol"
+  ],
+  "review": {
+    "at": "2026-12-02T07:54:00+00:00",
+    "attempt": 2,
+    "authors": [
+      "claude:sonnet"
+    ],
+    "exception": null,
+    "notes": "Contrato completo e implementable; negativos de rutas manipuladas y fallo real de auditoría aprobados. ContractDefinitionTests 8/8 y lint OK.",
+    "reviewer": "codex:gpt-6.1-sol",
+    "run_id": "7ec1c19f0bc8",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "66230af9d90b",
+      "success": false
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "07b921b3f7d7",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "reviewer",
+      "run_id": "63c28e535339",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "c7be771aa924",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "reviewer",
+      "run_id": "ab08c0c4c5e5",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "core",
+      "run_id": "079a15037ace",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6.1-sol",
+      "role": "reviewer",
+      "run_id": "7ec1c19f0bc8",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 270,
+  "task_id": "TASK-8501",
+  "title": "Contrato de preservación técnica de evidencias (`hefesto/forensics.py`) y modo profesional segregado (`hefesto/pro_mode.py`)",
+  "verify": {
+    "command": "python -m unittest tests.test_forensics_pro_mode.ContractDefinitionTests",
+    "duration_seconds": 0.319,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-8501-a3-2026-12-02T075409+0000.log",
+    "output_summary": "........\n----------------------------------------------------------------------\nRan 8 tests in 0.015s\n\nOK",
+    "sha256": "67190630ca805181589390fdca1d632282b636ac67d3ccd83e83d9eb9f9ba63a",
+    "trust": "human"
+  }
+}

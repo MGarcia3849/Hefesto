@@ -1,0 +1,70 @@
+{
+  "attempts": 2,
+  "base_commit": "ce111d6abba8d7e25922e737517ccc3d6157519d",
+  "branch": "hefesto/fase-85-evidencias-tecnicas-forenses-y-modo-profesional-aislado-spec-fase-53",
+  "commit": "f75167751cd4f98a08835c05e1b72e5f4de42ddd",
+  "contract": [],
+  "created_at": "2026-12-02T08:01:22+00:00",
+  "files": [
+    {
+      "path": "hefesto/forensics.py",
+      "sha256": "32357f4fe8bcb62f830d03398cfd2422b004bb54ce614b85f44e0bba6b29212b"
+    },
+    {
+      "path": "hefesto/pro_mode.py",
+      "sha256": "6a51e539ceda117d27172690dd098aac512a193b570521e3c9a4f20d497db07f"
+    }
+  ],
+  "phase": "Fase 85 — Evidencias técnicas forenses y modo profesional aislado (Spec Fase 53)",
+  "prev_sha256": "097b0c0d747e690ecc3cc0f3fb64aace9aaceca404d6d4b8f71dc3a202a57e60",
+  "prev_task_id": "TASK-8501",
+  "providers": [
+    "claude:sonnet",
+    "codex:gpt-6-luna"
+  ],
+  "review": {
+    "at": "2026-12-02T08:01:05+00:00",
+    "attempt": 1,
+    "authors": [
+      "codex:gpt-6-luna"
+    ],
+    "exception": null,
+    "notes": "Pass: 80/80 tests y lint; contrato sin cambios. Revisó inmutabilidad, SHA-256, aislamiento y auditoría fail closed. Hallazgos no bloqueantes: corrupción de una línea de auditoría oculta historial, append tras línea parcial, reimportación de copia transformada, excepciones crudas en entradas malformadas, hash de manifiesto sin autenticación. Requieren endurecimiento posterior fuera del contrato.",
+    "reviewer": "claude:sonnet",
+    "run_id": "1b4c950c13c1",
+    "verdict": "pass"
+  },
+  "runs": [
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "48ccddb3d6f6",
+      "success": true
+    },
+    {
+      "model_id": "codex:gpt-6-luna",
+      "role": "runner",
+      "run_id": "863f8526d975",
+      "success": true
+    },
+    {
+      "model_id": "claude:sonnet",
+      "role": "reviewer",
+      "run_id": "1b4c950c13c1",
+      "success": true
+    }
+  ],
+  "schema_version": 1,
+  "seq": 271,
+  "task_id": "TASK-8502",
+  "title": "Implementar `hefesto/forensics.py` y `hefesto/pro_mode.py`",
+  "verify": {
+    "command": "python -m unittest tests.test_forensics_pro_mode tests.test_osint_geoint && python tools/dev.py lint",
+    "duration_seconds": 3.157,
+    "exit_code": 0,
+    "log_path": ".hefesto/logs/verify/TASK-8502-a2-2026-12-02T080120+0000.log",
+    "output_summary": "lint: shellcheck no está instalado; se omite el análisis de install.sh\nlint: OK (219 ficheros Python)\n................................................................................\n----------------------------------------------------------------------\nRan 80 tests in 0.401s\n\nOK",
+    "sha256": "257a6f7eb495c0deff1b2b48896f7579071f9cda97653cacf53d35c39604da93",
+    "trust": "human"
+  }
+}

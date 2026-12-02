@@ -2453,7 +2453,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - accept: Pasa 100 % de `tests/test_osint_geoint.py`, `tests/test_static_analysis.py` y lint.
 
 ## Fase 85 — Evidencias técnicas forenses y modo profesional aislado (Spec Fase 53)
-- [ ] TASK-8501: Contrato de preservación técnica de evidencias (`hefesto/forensics.py`) y modo profesional segregado (`hefesto/pro_mode.py`)
+- [x] TASK-8501: Contrato de preservación técnica de evidencias (`hefesto/forensics.py`) y modo profesional segregado (`hefesto/pro_mode.py`)
   - verify: `python -m unittest tests.test_forensics_pro_mode.ContractDefinitionTests`
   - files: tests/test_forensics_pro_mode.py
   - role: core
@@ -2465,7 +2465,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Tocar el repositorio Centuria, afirmar cumplimiento legal certificado o evadir cifrado/bloqueos de dispositivos.
   - risks: Fuga de datos profesionales hacia memoria global o proveedor nube de consumo; mitigar con barrera en código verificada por tests negativos.
   - accept: Verifica inmutabilidad del original, reproducibilidad del manifiesto, bloqueo de exportación a proveedores de consumo o memoria compartida en modo profesional y textos de limitaciones obligatorios.
-- [ ] TASK-8502: Implementar `hefesto/forensics.py` y `hefesto/pro_mode.py`
+- [x] TASK-8502: Implementar `hefesto/forensics.py` y `hefesto/pro_mode.py`
   - verify: `python -m unittest tests.test_forensics_pro_mode tests.test_osint_geoint && python tools/dev.py lint`
   - files: hefesto/forensics.py, hefesto/pro_mode.py
   - role: runner
