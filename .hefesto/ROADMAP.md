@@ -2465,7 +2465,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Tocar el repositorio Centuria, afirmar cumplimiento legal certificado o evadir cifrado/bloqueos de dispositivos.
   - risks: Fuga de datos profesionales hacia memoria global o proveedor nube de consumo; mitigar con barrera en código verificada por tests negativos.
   - accept: Verifica inmutabilidad del original, reproducibilidad del manifiesto, bloqueo de exportación a proveedores de consumo o memoria compartida en modo profesional y textos de limitaciones obligatorios.
-- [ ] TASK-8502: Implementar `hefesto/forensics.py` y `hefesto/pro_mode.py`
+- [x] TASK-8502: Implementar `hefesto/forensics.py` y `hefesto/pro_mode.py`
   - verify: `python -m unittest tests.test_forensics_pro_mode tests.test_osint_geoint && python tools/dev.py lint`
   - files: hefesto/forensics.py, hefesto/pro_mode.py
   - role: runner
