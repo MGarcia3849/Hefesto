@@ -2490,7 +2490,7 @@ Hitos 1 y 2 se construyeron directamente (ADR-016); desde aquí, con el propio c
   - out_of_scope: Auto-descargar o ejecutar paquetes de Internet durante los tests.
   - risks: Permitir escalada de permisos o prompt injection desde documentación externa; mitigar tratando toda entrada como dato no confiable.
   - accept: Comprueba flujo completo proponer → auditar → generar contrato/SBOM → aprobar, y rechazos deterministas ante licencia incompatible, código remoto no revisado, herencia de permisos o capacidades maliciosas.
-- [ ] TASK-8602: Implementar `hefesto/tool_factory.py` y CLI `hefesto tools`
+- [x] TASK-8602: Implementar `hefesto/tool_factory.py` y CLI `hefesto tools`
   - verify: `python -m unittest tests.test_tool_factory tests.test_core_portable tests.test_foundation && python tools/dev.py lint`
   - files: hefesto/tool_factory.py, hefesto/cli.py
   - role: runner

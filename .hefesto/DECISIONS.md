@@ -160,3 +160,7 @@ Autorizo corregir los hallazgos de la revisión 87b2eef7e9a7
 ## 2026-12-01 — Desbloqueo de TASK-8402
 
 Autorización permanente del propietario en chat 2026-12-01; revisión de arquitectura: sustituir parches regex por política conservadora de metadatos de texto, normalización única antes de inspección y salida, y límites lineales medidos. Hallazgos reviewer 919fc2d96488.
+
+## 2026-12-02 — Desbloqueo de TASK-8602
+
+Autorización permanente del propietario en chat 2026-12-01; arquitectura nueva: autoridad de herramientas con nombre separado bajo HEFESTO_HOME/visual-approvals ya protegido por guard.py, fuera de proyecto/worktrees; corregir orden parser CLI. Verificar 83 tests con HEFESTO_HOME temporal externo, lint, comprobación adversarial del hook y revisión independiente.
