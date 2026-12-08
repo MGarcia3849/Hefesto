@@ -6,6 +6,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## Sin publicar
 
+### Consumo de tokens (`hefesto tokens`)
+- Nuevo comando `hefesto tokens` con informe por proveedor, modelo, rol y tarea, desperdicio y recomendaciones con ahorro estimado; salida en texto, `--json` y `--html`; `--apply`/`--revert` para las cadenas de roles recomendadas.
+- El consumo del orquestador de `hefesto loop` se registra en `usage.jsonl` (antes no se medía).
+- Claude registra la caché leída y escrita, los turnos y el coste que informa la CLI; Codex y Gemini separan la entrada en caché. `usage.jsonl` añade `task_id`, `attempt` y la posición en la cadena del rol.
+- Nueva sección `[tokens]` con precios por modelo y umbrales de las recomendaciones.
+
 ### Gate de movimiento en tareas que no son de interfaz
 - En tareas `backend`, `docs`, `infra` o `code`, y antes de `deploy`, el gate ya no analiza las salidas que git ignora (`dist/` regenerado por el verify) ni el código de servidor (`.ts`, `.py`, `.go`…) fuera de rutas de interfaz que solo menciona `.mp4` o transiciones de ffmpeg. Antes esas tareas quedaban bloqueadas sin poder aprobarse.
 - Si una de esas tareas introduce movimiento en interfaz, el bloqueo indica que la tarea debe declararse `kind: app` o `kind: web`, y busca aprobaciones de esos tipos.

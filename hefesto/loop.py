@@ -481,6 +481,10 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
                         max_turns=max_turns, env={"HEFESTO_ORCHESTRATOR": name, "HEFESTO_LOOP_ID": loop_id})
             result = adapters.get(cfg, name).run(call)
             quota.record_call(name)
+            from hefesto import tokens
+            tokens.record(project, run_id=run_id, provider=name, model=call.model_id, role=tokens.ORCHESTRATOR_ROLE,
+                          task_id=state.load(project).get("current_task_id"), success=result.success,
+                          error_type=result.error_type, usage=result.usage, duration=result.duration)
             log.record(project, "loop", {"loop_id": loop_id, "iteration": iterations, "orchestrator": name,
                                          "run_id": run_id, "success": result.success, "error_type": result.error_type,
                                          "error_class": result.error_class, "summary": result.summary[:300]})

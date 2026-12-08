@@ -113,7 +113,7 @@ def _usage(data: dict[str, Any]) -> dict[str, Any] | str:
     stats = data.get("stats")
     models = stats.get("models") if isinstance(stats, dict) else None
     if isinstance(models, dict) and models:
-        prompt = candidates = 0
+        prompt = candidates = cached = thoughts = 0
         found = False
         for entry in models.values():
             tokens = entry.get("tokens") if isinstance(entry, dict) else None
@@ -121,8 +121,15 @@ def _usage(data: dict[str, Any]) -> dict[str, Any] | str:
                 found = True
                 prompt += int(tokens.get("prompt") or 0)
                 candidates += int(tokens.get("candidates") or 0)
+                cached += int(tokens.get("cached") or 0)
+                thoughts += int(tokens.get("thoughts") or 0)
         if found:
-            return {"input_tokens": prompt, "output_tokens": candidates}
+            result: dict[str, Any] = {"input_tokens": max(0, prompt - cached), "output_tokens": candidates}
+            if cached:
+                result["cache_read_tokens"] = cached
+            if thoughts:
+                result["thinking_tokens"] = thoughts
+            return result
     usage = data.get("usage")
     if isinstance(usage, dict):
         inp = usage.get("input_tokens") if usage.get("input_tokens") is not None else usage.get("prompt_tokens")
@@ -144,7 +151,7 @@ def _record_usage(data: dict[str, Any], call: Call) -> None:
                 output_tokens = measured.get("output_tokens", 0)
                 if (isinstance(input_tokens, int) and not isinstance(input_tokens, bool) and
                         isinstance(output_tokens, int) and not isinstance(output_tokens, bool)):
-                    total = input_tokens + output_tokens
+                    total = input_tokens + output_tokens + int(measured.get("cache_read_tokens", 0) or 0)
         if isinstance(total, bool) or not isinstance(total, int) or total <= 0:
             return
         from hefesto import quota

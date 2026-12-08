@@ -36,6 +36,8 @@ FREE_TABLES: dict[tuple[str, ...], type] = {
     ("limits", "max_parallel_per_model"): int,
     ("limits", "packet_max_tokens"): int,
     ("reviewer", "tiers"): int,
+    ("tokens", "price_input"): float,
+    ("tokens", "price_output"): float,
 }
 
 ENUMS: dict[tuple[str, ...], tuple[str, ...]] = {
@@ -199,7 +201,8 @@ def _check_unknown(node: dict[str, Any], schema: dict[str, Any], prefix: tuple[s
         dotted = ".".join(path)
         if prefix in FREE_TABLES:
             expected = FREE_TABLES[prefix]
-            if not isinstance(value, expected) or isinstance(value, bool):
+            accepted = (int, float) if expected is float else expected
+            if not isinstance(value, accepted) or isinstance(value, bool):
                 errors.append(f"{where}: {dotted} debe ser {expected.__name__}")
             elif expected is int and value < 0:
                 errors.append(f"{where}: {dotted} no puede ser negativo")

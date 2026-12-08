@@ -146,6 +146,17 @@ search_ttl_hours = 24
 rules_roots = []                        # carpetas con reglas por stack (p. ej. rules/common, rules/angular)
 rules_max_chars = 4000                  # tope de caracteres en total de las reglas del stack
 
+[tokens]
+# `hefesto tokens`: informe de consumo y recomendaciones. Precios en USD por millón de tokens, solo como
+# medida relativa de gasto de cuota. Sin precio, se usa el coste que informe la CLI (Claude) o uno neutro.
+min_calls = 5                           # muestras mínimas por modelo y rol para recomendar
+success_tolerance = 0.10                # pérdida de tasa de éxito admitida al cambiar a un modelo más barato
+orchestrator_share_warn = 0.30          # avisa si el orquestador supera esta fracción del gasto
+cache_read_factor = 0.1                 # coste de leer caché respecto a la entrada normal
+cache_write_factor = 1.25               # coste de escribir caché respecto a la entrada normal
+[tokens.price_input]
+[tokens.price_output]
+
 [routing]
 history = false                         # reordena la cadena del rol por pass@1 y pass@k del historial de runs
 min_samples = 5                         # mínimo de tareas distintas por modelo × rol para reordenar
