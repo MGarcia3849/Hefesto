@@ -6,6 +6,9 @@ schema_version = 1
 [orchestrator]
 default = "claude"                        # claude | codex | gemini | auto
 use = ["claude:opus", "codex", "gemini"]  # orden para --orchestrator auto y para el relevo por cuota
+# Con default = "python", estas tareas se ceden al primer LLM de `use` (design pass, dividir tareas grandes).
+llm_for_kinds = ["app", "web"]
+llm_for_sizes = ["L"]
 
 # Cadenas de preferencia por rol: el primero habilitado, autorizado y sin cooldown gana.
 # Formato: "proveedor" (modelo por defecto del adaptador) o "proveedor:modelo".

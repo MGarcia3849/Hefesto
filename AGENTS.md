@@ -13,7 +13,7 @@ Este proyecto está orquestado con **Hefesto**. La CLI `hefesto` es la única fu
 ## Reglas
 
 - **Nunca** edites `.hefesto/state.json`, `.hefesto/trust.json` ni los marcadores `[ ] [~] [x] [!]` del ROADMAP a mano. Usa `hefesto start`, `fail`, `review` y `done`.
-- Antes de elegir un enfoque, consulta `.hefesto/DECISIONS.md` y `.hefesto/LEARNINGS.md`.
+- Las decisiones y lecciones relevantes llegan en el paquete de cada tarea. No leas `.hefesto/DECISIONS.md` ni `.hefesto/LEARNINGS.md` enteros: búscalos con Grep solo para decidir algo que el paquete no cubra. Una entrada con `#siempre` en su título se incluye en todas las tareas.
 - Delega con `hefesto run ROL "instrucción"`: envía el paquete de contexto de la tarea al proveedor que toque según la configuración y la cuota.
 - Escalado por tarea: intento 1 Runner → intento 2 Runner con el error previo → intento 3 Forge → circuit breaker. Nunca un cuarto intento automático dentro del mismo ciclo. Un desbloqueo autorizado y documentado inicia un ciclo nuevo; no lo uses para repetir sin cambios el enfoque que acaba de fallar.
 - Revisar no es verificar: el `verify` (determinista) y la revisión del Reviewer (`hefesto review`) deben pasar los dos.

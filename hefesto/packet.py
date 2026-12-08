@@ -146,6 +146,9 @@ def _relevant_contracts(rm: roadmap.Roadmap, task: roadmap.Task) -> list[str]:
     return sorted(relevant)
 
 
+PINNED_SCORE = 1000
+
+
 def _memory_entries(project: Path, task: roadmap.Task) -> list[tuple[str, str]]:
     """Entradas de DECISIONS/LEARNINGS puntuadas por rutas, términos del título y etiquetas."""
     try:
@@ -207,6 +210,11 @@ def _memory_entries(project: Path, task: roadmap.Task) -> list[tuple[str, str]]:
                     and any(norm_tag.rstrip("s") == t.rstrip("s") for t in tag_targets if len(t) >= 4)
                 ):
                     score += 2
+            # `#siempre` en el título fija la entrada: decisiones obligatorias y restricciones de seguridad
+            # que deben llegar a todas las tareas aunque no compartan rutas ni términos.
+            first_line = stripped.splitlines()[0]
+            if re.search(r"(?<![#\w])#siempre\b", first_line, re.I):
+                score += PINNED_SCORE
             if score > 0:
                 scored.append((score, idx, f"({name})", guard.redact(stripped)))
                 idx += 1

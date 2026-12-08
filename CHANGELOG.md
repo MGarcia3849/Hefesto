@@ -6,6 +6,12 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## Sin publicar
 
+### Orquestador híbrido y contexto sin lecturas completas
+- Con `orchestrator.default = "python"`, el loop cede al primer LLM de `orchestrator.use` solo las tareas de `orchestrator.llm_for_kinds` (por defecto `app`, `web`: design pass) y `llm_for_sizes` (`L`: hay que dividirlas). El resto lo coordina python sin gastar tokens.
+- El paso `next` y AGENTS.md ya no obligan a leer DECISIONS.md y LEARNINGS.md enteros: el paquete trae las entradas relevantes.
+- Una entrada de DECISIONS/LEARNINGS con `#siempre` en su título se incluye en el paquete de todas las tareas (decisiones obligatorias y restricciones de seguridad).
+- Este proyecto pasa a `default = "python"` con `use = ["claude:sonnet", "codex", "gemini"]`; Opus queda para `plan`.
+
 ### Consumo de tokens (`hefesto tokens`)
 - Nuevo comando `hefesto tokens` con informe por proveedor, modelo, rol y tarea, desperdicio y recomendaciones con ahorro estimado; salida en texto, `--json` y `--html`; `--apply`/`--revert` para las cadenas de roles recomendadas.
 - El consumo del orquestador de `hefesto loop` se registra en `usage.jsonl` (antes no se medía).

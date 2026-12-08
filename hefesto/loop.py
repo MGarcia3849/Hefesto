@@ -102,6 +102,40 @@ def _pending_role(project: Path, eligible_tasks: list[str] | None = None) -> tup
     return (task.role, "") if task else (None, reason)
 
 
+def _current_or_next_task(project: Path, eligible_tasks: list[str] | None = None) -> roadmap.Task | None:
+    data = state.load(project)
+    rm = roadmap.load_valid(project)
+    if data["status"] == "IN_PROGRESS":
+        return rm.get(data.get("current_task_id") or "")
+    return _next_eligible_task(rm, eligible_tasks)[0]
+
+
+def _needs_llm(cfg: config.Config, task: roadmap.Task | None) -> str | None:
+    """Motivo por el que el orquestador python cede esta tarea a un LLM (o None).
+
+    Python coordina lo mecánico; las tareas de interfaz (design pass) y las grandes (hay que dividirlas
+    en `plan`) necesitan razonar y se las lleva el primer LLM disponible de `orchestrator.use`."""
+    if task is None:
+        return None
+    kinds = cfg.get("orchestrator", "llm_for_kinds", default=[]) or []
+    sizes = cfg.get("orchestrator", "llm_for_sizes", default=[]) or []
+    if task.kind in kinds:
+        return f"kind {task.kind}"
+    size = str(task.fields.get("size", "")).strip()
+    if size and size in sizes:
+        return f"size {size}"
+    return None
+
+
+def _choose_llm(cfg: config.Config) -> tuple[str, str] | None:
+    """Primer orquestador LLM disponible de `orchestrator.use`, saltando `python`."""
+    for entry in cfg.get("orchestrator", "use", default=[]) or []:
+        name = providers.split_entry(entry)[0]
+        if name != "python" and providers.available(cfg, name, model=providers.entry_model(cfg, entry))[0]:
+            return name, entry
+    return None
+
+
 def _choose(cfg: config.Config, requested: str) -> tuple[str, str] | None:
     entries = cfg.get("orchestrator", "use", default=[]) or []
     if requested != "auto":
@@ -427,6 +461,17 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
                     return LoopResult(EXIT_UNAVAILABLE, f"Pausa: ningún orquestador disponible ({requested}). "
                                       f"Vuelve a haber hacia {when or 'desconocido'}.", completed, iterations)
 
+            hybrid_llm: tuple[str, str] | None = None
+            if use_python:
+                why = _needs_llm(cfg, _current_or_next_task(project, eligible_tasks))
+                if why:
+                    hybrid_llm = _choose_llm(cfg)
+                    if hybrid_llm:
+                        use_python = False
+                        log.event(project, "loop", f"python cede la tarea a {hybrid_llm[1]} ({why})")
+                    else:
+                        log.event(project, "loop", f"sin orquestador LLM disponible para {why}; sigue python")
+
             iterations += 1
             if iterations > max_iterations:
                 return LoopResult(EXIT_INPUT, "Tope de iteraciones alcanzado sin completar las tareas.",
@@ -471,7 +516,7 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
                                       f"Última respuesta: {step_res.message}", completed, iterations)
                 continue
 
-            name, entry = chosen
+            name, entry = hybrid_llm or chosen
             run_id = new_run_id()
             call = Call(role="core", prompt=prompt, task_id=None, run_id=run_id,
                         model=providers.split_entry(entry)[1],
