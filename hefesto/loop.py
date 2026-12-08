@@ -310,9 +310,27 @@ def _run_deterministic_step(
                 return LoopResult(EXIT_BLOCKED, f"El verify de {task.id} requiere aprobación humana (`hefesto trust`).", 0, 0)
 
         timeout = int(cfg.get("limits", "verify_timeout_seconds", default=cfg.get("limits", "timeout_seconds", default=300)))
-        v_res = evidence.run_verify(project, workdir, task.id, task.verify, timeout, label=f"a{data['attempts'] + 1}")
+        from hefesto import diagnose
+        infra_left = int(cfg.get("diagnose", "infra_retries", default=1))
+        while True:
+            v_res = evidence.run_verify(project, workdir, task.id, task.verify, timeout, label=f"a{data['attempts'] + 1}")
+            if v_res.exit_code == 0:
+                break
+            cls, note = diagnose.analyze_verify(project, cfg, task, workdir, data.get("task_base"), v_res.output,
+                                                v_res.exit_code, v_res.summary, use_model=False)
+            if cls.kind == diagnose.TRANSIENT and infra_left > 0:
+                infra_left -= 1
+                log.event(project, "diagnose", f"{task.id}: {cls.reason}; se repite el verify sin gastar intento")
+                _sleep(min(float(cfg.get("limits", "retry_backoff_seconds", default=5) or 5), 5))
+                continue
+            break
         if v_res.exit_code != 0:
-            code, next_role = workflow.register_failure(project, task.id, f"verify salió con {v_res.exit_code}:\n{v_res.summary}", source="verify")
+            if cls.kind == diagnose.ENV:
+                return LoopResult(EXIT_BLOCKED, diagnose.env_message(task.id, cls), 0, 0)
+            cls, note = diagnose.analyze_verify(project, cfg, task, workdir, data.get("task_base"), v_res.output,
+                                                v_res.exit_code, v_res.summary)
+            code, next_role = workflow.register_failure(
+                project, task.id, diagnose.failure_reason(v_res.exit_code, v_res.summary, cls, note), source="verify")
             if code == EXIT_BLOCKED or state.load(project)["status"] == "BLOCKED_NEED_ARCHITECT_REVIEW":
                 return LoopResult(EXIT_BLOCKED, "Circuit breaker: tarea bloqueada; se necesita intervención humana.", 0, 0)
             return LoopResult(EXIT_INPUT, f"verify en rojo (exit {v_res.exit_code}). Rol del siguiente intento: {next_role}", 0, 0)

@@ -22,7 +22,8 @@ Un ciclo completo para **una** tarea. La CLI `hefesto` es la única fuente de ve
 4. Revisión: `hefesto run reviewer "Revisa el diff de TASK frente a sus criterios"`. Lee `VEREDICTO: pass|fail` y registra con `hefesto review TASK --verdict pass|fail --run-id <run_id> --notes "…"`. Un `fail` cuenta como intento.
 5. `hefesto done TASK`: ejecuta el `verify` aprobado, hace el commit y escribe la evidencia.
    - Salida 2 por `verify` no confiado: pide al usuario `hefesto trust` y termina.
-   - Salida 1: el `verify` falló y se sumó un intento; vuelve al paso 3 con el rol indicado.
+   - Salida 1: el `verify` falló y se sumó un intento; vuelve al paso 3 con el rol indicado. Si `done` imprime un bloque `DIAGNÓSTICO`, pásalo tal cual en la instrucción del reintento y no repitas lo que indica `NO REPETIR`.
+   - Salida 2 por fallo de entorno: no cuenta como intento; informa de la evidencia y termina.
    - Salida 2 por circuit breaker: detente e informa.
 6. Retro: si aprendiste algo reutilizable, sigue el paso `retro`.
 7. `hefesto note "TASK completada"` y termina el ciclo.

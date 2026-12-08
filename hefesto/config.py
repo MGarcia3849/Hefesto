@@ -260,6 +260,7 @@ def effort_errors(cfg: Config) -> list[str]:
     errors: list[str] = []
     chains = [cfg.get("roles", role, "use", default=[]) for role in ROLES]
     chains.append(cfg.get("orchestrator", "use", default=[]))
+    chains.append(cfg.get("diagnose", "use", default=[]))
     for chain in chains:
         if not isinstance(chain, list):
             continue
@@ -325,6 +326,8 @@ def validate(cfg: Config) -> list[str]:
     for role in ROLES:
         errors += _chain_errors(cfg.get("roles", role, "use"), f"roles.{role}.use")
     errors += _chain_errors(cfg.get("orchestrator", "use"), "orchestrator.use")
+    if cfg.get("diagnose", "use", default=[]):
+        errors += _chain_errors(cfg.get("diagnose", "use"), "diagnose.use")
     for entry in cfg.get("orchestrator", "use", default=[]) or []:
         if (
             isinstance(entry, str)

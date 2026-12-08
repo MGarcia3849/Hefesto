@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "files": {
-    ".agents/skills/hefesto-next/SKILL.md": "56e2d4bbf5e1934ba6c98a8999e16ad2d01e9548c36fb16ed17a8816d9a147d0",
+    ".agents/skills/hefesto-next/SKILL.md": "faa1138f4e8f89864575cd6237ca5895b1b08f7dc4934a7f33ccf9737bbce21b",
     ".agents/skills/hefesto-plan/SKILL.md": "70dafe1243aa12345c61642002d96d0d3fa7ed4970c181f3d62a26cf1845a58f",
     ".agents/skills/hefesto-retro/SKILL.md": "9dedaa23a6e0572fdfb52ef38337218f361b172b7931acab2422c00924bdb3ef",
     ".agents/skills/hefesto-skill-frontend-taste/SKILL.md": "ee53dd254ddb2c9422f62b0e1de4a805ec015e6105025393a605a4c01fda5de2",
@@ -15,7 +15,7 @@
     ".claude/agents/hefesto-reviewer.md": "b971e1a995837a3975722b750eb0bef8adb6e9bfd2fa4611853b4c0b2a65da4a",
     ".claude/agents/hefesto-runner.md": "491a4f96ab80a08917db57888b4b5bc5b3a66b0e8d9c8195164ec3e12eb79267",
     ".claude/agents/hefesto-visual.md": "c26d4836a2bb4f4cb1fddebef9a1f777ebd8594b4aad17a86304c6e71a05e574",
-    ".claude/skills/hefesto-next/SKILL.md": "56e2d4bbf5e1934ba6c98a8999e16ad2d01e9548c36fb16ed17a8816d9a147d0",
+    ".claude/skills/hefesto-next/SKILL.md": "faa1138f4e8f89864575cd6237ca5895b1b08f7dc4934a7f33ccf9737bbce21b",
     ".claude/skills/hefesto-plan/SKILL.md": "70dafe1243aa12345c61642002d96d0d3fa7ed4970c181f3d62a26cf1845a58f",
     ".claude/skills/hefesto-retro/SKILL.md": "9dedaa23a6e0572fdfb52ef38337218f361b172b7931acab2422c00924bdb3ef",
     ".claude/skills/hefesto-skill-frontend-taste/SKILL.md": "ee53dd254ddb2c9422f62b0e1de4a805ec015e6105025393a605a4c01fda5de2",
@@ -27,7 +27,7 @@
     ".claude/skills/hefesto-skill-ui-anatomy/SKILL.md": "5427e55ce069d1bc0191713bee3c891590017518f941237c738a640597ce6e03",
     ".codex/config.toml": "a2a570f40f44000af493e3009a127f6cc2403649e8cc9fbd5a1e7e42c3393f71",
     ".codex/hooks.json": "c493b3ec7502aea7401ea553cb5cf1f9b0db4a1abca899f9c075b28aeb1c88b3",
-    ".gemini/commands/hefesto/next.toml": "efd4213ee20ce08a07f5702c2aef266aec7cc2e24a89deb6e650bb2b3a87781f",
+    ".gemini/commands/hefesto/next.toml": "3494de9fd233c5a4ac270b391021159c27f4a8a18526f2dbf2364ecb1b4f3ad8",
     ".gemini/commands/hefesto/plan.toml": "6eac21c2c56920d0413bd9f647d14907ac7a38e7f60663c75d74e777e4d7e641",
     ".gemini/commands/hefesto/retro.toml": "2d486861b7d0caa199a6dec9004935c8dbf8ff7f959d8ee80fda126ab72da15a",
     ".gemini/settings.json": "0b644195386ef11b2db67207518c2dcaadf79e995e089245ed3cee018aa65721",

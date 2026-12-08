@@ -62,3 +62,7 @@ max_calls_per_provider_per_loop = { claude = 6, codex = 30, gemini = 15, local =
 "gemini:gemini-3.8-flash-medium" = 3.75
 "gemini:gemini-3.8-flash-high" = 3.75
 "codex:gpt-6.1-sol" = 10.0
+
+# Diagnóstico entre intentos con lo más barato: Flash (cuota propia) y Luna de reserva.
+[diagnose]
+use = ["gemini:gemini-3.8-flash-medium", "codex:gpt-6-luna:low"]

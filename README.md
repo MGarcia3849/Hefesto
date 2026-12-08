@@ -288,6 +288,10 @@ use = ["gemini:gemini-3.8-flash-medium", "claude:sonnet", "codex:gpt-6.1-sol"]
 
 El criterio es poner primero lo barato y dejar el modelo caro de reserva. El revisor empieza con un proveedor distinto al autor, para mantener independiente la revisión.
 
+### Diagnóstico entre intentos (`[diagnose]`)
+
+Un `verify` en rojo ya no pasa al siguiente intento en bruto. Primero se clasifica sin gastar tokens: un fallo de **entorno** (dependencia o comando ausente que el cambio no introdujo) no cuenta como intento y para con la evidencia; uno **transitorio** (puerto, red, timeout) repite el verify. Si es del **código** o **indeterminado**, un modelo ligero (`diagnose.use`) escribe CAUSA, EVIDENCIA, NO REPETIR y CORRECCIÓN, que encabezan el `last_error` del siguiente intento. Los fallos idénticos reutilizan el diagnóstico. Se desactiva con `diagnose.enabled = false`.
+
 ### Consumo de tokens y optimización (`hefesto tokens`)
 
 `hefesto tokens` dice dónde se van los tokens y qué cambiar para gastar menos sin perder calidad:

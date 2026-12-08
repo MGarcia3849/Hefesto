@@ -149,6 +149,16 @@ search_ttl_hours = 24
 rules_roots = []                        # carpetas con reglas por stack (p. ej. rules/common, rules/angular)
 rules_max_chars = 4000                  # tope de caracteres en total de las reglas del stack
 
+[diagnose]
+# Entre intentos: reglas deterministas primero (0 tokens) y, si el fallo es del código o indeterminado,
+# un diagnóstico breve con un modelo ligero antes del reintento. Un fallo idéntico reutiliza el diagnóstico.
+enabled = true
+use = ["gemini", "codex"]               # modelos ligeros; el proyecto puede fijar modelo y razonamiento
+max_summary_chars = 3000                # final de la salida del verify que recibe el modelo
+max_diff_chars = 6000                   # diff de la tarea, recortado
+timeout_seconds = 240
+infra_retries = 1                       # repeticiones del verify ante fallos transitorios (no gastan intento)
+
 [tokens]
 # `hefesto tokens`: informe de consumo y recomendaciones. Precios en USD por millón de tokens, solo como
 # medida relativa de gasto de cuota. Sin precio, se usa el coste que informe la CLI (Claude) o uno neutro.
