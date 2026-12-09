@@ -95,20 +95,56 @@ def task_diff(workdir: Path, base: str | None, protected: list[str], max_chars: 
                                 ":(exclude).hefesto", check=False).stdout or "").splitlines()
     except Exception:
         return ""
-    parts = [diff.strip()] if diff.strip() else []
+    chunks: list[tuple[str, str]] = []
+    for block in re.split(r"(?m)^(?=diff --git )", diff):
+        block = block.strip()
+        if not block:
+            continue
+        m = re.match(r"diff --git a/(\S+) b/(\S+)", block)
+        chunks.append((m.group(2) if m else "", block))
     for name in untracked:
         name = name.strip()
         if not name or guard.is_protected(name, protected):
             continue
         body = _read_text(workdir / name)
         if body is None:
-            parts.append(f"### Fichero nuevo: {name} (binario o demasiado grande, omitido)")
+            chunks.append((name, f"### Fichero nuevo: {name} (binario o demasiado grande, omitido)"))
         else:
-            parts.append(f"### Fichero nuevo: {name}\n" + "\n".join("+" + line for line in body.splitlines()))
-    text = guard.redact("\n\n".join(parts))
-    if len(text) > max_chars:
-        text = text[:max_chars] + "\n[diff recortado por tamaño: abre solo lo que necesites ver del resto]"
+            chunks.append((name, f"### Fichero nuevo: {name}\n" + "\n".join("+" + line for line in body.splitlines())))
+    # Con presupuesto limitado, primero la lógica y al final estilos: antes se cortaba por orden alfabético y
+    # el revisor recibía el CSS, la plantilla y la prueba, pero no el componente (TASK-472, 09/12/2026).
+    chunks.sort(key=lambda c: _diff_priority(c[0]))
+    kept: list[str] = []
+    omitted: list[str] = []
+    used = 0
+    for name, block in chunks:
+        block = guard.redact(block)
+        if used + len(block) <= max_chars:
+            kept.append(block)
+            used += len(block) + 2
+        elif not kept:
+            kept.append(block[:max_chars] + "\n[fichero recortado por tamaño]")
+            used = max_chars
+        else:
+            omitted.append(name or "(sin nombre)")
+    text = "\n\n".join(kept)
+    if omitted:
+        text += ("\n\n[No caben en el paquete; ábrelos solo si los necesitas para un criterio: "
+                 + ", ".join(omitted) + "]")
     return f"```diff\n{text}\n```" if text else ""
+
+
+def _diff_priority(name: str) -> tuple[int, str]:
+    low = name.lower()
+    if re.search(r"\.(css|scss|sass|less)$", low):
+        rank = 3
+    elif re.search(r"(\.spec\.|\.test\.|_test\.|/tests?/|(^|/)test_)", low):
+        rank = 2
+    elif re.search(r"\.(html|svg|md|json|lock)$", low):
+        rank = 1
+    else:
+        rank = 0
+    return rank, name
 
 
 def _read_text(path: Path) -> str | None:

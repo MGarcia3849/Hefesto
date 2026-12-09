@@ -191,3 +191,22 @@ class ReviewerDiffTests(HefestoTestCase):
         runner = packet.build(self.project, config.load(None), "runner", "implementa", task, rm, data,
                               "gemini:default", self.project)
         self.assertNotIn("Diff de la tarea", runner.text)
+
+    def test_task_diff_puts_logic_first_and_lists_what_does_not_fit(self) -> None:
+        from tests.helpers import git
+
+        src = self.project / "src"
+        src.mkdir(parents=True, exist_ok=True)
+        (src / "keep.txt").write_text("base\n", encoding="utf-8")
+        git(self.project, "add", "-A")
+        git(self.project, "commit", "-q", "-m", "base")
+        base = git(self.project, "rev-parse", "HEAD").strip()
+        (src / "a.component.css").write_text(".x { color: red; }\n" * 200, encoding="utf-8")
+        (src / "a.component.spec.ts").write_text("it('x', () => {});\n" * 200, encoding="utf-8")
+        (src / "a.component.ts").write_text("export const LOGICA = 1;\n", encoding="utf-8")
+
+        text = packet.task_diff(self.project, base, [], 2000)
+        self.assertIn("+export const LOGICA = 1;", text)
+        self.assertLess(text.index("a.component.ts"), text.index("No caben"))
+        self.assertIn("src/a.component.css", text.split("No caben")[1])
+        self.assertNotIn("color: red", text)
