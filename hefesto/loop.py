@@ -8,6 +8,7 @@ de la CLI `hefesto`, así que si se queda sin cuota a mitad, la siguiente iterac
 from __future__ import annotations
 
 import re
+import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -108,6 +109,11 @@ def _current_or_next_task(project: Path, eligible_tasks: list[str] | None = None
     if data["status"] == "IN_PROGRESS":
         return rm.get(data.get("current_task_id") or "")
     return _next_eligible_task(rm, eligible_tasks)[0]
+
+
+def _deploy_can_wait(report: object, role: str | None) -> bool:
+    """Una entrega con el PR hecho y solo el despliegue pendiente no detiene el loop si quedan tareas."""
+    return bool(getattr(report, "code", 0)) and getattr(report, "steps", {}).get("pr") == "done" and role is not None
 
 
 def _needs_llm(cfg: config.Config, task: roadmap.Task | None) -> str | None:
@@ -433,6 +439,9 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
                 closure = delivery.phase_closure(project, phase_slug)
                 if not closure.ready or not delivery.is_authorized(project, "pr"):
                     continue
+                if delivery.already_integrated(project, closure.branch):
+                    delivered_this_run.add(phase_slug)
+                    continue
                 record_path = delivery.record_path(project, closure.slug)
                 record = delivery._read_record(record_path, closure)
                 steps = record["steps"]
@@ -446,10 +455,18 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
                         report = delivery.deliver(project, phase_slug)
                     except HefestoError as exc:
                         return LoopResult(exc.code, str(exc), completed, iterations)
+                    summary = f"Entrega de fase {closure.slug}: " + ", ".join(
+                        f"{key}={value}" for key, value in report.steps.items())
+                    if _deploy_can_wait(report, role):
+                        # PR hecho y solo falta desplegar: no bloquea las tareas que quedan (p. ej. el despliegue
+                        # exige el checkout de esa fase y ahora se trabaja en otra). Se avisa y se sigue.
+                        log.event(project, "loop", f"{summary}; despliegue pendiente, el loop sigue con las tareas")
+                        print(f"Aviso: {summary}. Despliégala con `hefesto deliver run {closure.slug}` "
+                              "cuando su rama esté en la carpeta del proyecto.", file=sys.stderr)
+                        delivered_this_run.add(phase_slug)
+                        continue
                     if report.code:
-                        return LoopResult(report.code, f"Entrega de fase {closure.slug}: " +
-                                          ", ".join(f"{key}={value}" for key, value in report.steps.items()),
-                                          completed, iterations)
+                        return LoopResult(report.code, summary, completed, iterations)
                     delivered_this_run.add(phase_slug)
                     continue
             if completed >= max_tasks:

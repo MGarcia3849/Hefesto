@@ -220,6 +220,29 @@ def phase_closure(project: Path, phase: str | None = None) -> Closure:
     return Closure(slug, branch, bool(tasks) and not pending, pending)
 
 
+def already_integrated(project: Path, branch: str) -> bool:
+    """La rama de la fase ya está entera en la rama principal (local o remota).
+
+    Fases integradas antes de existir la entrega automática no tienen registro; sin esta comprobación el
+    loop intentaba abrir un PR sin cambios, fallaba y se detenía antes de hacer ninguna tarea."""
+    if not branch:
+        return False
+    from hefesto import config, gitops
+
+    cfg = config.load(project)
+    base = str(cfg.get("execution", "main_branch", default="main"))
+    if base == "auto":
+        base = gitops.main_branch(project, cfg)
+    if branch == base:
+        return False
+    for target in (base, f"origin/{base}"):
+        p = subprocess.run(["git", "merge-base", "--is-ancestor", branch, target], cwd=project,
+                           capture_output=True, text=True)
+        if p.returncode == 0:
+            return True
+    return False
+
+
 def ensure_pr(project: Path, phase: str | None = None) -> PrResult:
     closure = phase_closure(project, phase)
     if not closure.ready or not is_authorized(project, "pr"):
