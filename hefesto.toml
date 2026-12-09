@@ -69,6 +69,7 @@ transient_retries = 0              # reintentos por entrada; 0 conserva el compo
 retry_backoff_seconds = 5          # base del backoff exponencial con jitter para errores transitorios
 verify_timeout_seconds = 900
 orchestrator_timeout_seconds = 3600 # una iteración completa de `loop`
+reviewer_diff_max_chars = 40000     # diff de la tarea que recibe el revisor en su paquete (≈10k tokens)
 
 [limits.max_parallel_per_model]     # máximos; la concurrencia real se adapta a los rate limits
 "claude:haiku" = 3

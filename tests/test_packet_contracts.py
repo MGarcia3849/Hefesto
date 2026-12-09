@@ -153,3 +153,41 @@ class PacketContractTests(HefestoTestCase):
                              rm, None, "codex:default", self.project)
         self.assertIn("Texto de decision", built.text)
         self.assertIn("aprendizaje", built.text)
+
+
+class ReviewerDiffTests(HefestoTestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        self.init_project()
+
+    def test_reviewer_packet_includes_task_diff_and_new_files(self) -> None:
+        from tests.helpers import git
+
+        rm = _roadmap("""# ROADMAP
+## Fase 1 — X
+- [ ] TASK-001: Actual
+  - verify: `true`
+  - files: src/
+  - role: runner
+""", self.tmp)
+        src = self.project / "src"
+        src.mkdir(parents=True, exist_ok=True)
+        (src / "old.py").write_text("x = 1\n", encoding="utf-8")
+        git(self.project, "add", "-A")
+        git(self.project, "commit", "-q", "-m", "base")
+        base = git(self.project, "rev-parse", "HEAD").strip()
+        (src / "old.py").write_text("x = 2\n", encoding="utf-8")
+        (src / "nuevo.py").write_text("y = 3\n", encoding="utf-8")
+        task = rm.get("TASK-001")
+        data = {"task_base": base}
+
+        built = packet.build(self.project, config.load(None), "reviewer", "revisa", task, rm, data,
+                             "gemini:default", self.project)
+        self.assertIn("Diff de la tarea", built.text)
+        self.assertIn("+x = 2", built.text)
+        self.assertIn("Fichero nuevo: src/nuevo.py", built.text)
+        self.assertIn("+y = 3", built.text)
+
+        runner = packet.build(self.project, config.load(None), "runner", "implementa", task, rm, data,
+                              "gemini:default", self.project)
+        self.assertNotIn("Diff de la tarea", runner.text)

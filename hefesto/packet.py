@@ -80,6 +80,37 @@ def role_rules(role: str) -> str:
     return rules
 
 
+def task_diff(workdir: Path, base: str | None, protected: list[str], max_chars: int) -> str:
+    """Diff de la tarea respecto a su base, con los ficheros nuevos sin seguimiento.
+
+    El revisor trabaja sin terminal: sin el diff en el paquete tenía que abrir fichero tras fichero en
+    varios turnos, y cada turno reenvía todo el contexto. Con el diff aquí, la revisión suele caber en uno."""
+    if not base or max_chars <= 0:
+        return ""
+    from hefesto import gitops
+
+    try:
+        diff = gitops.git(workdir, "diff", base, "--", ".", ":(exclude).hefesto", check=False).stdout or ""
+        untracked = (gitops.git(workdir, "ls-files", "--others", "--exclude-standard", "--", ".",
+                                ":(exclude).hefesto", check=False).stdout or "").splitlines()
+    except Exception:
+        return ""
+    parts = [diff.strip()] if diff.strip() else []
+    for name in untracked:
+        name = name.strip()
+        if not name or guard.is_protected(name, protected):
+            continue
+        body = _read_text(workdir / name)
+        if body is None:
+            parts.append(f"### Fichero nuevo: {name} (binario o demasiado grande, omitido)")
+        else:
+            parts.append(f"### Fichero nuevo: {name}\n" + "\n".join("+" + line for line in body.splitlines()))
+    text = guard.redact("\n\n".join(parts))
+    if len(text) > max_chars:
+        text = text[:max_chars] + "\n[diff recortado por tamaño: abre solo lo que necesites ver del resto]"
+    return f"```diff\n{text}\n```" if text else ""
+
+
 def _read_text(path: Path) -> str | None:
     try:
         raw = path.read_bytes()
@@ -580,6 +611,11 @@ def build(project: Path, cfg: config.Config, role: str, instruction: str, task: 
             evidence_parts.append(("### Capturas", "\n".join(f"- {guard.redact(route)}" for route in routes)))
         if evidence_parts:
             sections.append(Section("Evidencia visual", P_ESSENTIAL, evidence_parts))
+    if role == "reviewer" and task is not None:
+        review_diff = task_diff(workdir, (data or {}).get("task_base"), protected,
+                                int(cfg.get("limits", "reviewer_diff_max_chars", default=40000) or 40000))
+        if review_diff:
+            sections.append(Section("Diff de la tarea (revisa esto)", P_ESSENTIAL, [("", review_diff)]))
     skipped: list[str] = []
     if task is not None and data and data.get("current_task_id") == task.id and data.get("attempts"):
         history = data.get("error_history") or []
