@@ -296,7 +296,7 @@ def run(project: Path, role: str, instruction: str, task_id: str | None = None, 
                             "ficheros declarados de esta tarea. Respeta siempre `prefers-reduced-motion` y "
                             "las preferencias de reducir movimiento. El gateway registrará la aprobación del "
                             "diff al terminar la delegación.")
-        else:
+        elif not approval.motion_allowed(project):
             instruction += "\n\n" + approval.STATIC_RULE
     current_task = (data.get("status") == "IN_PROGRESS"
                     and (task is None or data.get("current_task_id") == task.id))

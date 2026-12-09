@@ -645,13 +645,15 @@ def check_pass(project: Path, task: roadmap.Task, diagnosis: str = "critique") -
                            "del flujo de diseño.", EXIT_INPUT)
 
 
-def _pass_instruction(command: str, task: roadmap.Task, report_path: str | None = None) -> str:
+def _pass_instruction(project: Path, command: str, task: roadmap.Task, report_path: str | None = None) -> str:
     from hefesto import approval
 
     files = ", ".join(task.files)
     diagnosis = f"Lee el diagnóstico en {report_path} y corrige los problemas que señala. " if report_path else ""
+    motion_rule = ("El proyecto permite animaciones; respeta prefers-reduced-motion."
+                   if approval.motion_allowed(project) else approval.STATIC_RULE)
     return (f"impeccable {command} sobre los ficheros de la tarea {task.id}: {files}. "
-            f"{diagnosis}Aplica solo este comando; sin maquetas con clave de API. {approval.STATIC_RULE}")
+            f"{diagnosis}Aplica solo este comando; sin maquetas con clave de API. {motion_rule}")
 
 
 def design_pass(project: Path, cfg: config.Config, task: roadmap.Task,
@@ -672,7 +674,7 @@ def design_pass(project: Path, cfg: config.Config, task: roadmap.Task,
     report = PassReport()
     if diagnosis_run:
         report.steps.append(diagnosis_run)
-        ok, text = delegate("reviewer", _pass_instruction(diagnosis_run, task))
+        ok, text = delegate("reviewer", _pass_instruction(project, diagnosis_run, task))
         if not ok:
             report.ok, report.failed = False, diagnosis_run
             return report
@@ -689,7 +691,7 @@ def design_pass(project: Path, cfg: config.Config, task: roadmap.Task,
     for command in commands:
         report.steps.append(command)
         absolute_report = str(report.report_path.resolve()) if report.report_path else None
-        ok, _ = delegate("visual", _pass_instruction(command, task, absolute_report))
+        ok, _ = delegate("visual", _pass_instruction(project, command, task, absolute_report))
         approval.gate(project, workdir, base, task.kind, "design-pass")
         if not ok:
             report.ok, report.failed = False, command

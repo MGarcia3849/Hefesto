@@ -174,7 +174,7 @@ def _finding(rule: str, severity: str, status: str, path: str | None, line: int 
 
 def _walk_files(root: Path):
     for current, dirs, files in os.walk(root, followlinks=False):
-        dirs[:] = sorted(d for d in dirs if d not in {".git", ".hefesto"} and not (Path(current) / d).is_symlink())
+        dirs[:] = sorted(d for d in dirs if d not in {".git", ".hefesto", "node_modules", ".angular", "dist", "build", ".next"} and not (Path(current) / d).is_symlink())
         for filename in sorted(files):
             path = Path(current) / filename
             if path.is_symlink():

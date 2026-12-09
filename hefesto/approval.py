@@ -609,9 +609,18 @@ def _blocked(finding: dict[str, Any], kinds: set[str]) -> HefestoError:
                         f"requiere aprobación específica con `hefesto approval`.{hint}", EXIT_BLOCKED)
 
 
+def motion_allowed(project: Path) -> bool:
+    """Excepción explícita de movimiento, limitada a la configuración del proyecto."""
+    from hefesto import config
+
+    return config.load(project).get("visual", "motion") == "allow"
+
+
 def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume: bool = False, *,
          preexisting: frozenset[tuple[str, int, int]] | None = None,
          tasks: list[Any] | None = None, check_ignored: bool = True) -> list[dict[str, Any]]:
+    if motion_allowed(project):
+        return []
     findings = motion_findings(project, workdir, base, stage, preexisting=preexisting,
                                check_ignored=check_ignored,
                                skip_ignored=kind not in KINDS and stage != "deploy")
@@ -638,6 +647,8 @@ def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume
 def gate_tasks(project: Path, workdir: Path, base: str, tasks: list[Any], stage: str, consume: bool = False, *,
                preexisting: frozenset[tuple[str, int, int]] | None = None) -> list[dict[str, Any]]:
     """Comprueba cada hallazgo con el kind de la tarea que declara su ruta."""
+    if motion_allowed(project):
+        return []
     task_kinds = {task.kind for task in tasks} or {"code"}
     findings = motion_findings(project, workdir, base, stage, preexisting=preexisting,
                                skip_ignored=not task_kinds & set(KINDS) and stage != "deploy")
@@ -658,5 +669,7 @@ def gate_tasks(project: Path, workdir: Path, base: str, tasks: list[Any], stage:
 
 
 def skill_allowed(project: Path, task: Any, skill_name: str) -> bool:
+    if motion_allowed(project):
+        return True
     return skill_name.casefold() not in MOTION_SKILLS or task is not None and any(
         record["page"] in task.files and record["kind"] == task.kind for record in active(project))

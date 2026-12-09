@@ -465,6 +465,7 @@ def finish(project: Path, phase: str | None, pr: bool, yes: bool = False,
     rm = roadmap.load_valid(project)
     slug, info = _phase_info(project, data, rm, phase)
     branch, workdir = info["branch"], Path(info["workdir"])
+    main = gitops.main_branch(project, cfg)
     order = list(dict.fromkeys(t.phase_slug for t in rm.tasks))
     included: dict[str, dict[str, Any]] = {}
     for previous in order[:order.index(slug)] if slug in order else []:
@@ -475,7 +476,12 @@ def finish(project: Path, phase: str | None, pr: bool, yes: bool = False,
         if ancestor.returncode not in (0, 1):
             return EXIT_BLOCKED, f"No se puede comprobar si {previous_info['branch']} está contenida en {branch}."
         if ancestor.returncode == 0:
-            included[previous] = previous_info
+            # La evidencia de una fase ya integrada se conserva; su verify puede quedar obsoleto tras una migración.
+            merged = gitops.git(project, "merge-base", "--is-ancestor", previous_info["branch"], main, check=False)
+            if merged.returncode not in (0, 1):
+                return EXIT_BLOCKED, f"No se puede comprobar si {previous_info['branch']} está integrada en {main}."
+            if merged.returncode == 1:
+                included[previous] = previous_info
     included[slug] = info
     branches = {entry["branch"] for entry in included.values()}
     if data["status"] == "IN_PROGRESS" and data.get("branch") in branches:
@@ -496,11 +502,9 @@ def finish(project: Path, phase: str | None, pr: bool, yes: bool = False,
     else:
         util.require_tty("hefesto finish")
 
-    main = gitops.main_branch(project, cfg)
     from hefesto import approval, security
 
-    base = (gitops.out(project, "merge-base", main, branch) if len(included) > 1
-            else info.get("base") or gitops.out(project, "merge-base", main, branch))
+    base = gitops.out(project, "merge-base", main, branch)
     for kind in {task.kind for task in tasks} or {"code"}:
         approval.gate(project, workdir, base, kind, "finish", tasks=tasks)
     security_report = security.gate(project, workdir, base, "finish")

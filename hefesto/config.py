@@ -46,6 +46,7 @@ ENUMS: dict[tuple[str, ...], tuple[str, ...]] = {
     ("execution", "isolation"): ("auto", "branch", "worktree"),
     ("execution", "finish_strategy"): ("squash", "merge"),
     ("visual", "detect_fail_on"): ("warning", "error"),
+    ("visual", "motion"): ("static", "allow"),
     ("security", "predeploy"): ("warn", "block", "off"),
 }
 

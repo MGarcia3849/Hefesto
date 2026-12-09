@@ -760,6 +760,9 @@ class ScanTests(_SecurityCase):
     def test_control_dirs_binaries_and_large_files_are_skipped(self) -> None:
         security = _security()
         self.put(".hefesto/notas.py", f'TOKEN = "{GH_TOKEN}"\n')
+        self.put("web/dist/main.js", f'TOKEN = "{GH_TOKEN}"\n')
+        self.put("web/build/main.js", f'TOKEN = "{GH_TOKEN}"\n')
+        self.put("web/.next/main.js", f'TOKEN = "{GH_TOKEN}"\n')
         (self.project / "src").mkdir(exist_ok=True)
         (self.project / "src" / "logo.bin").write_bytes(b"\x00\x01" + GH_TOKEN.encode() + b"\x00")
         self.put("src/enorme.py", f'TOKEN = "{GH_TOKEN}"\n' + "# relleno\n" * 120_000)
