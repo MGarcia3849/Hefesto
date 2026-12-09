@@ -134,12 +134,26 @@ def _needs_llm(cfg: config.Config, task: roadmap.Task | None) -> str | None:
 
 
 def _choose_llm(cfg: config.Config) -> tuple[str, str] | None:
-    """Primer orquestador LLM disponible de `orchestrator.use`, saltando `python`."""
+    """Primer orquestador LLM disponible de `orchestrator.use`, saltando `python`.
+
+    Gemini con `agy` no sirve de orquestador: no lee la instrucción por stdin y en headless no puede ejecutar
+    comandos (`hefesto start/run/done`); se queda pidiendo el paquete y el loop se atasca."""
     for entry in cfg.get("orchestrator", "use", default=[]) or []:
         name = providers.split_entry(entry)[0]
+        if name == "gemini" and _gemini_is_agy(cfg):
+            continue
         if name != "python" and providers.available(cfg, name, model=providers.entry_model(cfg, entry))[0]:
             return name, entry
     return None
+
+
+def _gemini_is_agy(cfg: config.Config) -> bool:
+    try:
+        adapter = adapters.get(cfg, "gemini")
+        binary = adapter.binary()
+        return bool(binary) and adapter.is_agy(binary)
+    except Exception:
+        return False
 
 
 def _choose(cfg: config.Config, requested: str) -> tuple[str, str] | None:

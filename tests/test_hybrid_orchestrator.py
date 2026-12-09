@@ -34,6 +34,17 @@ class HybridTests(HefestoTestCase):
         with mock.patch("hefesto.providers.available", return_value=(False, "sin cuota")):
             self.assertIsNone(loop._choose_llm(cfg))
 
+    def test_choose_llm_skips_gemini_with_agy(self) -> None:
+        self.init_project()
+        config.set_setting(config.project_settings_path(self.project), ("orchestrator", "use"),
+                           ["python", "gemini", "codex"])
+        cfg = config.load(self.project)
+        with mock.patch("hefesto.providers.available", return_value=(True, "")):
+            with mock.patch.object(loop, "_gemini_is_agy", return_value=True):
+                self.assertEqual(loop._choose_llm(cfg), ("codex", "codex"))
+            with mock.patch.object(loop, "_gemini_is_agy", return_value=False):
+                self.assertEqual(loop._choose_llm(cfg), ("gemini", "gemini"))
+
     def test_hybrid_keys_validate(self) -> None:
         self.init_project()
         path = config.project_settings_path(self.project)
