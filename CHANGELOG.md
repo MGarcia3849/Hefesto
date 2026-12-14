@@ -6,6 +6,25 @@ El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/
 
 ## Sin publicar
 
+### Diagnóstico entre intentos (`[diagnose]`)
+- Cuando un `verify` falla, unas reglas deterministas lo clasifican con evidencias (diff y ficheros cambiados, no solo el nombre de la excepción): entorno, transitorio, código o indeterminado.
+- Entorno (falta un comando o una dependencia que el cambio no introdujo): no cuenta como intento; `done` y el loop paran con la evidencia.
+- Transitorio (puerto ocupado, red, timeout): se repite el verify hasta `diagnose.infra_retries` veces sin gastar intento ni tokens.
+- Código o indeterminado: un modelo ligero de `diagnose.use` devuelve CAUSA, EVIDENCIA, NO REPETIR y CORRECCIÓN, con salida y diff recortados (`max_summary_chars`, `max_diff_chars`). Va al principio de `last_error`, así el siguiente intento lo recibe. Un fallo idéntico reutiliza el diagnóstico sin llamar al modelo.
+- En `done`, el diagnóstico con modelo se hace fuera del lock del proyecto. Su consumo aparece en `hefesto tokens` con el rol `diagnose`.
+
+### Orquestador híbrido y contexto sin lecturas completas
+- Con `orchestrator.default = "python"`, el loop cede al primer LLM de `orchestrator.use` solo las tareas de `orchestrator.llm_for_kinds` (por defecto `app`, `web`: design pass) y `llm_for_sizes` (`L`: hay que dividirlas). El resto lo coordina python sin gastar tokens.
+- El paso `next` y AGENTS.md ya no obligan a leer DECISIONS.md y LEARNINGS.md enteros: el paquete trae las entradas relevantes.
+- Una entrada de DECISIONS/LEARNINGS con `#siempre` en su título se incluye en el paquete de todas las tareas (decisiones obligatorias y restricciones de seguridad).
+- Este proyecto pasa a `default = "python"` con `use = ["claude:sonnet", "codex", "gemini"]`; Opus queda para `plan`.
+
+### Consumo de tokens (`hefesto tokens`)
+- Nuevo comando `hefesto tokens` con informe por proveedor, modelo, rol y tarea, desperdicio y recomendaciones con ahorro estimado; salida en texto, `--json` y `--html`; `--apply`/`--revert` para las cadenas de roles recomendadas.
+- El consumo del orquestador de `hefesto loop` se registra en `usage.jsonl` (antes no se medía).
+- Claude registra la caché leída y escrita, los turnos y el coste que informa la CLI; Codex y Gemini separan la entrada en caché. `usage.jsonl` añade `task_id`, `attempt` y la posición en la cadena del rol.
+- Nueva sección `[tokens]` con precios por modelo y umbrales de las recomendaciones.
+
 ### Gate de movimiento en tareas que no son de interfaz
 - En tareas `backend`, `docs`, `infra` o `code`, y antes de `deploy`, el gate ya no analiza las salidas que git ignora (`dist/` regenerado por el verify) ni el código de servidor (`.ts`, `.py`, `.go`…) fuera de rutas de interfaz que solo menciona `.mp4` o transiciones de ffmpeg. Antes esas tareas quedaban bloqueadas sin poder aprobarse.
 - Si una de esas tareas introduce movimiento en interfaz, el bloqueo indica que la tarea debe declararse `kind: app` o `kind: web`, y busca aprobaciones de esos tipos.

@@ -6,6 +6,9 @@ schema_version = 1
 [orchestrator]
 default = "claude"                        # claude | codex | gemini | auto
 use = ["claude:opus", "codex", "gemini"]  # orden para --orchestrator auto y para el relevo por cuota
+# Con default = "python", estas tareas se ceden al primer LLM de `use` (design pass, dividir tareas grandes).
+llm_for_kinds = ["app", "web"]
+llm_for_sizes = ["L"]
 
 # Cadenas de preferencia por rol: el primero habilitado, autorizado y sin cooldown gana.
 # Formato: "proveedor" (modelo por defecto del adaptador) o "proveedor:modelo".
@@ -66,6 +69,7 @@ transient_retries = 0              # reintentos por entrada; 0 conserva el compo
 retry_backoff_seconds = 5          # base del backoff exponencial con jitter para errores transitorios
 verify_timeout_seconds = 900
 orchestrator_timeout_seconds = 3600 # una iteración completa de `loop`
+reviewer_diff_max_chars = 40000     # diff de la tarea que recibe el revisor en su paquete (≈10k tokens)
 
 [limits.max_parallel_per_model]     # máximos; la concurrencia real se adapta a los rate limits
 "claude:haiku" = 3
@@ -145,6 +149,27 @@ search_ttl_hours = 24
 [packet]
 rules_roots = []                        # carpetas con reglas por stack (p. ej. rules/common, rules/angular)
 rules_max_chars = 4000                  # tope de caracteres en total de las reglas del stack
+
+[diagnose]
+# Entre intentos: reglas deterministas primero (0 tokens) y, si el fallo es del código o indeterminado,
+# un diagnóstico breve con un modelo ligero antes del reintento. Un fallo idéntico reutiliza el diagnóstico.
+enabled = true
+use = ["gemini", "codex"]               # modelos ligeros; el proyecto puede fijar modelo y razonamiento
+max_summary_chars = 3000                # final de la salida del verify que recibe el modelo
+max_diff_chars = 6000                   # diff de la tarea, recortado
+timeout_seconds = 240
+infra_retries = 1                       # repeticiones del verify ante fallos transitorios (no gastan intento)
+
+[tokens]
+# `hefesto tokens`: informe de consumo y recomendaciones. Precios en USD por millón de tokens, solo como
+# medida relativa de gasto de cuota. Sin precio, se usa el coste que informe la CLI (Claude) o uno neutro.
+min_calls = 5                           # muestras mínimas por modelo y rol para recomendar
+success_tolerance = 0.10                # pérdida de tasa de éxito admitida al cambiar a un modelo más barato
+orchestrator_share_warn = 0.30          # avisa si el orquestador supera esta fracción del gasto
+cache_read_factor = 0.1                 # coste de leer caché respecto a la entrada normal
+cache_write_factor = 1.25               # coste de escribir caché respecto a la entrada normal
+[tokens.price_input]
+[tokens.price_output]
 
 [routing]
 history = false                         # reordena la cadena del rol por pass@1 y pass@k del historial de runs

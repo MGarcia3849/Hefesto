@@ -41,6 +41,11 @@ class CodexAdapter(Adapter):
             elif kind == "turn.completed" and isinstance(event.get("usage"), dict):
                 u = event["usage"]
                 usage = {"input_tokens": u.get("input_tokens", "unknown"), "output_tokens": u.get("output_tokens", "unknown")}
+                cached = u.get("cached_input_tokens")
+                if isinstance(cached, int) and isinstance(u.get("input_tokens"), int):
+                    # Codex cuenta la caché dentro de input_tokens; se separa como en Claude.
+                    usage["input_tokens"] = max(0, u["input_tokens"] - cached)
+                    usage["cache_read_tokens"] = cached
             elif kind in ("turn.failed", "error"):
                 err = event.get("error")
                 errors.append(str(err.get("message") if isinstance(err, dict) else event.get("message") or err))

@@ -1,4 +1,11 @@
 # Configuración del proyecto: Hefesto construyéndose a sí mismo.
+
+# Python coordina el camino normal sin gastar tokens; las tareas de interfaz y las grandes se ceden a un LLM.
+# Opus queda para `plan` (se lanza a mano). Ver `hefesto tokens` para medir el efecto.
+[orchestrator]
+default = "python"
+use = ["claude:sonnet", "codex", "gemini"]
+
 [execution]
 test_command = "python tools/dev.py lint && python tools/dev.py test"
 # Desde la Fase 11 se integra en main (build/hito-1 era la rama de los hitos iniciales).
@@ -42,3 +49,20 @@ extra_safe_prefixes = ["python tools/dev.py"]
 [quota]
 near_limit_threshold = 0.85
 max_calls_per_provider_per_loop = { claude = 6, codex = 30, gemini = 15, local = 100 }
+
+# Precios relativos para `hefesto tokens` (USD por millón, los mismos de arriba). Claude no necesita precio:
+# su CLI informa del coste de cada sesión.
+[tokens.price_input]
+"codex:gpt-6-luna" = 0.10
+"gemini:gemini-3.8-flash-medium" = 0.75
+"gemini:gemini-3.8-flash-high" = 0.75
+"codex:gpt-6.1-sol" = 2.0
+[tokens.price_output]
+"codex:gpt-6-luna" = 0.50
+"gemini:gemini-3.8-flash-medium" = 3.75
+"gemini:gemini-3.8-flash-high" = 3.75
+"codex:gpt-6.1-sol" = 10.0
+
+# Diagnóstico entre intentos con lo más barato: Flash (cuota propia) y Luna de reserva.
+[diagnose]
+use = ["gemini:gemini-3.8-flash-medium", "codex:gpt-6-luna:low"]

@@ -8,6 +8,7 @@ de la CLI `hefesto`, así que si se queda sin cuota a mitad, la siguiente iterac
 from __future__ import annotations
 
 import re
+import sys
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -100,6 +101,59 @@ def _pending_role(project: Path, eligible_tasks: list[str] | None = None) -> tup
         return str(data.get("active_role") or "runner"), ""
     task, reason = _next_eligible_task(roadmap.load_valid(project), eligible_tasks)
     return (task.role, "") if task else (None, reason)
+
+
+def _current_or_next_task(project: Path, eligible_tasks: list[str] | None = None) -> roadmap.Task | None:
+    data = state.load(project)
+    rm = roadmap.load_valid(project)
+    if data["status"] == "IN_PROGRESS":
+        return rm.get(data.get("current_task_id") or "")
+    return _next_eligible_task(rm, eligible_tasks)[0]
+
+
+def _deploy_can_wait(report: object, role: str | None) -> bool:
+    """Una entrega con el PR hecho y solo el despliegue pendiente no detiene el loop si quedan tareas."""
+    return bool(getattr(report, "code", 0)) and getattr(report, "steps", {}).get("pr") == "done" and role is not None
+
+
+def _needs_llm(cfg: config.Config, task: roadmap.Task | None) -> str | None:
+    """Motivo por el que el orquestador python cede esta tarea a un LLM (o None).
+
+    Python coordina lo mecánico; las tareas de interfaz (design pass) y las grandes (hay que dividirlas
+    en `plan`) necesitan razonar y se las lleva el primer LLM disponible de `orchestrator.use`."""
+    if task is None:
+        return None
+    kinds = cfg.get("orchestrator", "llm_for_kinds", default=[]) or []
+    sizes = cfg.get("orchestrator", "llm_for_sizes", default=[]) or []
+    if task.kind in kinds:
+        return f"kind {task.kind}"
+    size = str(task.fields.get("size", "")).strip()
+    if size and size in sizes:
+        return f"size {size}"
+    return None
+
+
+def _choose_llm(cfg: config.Config) -> tuple[str, str] | None:
+    """Primer orquestador LLM disponible de `orchestrator.use`, saltando `python`.
+
+    Gemini con `agy` no sirve de orquestador: no lee la instrucción por stdin y en headless no puede ejecutar
+    comandos (`hefesto start/run/done`); se queda pidiendo el paquete y el loop se atasca."""
+    for entry in cfg.get("orchestrator", "use", default=[]) or []:
+        name = providers.split_entry(entry)[0]
+        if name == "gemini" and _gemini_is_agy(cfg):
+            continue
+        if name != "python" and providers.available(cfg, name, model=providers.entry_model(cfg, entry))[0]:
+            return name, entry
+    return None
+
+
+def _gemini_is_agy(cfg: config.Config) -> bool:
+    try:
+        adapter = adapters.get(cfg, "gemini")
+        binary = adapter.binary()
+        return bool(binary) and adapter.is_agy(binary)
+    except Exception:
+        return False
 
 
 def _choose(cfg: config.Config, requested: str) -> tuple[str, str] | None:
@@ -276,9 +330,27 @@ def _run_deterministic_step(
                 return LoopResult(EXIT_BLOCKED, f"El verify de {task.id} requiere aprobación humana (`hefesto trust`).", 0, 0)
 
         timeout = int(cfg.get("limits", "verify_timeout_seconds", default=cfg.get("limits", "timeout_seconds", default=300)))
-        v_res = evidence.run_verify(project, workdir, task.id, task.verify, timeout, label=f"a{data['attempts'] + 1}")
+        from hefesto import diagnose
+        infra_left = int(cfg.get("diagnose", "infra_retries", default=1))
+        while True:
+            v_res = evidence.run_verify(project, workdir, task.id, task.verify, timeout, label=f"a{data['attempts'] + 1}")
+            if v_res.exit_code == 0:
+                break
+            cls, note = diagnose.analyze_verify(project, cfg, task, workdir, data.get("task_base"), v_res.output,
+                                                v_res.exit_code, v_res.summary, use_model=False)
+            if cls.kind == diagnose.TRANSIENT and infra_left > 0:
+                infra_left -= 1
+                log.event(project, "diagnose", f"{task.id}: {cls.reason}; se repite el verify sin gastar intento")
+                _sleep(min(float(cfg.get("limits", "retry_backoff_seconds", default=5) or 5), 5))
+                continue
+            break
         if v_res.exit_code != 0:
-            code, next_role = workflow.register_failure(project, task.id, f"verify salió con {v_res.exit_code}:\n{v_res.summary}", source="verify")
+            if cls.kind == diagnose.ENV:
+                return LoopResult(EXIT_BLOCKED, diagnose.env_message(task.id, cls), 0, 0)
+            cls, note = diagnose.analyze_verify(project, cfg, task, workdir, data.get("task_base"), v_res.output,
+                                                v_res.exit_code, v_res.summary)
+            code, next_role = workflow.register_failure(
+                project, task.id, diagnose.failure_reason(v_res.exit_code, v_res.summary, cls, note), source="verify")
             if code == EXIT_BLOCKED or state.load(project)["status"] == "BLOCKED_NEED_ARCHITECT_REVIEW":
                 return LoopResult(EXIT_BLOCKED, "Circuit breaker: tarea bloqueada; se necesita intervención humana.", 0, 0)
             return LoopResult(EXIT_INPUT, f"verify en rojo (exit {v_res.exit_code}). Rol del siguiente intento: {next_role}", 0, 0)
@@ -381,6 +453,9 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
                 closure = delivery.phase_closure(project, phase_slug)
                 if not closure.ready or not delivery.is_authorized(project, "pr"):
                     continue
+                if delivery.already_integrated(project, closure.branch):
+                    delivered_this_run.add(phase_slug)
+                    continue
                 record_path = delivery.record_path(project, closure.slug)
                 record = delivery._read_record(record_path, closure)
                 steps = record["steps"]
@@ -394,10 +469,18 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
                         report = delivery.deliver(project, phase_slug)
                     except HefestoError as exc:
                         return LoopResult(exc.code, str(exc), completed, iterations)
+                    summary = f"Entrega de fase {closure.slug}: " + ", ".join(
+                        f"{key}={value}" for key, value in report.steps.items())
+                    if _deploy_can_wait(report, role):
+                        # PR hecho y solo falta desplegar: no bloquea las tareas que quedan (p. ej. el despliegue
+                        # exige el checkout de esa fase y ahora se trabaja en otra). Se avisa y se sigue.
+                        log.event(project, "loop", f"{summary}; despliegue pendiente, el loop sigue con las tareas")
+                        print(f"Aviso: {summary}. Despliégala con `hefesto deliver run {closure.slug}` "
+                              "cuando su rama esté en la carpeta del proyecto.", file=sys.stderr)
+                        delivered_this_run.add(phase_slug)
+                        continue
                     if report.code:
-                        return LoopResult(report.code, f"Entrega de fase {closure.slug}: " +
-                                          ", ".join(f"{key}={value}" for key, value in report.steps.items()),
-                                          completed, iterations)
+                        return LoopResult(report.code, summary, completed, iterations)
                     delivered_this_run.add(phase_slug)
                     continue
             if completed >= max_tasks:
@@ -426,6 +509,17 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
                         continue
                     return LoopResult(EXIT_UNAVAILABLE, f"Pausa: ningún orquestador disponible ({requested}). "
                                       f"Vuelve a haber hacia {when or 'desconocido'}.", completed, iterations)
+
+            hybrid_llm: tuple[str, str] | None = None
+            if use_python:
+                why = _needs_llm(cfg, _current_or_next_task(project, eligible_tasks))
+                if why:
+                    hybrid_llm = _choose_llm(cfg)
+                    if hybrid_llm:
+                        use_python = False
+                        log.event(project, "loop", f"python cede la tarea a {hybrid_llm[1]} ({why})")
+                    else:
+                        log.event(project, "loop", f"sin orquestador LLM disponible para {why}; sigue python")
 
             iterations += 1
             if iterations > max_iterations:
@@ -471,7 +565,7 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
                                       f"Última respuesta: {step_res.message}", completed, iterations)
                 continue
 
-            name, entry = chosen
+            name, entry = hybrid_llm or chosen
             run_id = new_run_id()
             call = Call(role="core", prompt=prompt, task_id=None, run_id=run_id,
                         model=providers.split_entry(entry)[1],
@@ -481,6 +575,10 @@ def run(project: Path, orchestrator: str | None, max_tasks: int | None, max_turn
                         max_turns=max_turns, env={"HEFESTO_ORCHESTRATOR": name, "HEFESTO_LOOP_ID": loop_id})
             result = adapters.get(cfg, name).run(call)
             quota.record_call(name)
+            from hefesto import tokens
+            tokens.record(project, run_id=run_id, provider=name, model=call.model_id, role=tokens.ORCHESTRATOR_ROLE,
+                          task_id=state.load(project).get("current_task_id"), success=result.success,
+                          error_type=result.error_type, usage=result.usage, duration=result.duration)
             log.record(project, "loop", {"loop_id": loop_id, "iteration": iterations, "orchestrator": name,
                                          "run_id": run_id, "success": result.success, "error_type": result.error_type,
                                          "error_class": result.error_class, "summary": result.summary[:300]})

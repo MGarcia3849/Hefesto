@@ -116,7 +116,19 @@ class ClaudeAdapter(Adapter):
 
 
 def _usage(data: dict[str, object]) -> dict[str, object] | str:
+    """Tokens de la sesión. `input_tokens` excluye la caché: la lectura y la escritura de caché van aparte,
+    porque en sesiones agénticas son la mayor parte de la entrada y cuentan para la cuota."""
     usage = data.get("usage")
     if isinstance(usage, dict) and ("input_tokens" in usage or "output_tokens" in usage):
-        return {"input_tokens": usage.get("input_tokens", "unknown"), "output_tokens": usage.get("output_tokens", "unknown")}
+        out: dict[str, object] = {"input_tokens": usage.get("input_tokens", "unknown"),
+                                  "output_tokens": usage.get("output_tokens", "unknown")}
+        for src, dst in (("cache_read_input_tokens", "cache_read_tokens"),
+                         ("cache_creation_input_tokens", "cache_write_tokens")):
+            if isinstance(usage.get(src), int):
+                out[dst] = usage[src]
+        if isinstance(data.get("num_turns"), int):
+            out["turns"] = data["num_turns"]
+        if isinstance(data.get("total_cost_usd"), (int, float)):
+            out["cost_usd"] = data["total_cost_usd"]
+        return out
     return "unknown"

@@ -28,6 +28,34 @@ class DeliveryRuntimeTests(DeliveryCase):
         self.assertEqual(deliver.call_args_list, [mock.call(self.project, "fase-1"),
                                                    mock.call(self.project, "fase-2")])
 
+    def test_loop_skips_phase_already_integrated_in_main(self) -> None:
+        closures = {"fase-1": delivery.Closure("fase-1", "branch-1", True, []),
+                    "fase-2": delivery.Closure("fase-2", "branch-2", True, [])}
+        pending_record = {"steps": {"pr": {"status": "pending"}, "deploy": {"status": "skipped"}}}
+        with mock.patch.object(loop, "_pending_role", return_value=(None, "sin trabajo")), \
+                mock.patch.object(loop.state, "load", return_value={"phases": {"fase-1": {}, "fase-2": {}}}), \
+                mock.patch.object(delivery, "phase_closure", side_effect=lambda _p, slug: closures[slug]), \
+                mock.patch.object(delivery, "is_authorized", return_value=True), \
+                mock.patch.object(delivery, "already_integrated", side_effect=lambda _p, b: b == "branch-1"), \
+                mock.patch.object(delivery, "_read_record", return_value=pending_record), \
+                mock.patch.object(delivery, "load_target", return_value=None), \
+                mock.patch.object(delivery, "deliver", return_value=delivery.DeliveryReport(
+                    0, {"pr": "done", "deploy": "skipped"})) as deliver, \
+                mock.patch.object(loop.quota, "start_loop"), mock.patch.object(loop.quota, "end_loop"), \
+                mock.patch.object(loop.log, "event"):
+            result = loop.run(self.project, "auto", 3, 1, False)
+        self.assertEqual(result.code, 0)
+        self.assertEqual(deliver.call_args_list, [mock.call(self.project, "fase-2")])
+
+    def test_pending_deploy_waits_only_when_pr_done_and_tasks_remain(self) -> None:
+        deploy_pending = delivery.DeliveryReport(2, {"pr": "done", "deploy": "pending"})
+        pr_failed = delivery.DeliveryReport(2, {"pr": "failed", "deploy": "pending"})
+        ok = delivery.DeliveryReport(0, {"pr": "done", "deploy": "done"})
+        self.assertTrue(loop._deploy_can_wait(deploy_pending, "runner"))
+        self.assertFalse(loop._deploy_can_wait(deploy_pending, None))
+        self.assertFalse(loop._deploy_can_wait(pr_failed, "runner"))
+        self.assertFalse(loop._deploy_can_wait(ok, "runner"))
+
     def test_loop_processes_delivery_at_exact_task_limit(self) -> None:
         closure = delivery.Closure("fase-1", "branch-1", True, [])
         incomplete_record = {"steps": {"pr": {"status": "pending"}, "deploy": {"status": "skipped"}}}

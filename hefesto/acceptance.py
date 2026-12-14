@@ -6,6 +6,7 @@ import hashlib
 import os
 import shutil
 import subprocess
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -185,7 +186,50 @@ def _visual_red(project: Path, task_id: str, title: str, summary: str) -> tuple[
     return EXIT_INPUT, f"{title} en rojo. Rol del siguiente intento: {message}\n{summary}"
 
 
+@dataclass
+class _PendingDiagnosis:
+    task: Any
+    cls: Any
+    result: Any
+    workdir: Path
+    base: str | None
+    attempt: int
+    code: int
+    message: str
+
+
 def done(project: Path, task_id: str) -> tuple[int, str]:
+    outcome = _done_locked(project, task_id)
+    if not isinstance(outcome, _PendingDiagnosis):
+        return outcome
+    return _diagnose_failed_verify(project, outcome)
+
+
+def _diagnose_failed_verify(project: Path, p: "_PendingDiagnosis") -> tuple[int, str]:
+    """Tras un verify en rojo: diagnóstico con modelo ligero fuera del lock y se añade a `last_error`."""
+    from hefesto import diagnose
+
+    cfg = config.load(project)
+    note = ""
+    try:
+        _cls, note = diagnose.analyze_verify(project, cfg, p.task, p.workdir, p.base, p.result.output,
+                                             p.result.exit_code, p.result.summary)
+    except Exception as exc:  # el diagnóstico nunca puede romper el ciclo
+        log.event(project, "diagnose", f"{p.task.id}: diagnóstico omitido ({type(exc).__name__})")
+    if note:
+        with project_lock(project):
+            data = state.load(project)
+            if data.get("current_task_id") == p.task.id and int(data.get("attempts") or 0) == p.attempt:
+                data["last_error"] = diagnose.failure_reason(p.result.exit_code, p.result.summary, p.cls, note)[:4000]
+                state.save(project, data)
+    tail = f"\n\nDIAGNÓSTICO\n{note}" if note else ""
+    if p.code:
+        return p.code, f"verify en rojo.\n{p.message}{tail}"
+    return EXIT_INPUT, (f"verify en rojo (exit {p.result.exit_code}). Rol del siguiente intento: {p.message}\n"
+                        f"{p.result.summary}{tail}")
+
+
+def _done_locked(project: Path, task_id: str) -> "tuple[int, str] | _PendingDiagnosis":
     with project_lock(project):
         cfg = config.load(project)
         data = state.load(project)
@@ -219,14 +263,29 @@ def done(project: Path, task_id: str) -> tuple[int, str]:
                 return EXIT_BLOCKED, msg_trust
         workdir = Path(data.get("workdir") or project)
         timeout = int(cfg.get("limits", "verify_timeout_seconds"))
-        result = evidence.run_verify(project, workdir, task_id, task.verify, timeout, label=f"a{data['attempts'] + 1}")
+        from hefesto import diagnose
+        infra_left = int(cfg.get("diagnose", "infra_retries", default=1))
+        while True:
+            result = evidence.run_verify(project, workdir, task_id, task.verify, timeout,
+                                         label=f"a{data['attempts'] + 1}")
+            if result.exit_code == 0:
+                break
+            # Bajo el lock solo reglas deterministas; el diagnóstico con modelo va después, fuera del lock.
+            cls, _note = diagnose.analyze_verify(project, cfg, task, workdir, data.get("task_base"), result.output,
+                                                 result.exit_code, result.summary, use_model=False)
+            if cls.kind == diagnose.TRANSIENT and infra_left > 0:
+                infra_left -= 1
+                continue
+            break
         if result.exit_code != 0:
+            if cls.kind == diagnose.ENV:
+                return EXIT_BLOCKED, diagnose.env_message(task_id, cls)
             code, message = workflow.register_failure(project, task_id,
-                                                      f"verify salió con {result.exit_code}:\n{result.summary}",
+                                                      diagnose.failure_reason(result.exit_code, result.summary,
+                                                                              cls, ""),
                                                       source="verify")
-            if code:
-                return code, f"verify en rojo.\n{message}"
-            return EXIT_INPUT, f"verify en rojo (exit {result.exit_code}). Rol del siguiente intento: {message}\n{result.summary}"
+            return _PendingDiagnosis(task, cls, result, workdir, data.get("task_base"), int(data["attempts"]) + 1,
+                                     code, message)
         visual_record = None
         detect_on = bool(cfg.get("visual", "detect"))
         if task.kind in ("app", "web") and (cfg.get("visual", "enabled") or detect_on):

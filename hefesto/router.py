@@ -479,7 +479,10 @@ def run(project: Path, role: str, instruction: str, task_id: str | None = None, 
                 end_event['detail'] = guard.redact(result.summary.splitlines()[0][:240])
             log.record(project, "delegations", end_event)
             quota.record_call(provider)
-            _record(project, role, task, eff_task_run_id, run_id, mid, result, packet_path)
+            current_task = bool(task and data.get("current_task_id") == task.id)
+            _record(project, role, task, eff_task_run_id, run_id, mid, result, packet_path,
+                    chain_pos=chain.index(entry) if entry in chain else None,
+                    attempt=int(data.get("attempts") or 0) + 1 if current_task else None)
             if error_class != "transient" or retries == 0:
                 break
             if attempt == retries:
@@ -559,13 +562,13 @@ def earliest_cooldown(cfg: config.Config, role: str) -> str | None:
 
 
 def _record(project: Path, role: str, task: roadmap.Task | None, task_run_id: str | None, run_id: str, mid: str,
-            result: AdapterResult, packet_path: Path | None) -> None:
-    usage = result.usage if isinstance(result.usage, dict) else {}
-    log.record(project, "usage", {
-        "run_id": run_id, "provider": result.provider, "model": mid, "role": role, "duration": result.duration,
-        "result": "success" if result.success else (result.error_type or "failure"),
-        "input_tokens": usage.get("input_tokens", "unknown"), "output_tokens": usage.get("output_tokens", "unknown"),
-    })
+            result: AdapterResult, packet_path: Path | None, chain_pos: int | None = None,
+            attempt: int | None = None) -> None:
+    from hefesto import tokens
+
+    tokens.record(project, run_id=run_id, provider=result.provider, model=mid, role=role,
+                  task_id=task.id if task else None, success=result.success, error_type=result.error_type,
+                  usage=result.usage, duration=result.duration, chain_pos=chain_pos, attempt=attempt)
     log.record(project, "runs", {
         "run_id": run_id, "task_id": task.id if task else None, "task_run_id": task_run_id, "role": role,
         "provider": result.provider, "model_id": mid, "success": result.success, "error_type": result.error_type,

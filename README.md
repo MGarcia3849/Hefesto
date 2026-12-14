@@ -288,6 +288,28 @@ use = ["gemini:gemini-3.8-flash-medium", "claude:sonnet", "codex:gpt-6.1-sol"]
 
 El criterio es poner primero lo barato y dejar el modelo caro de reserva. El revisor empieza con un proveedor distinto al autor, para mantener independiente la revisión.
 
+### Diagnóstico entre intentos (`[diagnose]`)
+
+Un `verify` en rojo ya no pasa al siguiente intento en bruto. Primero se clasifica sin gastar tokens: un fallo de **entorno** (dependencia o comando ausente que el cambio no introdujo) no cuenta como intento y para con la evidencia; uno **transitorio** (puerto, red, timeout) repite el verify. Si es del **código** o **indeterminado**, un modelo ligero (`diagnose.use`) escribe CAUSA, EVIDENCIA, NO REPETIR y CORRECCIÓN, que encabezan el `last_error` del siguiente intento. Los fallos idénticos reutilizan el diagnóstico. Se desactiva con `diagnose.enabled = false`.
+
+### Consumo de tokens y optimización (`hefesto tokens`)
+
+`hefesto tokens` dice dónde se van los tokens y qué cambiar para gastar menos sin perder calidad:
+
+- Gasto por proveedor, modelo, rol (el orquestador incluido) y tarea, con la caché leída y escrita aparte.
+- Desperdicio: llamadas fallidas e intentos descartados de tareas que acabaron aceptadas.
+- Recomendaciones ordenadas por impacto y con ahorro estimado: peso del orquestador, relevos por falta de cuota, modelos que fallan mucho en un rol, tareas desproporcionadas y el orden de cada cadena de roles según el **coste por éxito** (solo promueve un modelo más barato si su tasa de éxito queda dentro de `tokens.success_tolerance`).
+
+```bash
+hefesto tokens --since 7d            # informe en la terminal
+hefesto tokens --html informe.html   # página autocontenida con barras
+hefesto tokens --json                # datos completos
+hefesto tokens --apply               # aplica las cadenas recomendadas en .hefesto/settings.json
+hefesto tokens --revert              # recupera los valores anteriores
+```
+
+El coste se mide en USD equivalentes de API, como medida relativa de cuota. Los precios van en `[tokens.price_input]` y `[tokens.price_output]` (USD por millón); sin precio se usa el coste que informa la CLI de Claude o uno neutro, y el informe lo avisa. `--apply` nunca toca TOML.
+
 ## Skills del framework
 
 `sync` instala en cada proyecto (como `hefesto-skill-<nombre>`): `git-checkpointer`, `test-runner`, `skill-creator`, `retro`, `frontend-taste`, `motion-system` y `ui-anatomy`. Las propuestas nuevas van a `skills/_proposals/` y nunca se activan solas.

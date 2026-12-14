@@ -36,6 +36,8 @@ FREE_TABLES: dict[tuple[str, ...], type] = {
     ("limits", "max_parallel_per_model"): int,
     ("limits", "packet_max_tokens"): int,
     ("reviewer", "tiers"): int,
+    ("tokens", "price_input"): float,
+    ("tokens", "price_output"): float,
 }
 
 ENUMS: dict[tuple[str, ...], tuple[str, ...]] = {
@@ -60,6 +62,7 @@ POSITIVE_INTS: tuple[tuple[str, ...], ...] = (
     ("limits", "timeout_seconds"),
     ("limits", "verify_timeout_seconds"),
     ("limits", "orchestrator_timeout_seconds"),
+    ("limits", "reviewer_diff_max_chars"),
     ("quota", "cooldown_default_minutes"),
     ("quota", "probe_max_age_minutes"),
     ("guard", "max_file_mb"),
@@ -199,7 +202,8 @@ def _check_unknown(node: dict[str, Any], schema: dict[str, Any], prefix: tuple[s
         dotted = ".".join(path)
         if prefix in FREE_TABLES:
             expected = FREE_TABLES[prefix]
-            if not isinstance(value, expected) or isinstance(value, bool):
+            accepted = (int, float) if expected is float else expected
+            if not isinstance(value, accepted) or isinstance(value, bool):
                 errors.append(f"{where}: {dotted} debe ser {expected.__name__}")
             elif expected is int and value < 0:
                 errors.append(f"{where}: {dotted} no puede ser negativo")
@@ -257,6 +261,7 @@ def effort_errors(cfg: Config) -> list[str]:
     errors: list[str] = []
     chains = [cfg.get("roles", role, "use", default=[]) for role in ROLES]
     chains.append(cfg.get("orchestrator", "use", default=[]))
+    chains.append(cfg.get("diagnose", "use", default=[]))
     for chain in chains:
         if not isinstance(chain, list):
             continue
@@ -322,6 +327,8 @@ def validate(cfg: Config) -> list[str]:
     for role in ROLES:
         errors += _chain_errors(cfg.get("roles", role, "use"), f"roles.{role}.use")
     errors += _chain_errors(cfg.get("orchestrator", "use"), "orchestrator.use")
+    if cfg.get("diagnose", "use", default=[]):
+        errors += _chain_errors(cfg.get("diagnose", "use"), "diagnose.use")
     for entry in cfg.get("orchestrator", "use", default=[]) or []:
         if (
             isinstance(entry, str)

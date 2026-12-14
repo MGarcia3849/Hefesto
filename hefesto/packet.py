@@ -80,6 +80,73 @@ def role_rules(role: str) -> str:
     return rules
 
 
+def task_diff(workdir: Path, base: str | None, protected: list[str], max_chars: int) -> str:
+    """Diff de la tarea respecto a su base, con los ficheros nuevos sin seguimiento.
+
+    El revisor trabaja sin terminal: sin el diff en el paquete tenía que abrir fichero tras fichero en
+    varios turnos, y cada turno reenvía todo el contexto. Con el diff aquí, la revisión suele caber en uno."""
+    if not base or max_chars <= 0:
+        return ""
+    from hefesto import gitops
+
+    try:
+        diff = gitops.git(workdir, "diff", base, "--", ".", ":(exclude).hefesto", check=False).stdout or ""
+        untracked = (gitops.git(workdir, "ls-files", "--others", "--exclude-standard", "--", ".",
+                                ":(exclude).hefesto", check=False).stdout or "").splitlines()
+    except Exception:
+        return ""
+    chunks: list[tuple[str, str]] = []
+    for block in re.split(r"(?m)^(?=diff --git )", diff):
+        block = block.strip()
+        if not block:
+            continue
+        m = re.match(r"diff --git a/(\S+) b/(\S+)", block)
+        chunks.append((m.group(2) if m else "", block))
+    for name in untracked:
+        name = name.strip()
+        if not name or guard.is_protected(name, protected):
+            continue
+        body = _read_text(workdir / name)
+        if body is None:
+            chunks.append((name, f"### Fichero nuevo: {name} (binario o demasiado grande, omitido)"))
+        else:
+            chunks.append((name, f"### Fichero nuevo: {name}\n" + "\n".join("+" + line for line in body.splitlines())))
+    # Con presupuesto limitado, primero la lógica y al final estilos: antes se cortaba por orden alfabético y
+    # el revisor recibía el CSS, la plantilla y la prueba, pero no el componente (TASK-472, 09/12/2026).
+    chunks.sort(key=lambda c: _diff_priority(c[0]))
+    kept: list[str] = []
+    omitted: list[str] = []
+    used = 0
+    for name, block in chunks:
+        block = guard.redact(block)
+        if used + len(block) <= max_chars:
+            kept.append(block)
+            used += len(block) + 2
+        elif not kept:
+            kept.append(block[:max_chars] + "\n[fichero recortado por tamaño]")
+            used = max_chars
+        else:
+            omitted.append(name or "(sin nombre)")
+    text = "\n\n".join(kept)
+    if omitted:
+        text += ("\n\n[No caben en el paquete; ábrelos solo si los necesitas para un criterio: "
+                 + ", ".join(omitted) + "]")
+    return f"```diff\n{text}\n```" if text else ""
+
+
+def _diff_priority(name: str) -> tuple[int, str]:
+    low = name.lower()
+    if re.search(r"\.(css|scss|sass|less)$", low):
+        rank = 3
+    elif re.search(r"(\.spec\.|\.test\.|_test\.|/tests?/|(^|/)test_)", low):
+        rank = 2
+    elif re.search(r"\.(html|svg|md|json|lock)$", low):
+        rank = 1
+    else:
+        rank = 0
+    return rank, name
+
+
 def _read_text(path: Path) -> str | None:
     try:
         raw = path.read_bytes()
@@ -146,6 +213,9 @@ def _relevant_contracts(rm: roadmap.Roadmap, task: roadmap.Task) -> list[str]:
     return sorted(relevant)
 
 
+PINNED_SCORE = 1000
+
+
 def _memory_entries(project: Path, task: roadmap.Task) -> list[tuple[str, str]]:
     """Entradas de DECISIONS/LEARNINGS puntuadas por rutas, términos del título y etiquetas."""
     try:
@@ -207,6 +277,11 @@ def _memory_entries(project: Path, task: roadmap.Task) -> list[tuple[str, str]]:
                     and any(norm_tag.rstrip("s") == t.rstrip("s") for t in tag_targets if len(t) >= 4)
                 ):
                     score += 2
+            # `#siempre` en el título fija la entrada: decisiones obligatorias y restricciones de seguridad
+            # que deben llegar a todas las tareas aunque no compartan rutas ni términos.
+            first_line = stripped.splitlines()[0]
+            if re.search(r"(?<![#\w])#siempre\b", first_line, re.I):
+                score += PINNED_SCORE
             if score > 0:
                 scored.append((score, idx, f"({name})", guard.redact(stripped)))
                 idx += 1
@@ -572,6 +647,11 @@ def build(project: Path, cfg: config.Config, role: str, instruction: str, task: 
             evidence_parts.append(("### Capturas", "\n".join(f"- {guard.redact(route)}" for route in routes)))
         if evidence_parts:
             sections.append(Section("Evidencia visual", P_ESSENTIAL, evidence_parts))
+    if role == "reviewer" and task is not None:
+        review_diff = task_diff(workdir, (data or {}).get("task_base"), protected,
+                                int(cfg.get("limits", "reviewer_diff_max_chars", default=40000) or 40000))
+        if review_diff:
+            sections.append(Section("Diff de la tarea (revisa esto)", P_ESSENTIAL, [("", review_diff)]))
     skipped: list[str] = []
     if task is not None and data and data.get("current_task_id") == task.id and data.get("attempts"):
         history = data.get("error_history") or []

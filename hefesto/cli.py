@@ -109,6 +109,34 @@ def cmd_status(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def cmd_tokens(args: argparse.Namespace) -> int:
+    from hefesto import tokens
+
+    project = _project(args)
+    if args.revert:
+        reverted = tokens.revert_changes(project)
+        print("Revertido: " + ", ".join(reverted) if reverted else "No había ajustes aplicados por `hefesto tokens`.")
+        return EXIT_OK
+    try:
+        since = tokens.parse_since(args.since)
+    except ValueError as exc:
+        raise HefestoError(f"--since no válido ({exc}); usa 7d, 24h, 2w o una fecha ISO.", EXIT_INPUT)
+    report = tokens.build(project, since=since)
+    if args.json:
+        print(json.dumps(report, indent=2, ensure_ascii=False))
+    else:
+        print(tokens.render_text(report))
+    if args.html:
+        out = Path(args.html)
+        out.write_text(tokens.render_html(report), encoding="utf-8")
+        print(f"\nInforme HTML: {out}")
+    if args.apply:
+        applied = tokens.apply_changes(project, report)
+        print("\nAplicado en .hefesto/settings.json: " + ", ".join(applied) + " (deshazlo con --revert)"
+              if applied else "\nNo hay ajustes aplicables automáticamente.")
+    return EXIT_OK
+
+
 def cmd_projects(args: argparse.Namespace) -> int:
     from hefesto import workspaces
 
@@ -2032,6 +2060,15 @@ def build_parser() -> argparse.ArgumentParser:
         if action == "run":
             c.add_argument("--max-failures", type=int, default=5)
         c.set_defaults(func=cmd_telegram)
+
+    p = sub.add_parser("tokens", help="dónde se gastan los tokens y qué cambiar para gastar menos")
+    p.add_argument("--since", help="periodo: 7d, 24h, 2w o fecha ISO (por defecto, todo)")
+    p.add_argument("--json", action="store_true", help="informe completo en JSON")
+    p.add_argument("--html", metavar="FICHERO", help="guarda además un informe HTML autocontenido")
+    p.add_argument("--apply", action="store_true",
+                   help="aplica las cadenas de roles recomendadas en .hefesto/settings.json")
+    p.add_argument("--revert", action="store_true", help="deshace los ajustes aplicados con --apply")
+    p.set_defaults(func=cmd_tokens)
 
     p = sub.add_parser("status", help="estado, tarea, intentos, rama, rol activo y siguiente acción")
     p.add_argument("--protocol", action="store_true", help="imprime también el contenido del protocolo (AGENTS.md)")
