@@ -162,11 +162,11 @@ class GatewayTests(TelegramCase):
         self.assertEqual(settings.rate_per_minute, 5)
 
     def test_read_only_commands(self) -> None:
-        gw, fake = self.gateway(status=lambda: "hefesto: IDLE en main", projects=lambda: "- hefesto\n- centuria")
+        gw, fake = self.gateway(status=lambda: "hefesto: IDLE en main", projects=lambda: "- hefesto\n- piloto")
         self.assertTrue(gw.handle(message("/start")))
         self.assertIn("/status", " ".join(gw.handle(message("/help", update_id=2))))
         self.assertIn("IDLE en main", " ".join(gw.handle(message("/status", update_id=3))))
-        self.assertIn("centuria", " ".join(gw.handle(message("/projects", update_id=4))))
+        self.assertIn("piloto", " ".join(gw.handle(message("/projects", update_id=4))))
         self.assertEqual(len(fake.sent()), 4)
         self.assertTrue(all(m == "sendMessage" for m, _ in fake.calls))
 

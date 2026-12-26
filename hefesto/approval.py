@@ -252,7 +252,7 @@ _SLASH_COMMENT_SUFFIXES = {".dart", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx"
 _DEPENDENCY_CACHES = {"node_modules", ".dart_tool", ".gradle", "Pods", ".venv", "venv",
                       "__pycache__", ".pub-cache", "intermediates", ".transforms", ".cxx", "kotlin",
                       "tmp", ".cache", ".angular", ".turbo", ".parcel-cache",
-                      # Cachés internas de `flutter test` (kernels .dill), detectadas en Q-ASES.
+                      # Cachés internas de `flutter test` (kernels .dill), detectadas en un proyecto piloto.
                       "test_cache", "unit_test_assets", "wrapper"}
 _MAX_UNTRACKED_TEXT = 5 * 1024 * 1024
 

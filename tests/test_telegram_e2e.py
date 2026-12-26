@@ -101,10 +101,10 @@ class AcceptanceTests(HefestoTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.alpha = self.repo("hefesto")
-        self.beta = self.repo("centuria")
+        self.beta = self.repo("piloto")
         with tty(True, []):
             workspaces.add_project("hefesto", self.alpha)
-            workspaces.add_project("centuria", self.beta)
+            workspaces.add_project("piloto", self.beta)
         self.fake = FakeTelegram()
         self.fake.__enter__()
         self.addCleanup(self.fake.__exit__, None, None, None)
@@ -138,7 +138,7 @@ class AcceptanceTests(HefestoTestCase):
     def test_02_projects_are_limited_to_registry(self) -> None:
         reply = self.poll(self.private("/projects"))
         self.assertIn("hefesto", reply)
-        self.assertIn("centuria", reply)
+        self.assertIn("piloto", reply)
         self.assertNotIn(str(self.tmp), reply)
 
     def test_03_open_selects_registered_project_headlessly(self) -> None:
@@ -152,8 +152,8 @@ class AcceptanceTests(HefestoTestCase):
         (self.alpha / "work.txt").write_text("preservado", encoding="utf-8")
         self.poll(self.private("/project hefesto"))
         self.poll(self.private("/close", update_id=2))
-        self.poll(self.private("/project centuria", update_id=3))
-        self.assertEqual(workspaces.active(OWNER, None).id, "centuria")
+        self.poll(self.private("/project piloto", update_id=3))
+        self.assertEqual(workspaces.active(OWNER, None).id, "piloto")
         self.assertEqual((self.alpha / "work.txt").read_text(encoding="utf-8"), "preservado")
 
     def test_05_approved_run_uses_default_executor_and_fake_providers(self) -> None:

@@ -18,45 +18,45 @@ from tests.helpers import HefestoTestCase, tty
 from tests.test_telegram import FakeTransport, OWNER, STRANGER, message
 from tests.test_telegram_ops import ok_result
 
-URL = 'https://github.com/example/solgrif-solution.git'
+URL = 'https://github.com/example/vega-nexo.git'
 
 
 class IntentTests(HefestoTestCase):
     def setUp(self) -> None:
         super().setUp()
-        self.projects = [ws.Project('manjair', 'Manjair', self.tmp),
-                         ws.Project('solgrif', 'Solgrif-Solution', self.tmp)]
+        self.projects = [ws.Project('orion', 'Orion', self.tmp),
+                         ws.Project('vega', 'Vega-Nexo', self.tmp)]
 
     def test_user_examples(self) -> None:
-        a = intent.parse('abre el proyecto manjair en android studio y haz estos cambios', self.projects)
+        a = intent.parse('abre el proyecto orion en android studio y haz estos cambios', self.projects)
         self.assertEqual((a.kind, a.project_id, a.editor, a.instruction),
-                         ('open_and_work', 'manjair', 'studio', 'haz estos cambios'))
-        b = intent.parse('abre el proyecto solgrif solution en vsc y que lo haga', self.projects)
+                         ('open_and_work', 'orion', 'studio', 'haz estos cambios'))
+        b = intent.parse('abre el proyecto vega nexo en vsc y que lo haga', self.projects)
         self.assertEqual((b.kind, b.project_id, b.editor, b.instruction),
-                         ('open_and_work', 'solgrif', 'vscode', 'que lo haga'))
-        b = intent.parse('abre el proyecto solgrif solution en vsc y arréglalo', self.projects)
+                         ('open_and_work', 'vega', 'vscode', 'que lo haga'))
+        b = intent.parse('abre el proyecto vega nexo en vsc y arréglalo', self.projects)
         self.assertEqual((b.kind, b.instruction), ('open_and_work', 'arréglalo'))
 
     def test_normalization_aliases_and_open(self) -> None:
         for editor in ('vsc', 'vs code', 'visual studio code'):
-            found = intent.parse(f'Ábreme el proyecto SOLGRÍF_solution en {editor}', self.projects)
-            self.assertEqual((found.kind, found.project_id, found.editor), ('open', 'solgrif', 'vscode'))
-        self.assertEqual(intent.parse('abrir el proyecto manjair en studio', self.projects).editor, 'studio')
+            found = intent.parse(f'Ábreme el proyecto VEGÁ_nexo en {editor}', self.projects)
+            self.assertEqual((found.kind, found.project_id, found.editor), ('open', 'vega', 'vscode'))
+        self.assertEqual(intent.parse('abrir el proyecto orion en studio', self.projects).editor, 'studio')
 
     def test_exact_before_prefix_and_ambiguity(self) -> None:
-        projects = self.projects + [ws.Project('manjair-web', 'Manjair Web', self.tmp)]
-        self.assertEqual(intent.parse('abre el proyecto manjair', projects).project_id, 'manjair')
-        projects = [ws.Project('one', 'Solgrif Web', self.tmp), ws.Project('two', 'Solgrif App', self.tmp)]
-        found = intent.parse('abre el proyecto solgrif', projects)
+        projects = self.projects + [ws.Project('orion-web', 'Orion Web', self.tmp)]
+        self.assertEqual(intent.parse('abre el proyecto orion', projects).project_id, 'orion')
+        projects = [ws.Project('one', 'Vega Web', self.tmp), ws.Project('two', 'Vega App', self.tmp)]
+        found = intent.parse('abre el proyecto vega', projects)
         self.assertEqual((found.kind, found.options), ('ambiguous', ['one', 'two']))
 
     def test_typo_work_unknown_and_remote(self) -> None:
-        self.assertEqual(intent.parse('abre el proyecto manjairr', self.projects).project_id, 'manjair')
-        self.assertEqual(intent.parse('arregla el proyecto manjair', self.projects).kind, 'work')
+        self.assertEqual(intent.parse('abre el proyecto orionn', self.projects).project_id, 'orion')
+        self.assertEqual(intent.parse('arregla el proyecto orion', self.projects).kind, 'work')
         self.assertEqual(intent.parse('abre el proyecto inexistente', self.projects).kind, 'unknown')
         self.assertEqual(intent.parse('echo $(calc)', self.projects).kind, 'unknown')
-        found = intent.parse('abre el proyecto solgrif solution en studio y cambia el tema', [],
-                             [{'name': 'solgrif-solution', 'url': URL}])
+        found = intent.parse('abre el proyecto vega nexo en studio y cambia el tema', [],
+                             [{'name': 'vega-nexo', 'url': URL}])
         self.assertEqual((found.kind, found.repo_url, found.editor), ('clone_and_work', URL, 'studio'))
 
 
@@ -158,7 +158,7 @@ class CloneTests(CloneCase):
         with mock.patch.object(ws, '_settings', return_value={}):
             with self.assertRaisesRegex(HefestoError, 'root'):
                 self.create()
-        (self.root / 'solgrif-solution').mkdir()
+        (self.root / 'vega-nexo').mkdir()
         with self.assertRaisesRegex(HefestoError, 'existe'):
             self.create()
 
@@ -171,9 +171,9 @@ class CloneTests(CloneCase):
             approved = self.approve(op)
             done = self.store.execute(approved, mock.Mock())
             self.assertEqual(done['status'], 'done', done)
-            self.assertEqual(run.call_args.args[0], ['git', 'clone', '--', URL, str(self.root / 'solgrif-solution')])
+            self.assertEqual(run.call_args.args[0], ['git', 'clone', '--', URL, str(self.root / 'vega-nexo')])
             self.assertIs(run.call_args.kwargs['shell'], False)
-            self.assertEqual(ws.resolve('solgrif-solution').path, self.root / 'solgrif-solution')
+            self.assertEqual(ws.resolve('vega-nexo').path, self.root / 'vega-nexo')
             with self.assertRaises(HefestoError):
                 self.store.execute(approved, mock.Mock())
             self.assertEqual(run.call_count, 1)
@@ -197,11 +197,11 @@ class CloneTests(CloneCase):
 
     def test_destination_created_after_approval_and_network_failure(self) -> None:
         op = self.approve(self.create())
-        (self.root / 'solgrif-solution').mkdir()
+        (self.root / 'vega-nexo').mkdir()
         with mock.patch.object(ops.subprocess, 'run') as run:
             self.assertEqual(self.store.execute(op, mock.Mock())['status'], 'failed')
             run.assert_not_called()
-        (self.root / 'solgrif-solution').rmdir()
+        (self.root / 'vega-nexo').rmdir()
         op = self.approve(self.create())
         with mock.patch.object(ops.subprocess, 'run', side_effect=OSError):
             done = self.store.execute(op, mock.Mock())
@@ -234,11 +234,11 @@ class CloneTests(CloneCase):
 class GatewayTests(CloneCase):
     def setUp(self) -> None:
         super().setUp()
-        folder = self.tmp / 'manjair'
+        folder = self.tmp / 'orion'
         folder.mkdir()
         with tty(True):
-            self.local = ws.add_project('manjair', folder)
-            ws.add_project('solgrif', self.tmp, name='Solgrif-Solution')
+            self.local = ws.add_project('orion', folder)
+            ws.add_project('vega', self.tmp, name='Vega-Nexo')
         self.executor = mock.Mock(return_value=ok_result())
         self.gateway = telegram.Gateway(telegram.Settings(frozenset({OWNER}), rate_per_minute=100),
                                        FakeTransport(), ops=self.store, executor=self.executor)
@@ -248,7 +248,7 @@ class GatewayTests(CloneCase):
 
     def test_natural_open_direct_and_changes_only_after_approve(self) -> None:
         with mock.patch.object(ws, 'open_in_editor', return_value=(True, 'Android Studio abierto')) as opened:
-            reply = self.send('abre el proyecto manjair en android studio y haz estos cambios')
+            reply = self.send('abre el proyecto orion en android studio y haz estos cambios')
         opened.assert_called_once_with(self.local, 'studio')
         self.assertIn('Adelante', reply)
         self.assertNotIn('/approve', reply)
@@ -265,17 +265,17 @@ class GatewayTests(CloneCase):
 
     def test_second_example_and_plain_open(self) -> None:
         with mock.patch.object(ws, 'open_in_editor', return_value=(True, 'Abierto')) as opened:
-            reply = self.send('abre el proyecto solgrif solution en vsc y que lo haga')
+            reply = self.send('abre el proyecto vega nexo en vsc y que lo haga')
             self.assertIn('Adelante', reply)
             self.assertNotIn('/approve', reply)
             self.assertIn('/approve', self.send('/detalles'))
             self.assertEqual(opened.call_args.args[1], 'vscode')
-            self.send('abre el proyecto manjair en studio')
+            self.send('abre el proyecto orion en studio')
         self.assertEqual(len(self.store.list()), 1)
-        self.assertEqual(ws.active(OWNER, None).id, 'manjair')
+        self.assertEqual(ws.active(OWNER, None).id, 'orion')
 
     def test_open_commands_default_and_studio(self) -> None:
-        ws.select(OWNER, 'manjair')
+        ws.select(OWNER, 'orion')
         with mock.patch.object(ws, 'open_in_vscode', return_value=(True, 'VS Code')) as vscode, \
                 mock.patch.object(ws, 'open_in_editor', return_value=(False, 'Android Studio no encontrado')) as studio:
             self.assertIn('VS Code', self.send('/open'))
@@ -286,9 +286,9 @@ class GatewayTests(CloneCase):
 
     def test_unknown_and_ambiguous_do_not_create_plan(self) -> None:
         with tty(True):
-            ws.add_project('solgrif-web', self.root, name='Solgrif S Web')
-            ws.add_project('solgrif-app', self.root, name='Solgrif S App')
-        self.assertIn('Opciones', self.send('abre el proyecto solgrif s'))
+            ws.add_project('vega-web', self.root, name='Vega S Web')
+            ws.add_project('vega-app', self.root, name='Vega S App')
+        self.assertIn('Opciones', self.send('abre el proyecto vega s'))
         self.assertIn('No encuentro', self.send('abre el proyecto inexistente'))
         self.assertIn('proyecto', self.send('arregla esto'))
         self.assertEqual(self.store.list(), [])
@@ -298,12 +298,12 @@ class GatewayTests(CloneCase):
         op = self.store.list()[0]
         with mock.patch.object(ops.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '')):
             self.assertIn('completada', self.send('/approve ' + op['id']))
-        self.assertEqual(ws.active(OWNER, None).id, 'solgrif-solution')
+        self.assertEqual(ws.active(OWNER, None).id, 'vega-nexo')
 
     def test_remote_natural_request_uses_gh_only_after_local_lookup(self) -> None:
         with mock.patch.object(ws, 'github_repos', return_value=[{'name': 'remote', 'url': URL}]) as repos:
             with mock.patch.object(ws, 'open_in_editor', return_value=(True, 'Abierto')):
-                self.send('abre el proyecto manjair')
+                self.send('abre el proyecto orion')
             repos.assert_not_called()
             reply = self.send('abre el proyecto remote en studio y cambia el tema')
             self.assertIn('/approve', reply)
@@ -319,7 +319,7 @@ class GatewayTests(CloneCase):
     def test_unknown_text_in_bound_topic_keeps_plan_behavior(self) -> None:
         group = -100500
         self.gateway.settings = telegram.Settings(frozenset({OWNER}), frozenset({group}))
-        ws.bind(group, 10, 'manjair')
+        ws.bind(group, 10, 'orion')
         reply = self.gateway.handle(message('arregla el calendario', chat=group, chat_type='supergroup',
                                             message_thread_id=10))
         self.assertIn('Adelante', '\n'.join(reply))
@@ -328,7 +328,7 @@ class GatewayTests(CloneCase):
                                               message_thread_id=10))
         self.assertIn('/approve', '\n'.join(details))
         op = self.store.list()[0]
-        self.assertEqual((op['project'], op['thread'], op['instruction']), ('manjair', 10, 'arregla el calendario'))
+        self.assertEqual((op['project'], op['thread'], op['instruction']), ('orion', 10, 'arregla el calendario'))
 
 
 class GithubOwnerCliTests(HefestoTestCase):

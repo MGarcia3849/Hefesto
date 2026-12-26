@@ -17,10 +17,10 @@ class TelegramQuestionTests(TestCase):
         self.projects = [self.project]
 
     def test_named_project_questions_select_read_only_intent(self) -> None:
-        projects = [self.project, SimpleNamespace(id="manjair", name="Manjair"),
-                    SimpleNamespace(id="solgrif", name="Solgrif")]
+        projects = [self.project, SimpleNamespace(id="orion", name="Orion"),
+                    SimpleNamespace(id="vega", name="Vega")]
         for question in ("que tienes que ver con hefesto", "estado de hefesto", "\u00bfqu\u00e9 es hefesto?",
-                         "\u00bfqu\u00e9 es manjair?", "c\u00f3mo va solgrif"):
+                         "\u00bfqu\u00e9 es orion?", "c\u00f3mo va vega"):
             with self.subTest(question=question):
                 intent = telegram_intent.parse(question, projects)
                 self.assertEqual(intent.kind, "question")
@@ -30,11 +30,11 @@ class TelegramQuestionTests(TestCase):
         from hefesto import telegram_intent
 
         questions = (
-            "Vale pero me has modificado y mejorado los gráficos de q-ases?",
-            "¿Ya has arreglado el calendario de q-ases?",
-            "¿Se han actualizado los tests de q-ases?",
+            "Vale pero me has modificado y mejorado los gráficos de mi-app?",
+            "¿Ya has arreglado el calendario de mi-app?",
+            "¿Se han actualizado los tests de mi-app?",
         )
-        project = SimpleNamespace(id="q-ases", name="Q-ASES")
+        project = SimpleNamespace(id="mi-app", name="MI-APP")
         for question in questions:
             with self.subTest(question=question):
                 self.assertFalse(telegram_intent.has_work_verb(question))
@@ -45,8 +45,8 @@ class TelegramQuestionTests(TestCase):
     def test_requests_with_question_marks_remain_work(self) -> None:
         from hefesto import telegram_intent
 
-        project = SimpleNamespace(id="q-ases", name="Q-ASES")
-        for request in ("¿Puedes mejorar los gráficos de q-ases?", "¿Me arreglas el calendario de q-ases?"):
+        project = SimpleNamespace(id="mi-app", name="MI-APP")
+        for request in ("¿Puedes mejorar los gráficos de mi-app?", "¿Me arreglas el calendario de mi-app?"):
             with self.subTest(request=request):
                 self.assertTrue(telegram_intent.has_work_verb(request))
                 intent = telegram_intent.parse(request, [project])
@@ -61,8 +61,8 @@ class TelegramQuestionTests(TestCase):
                 self.assertEqual(telegram_intent.parse(request, self.projects).kind, "work")
 
     def test_ambiguous_project_mentions_remain_ambiguous(self) -> None:
-        other = SimpleNamespace(id="manjair", name="Manjair")
-        intent = telegram_intent.parse("estado de hefesto y manjair", [self.project, other])
+        other = SimpleNamespace(id="orion", name="Orion")
+        intent = telegram_intent.parse("estado de hefesto y orion", [self.project, other])
         self.assertEqual(intent.kind, "ambiguous")
 
     def test_read_only_project_question_uses_readme_and_status_with_hermes(self) -> None:

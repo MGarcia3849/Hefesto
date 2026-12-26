@@ -1,6 +1,6 @@
 """Contrato (TASK-1301 → TASK-1302/1303): dependencias compartidas en las copias temporales (worktrees).
 
-Motivo (2026-10-16, `finish` de SENTINEL): `finish` pasa la suite en un worktree temporal recién creado, que no
+Motivo (2026-10-16, `finish` de un proyecto piloto): `finish` pasa la suite en un worktree temporal recién creado, que no
 tiene las carpetas ignoradas por git de la copia principal (`node_modules`), y `ng build` falla sin que el código
 tenga nada mal. Reinstalar dependencias en cada worktree es lento y necesita red, así que se enlazan.
 
@@ -10,7 +10,7 @@ ENTRA por una junction y borra el contenido real de la carpeta enlazada (el `nod
 directamente: siempre `gitops.remove_worktree`, que quita antes los enlaces.
 
 Configuración: `[execution] worktree_links = []` en hefesto.toml (lista de rutas relativas a la raíz del proyecto,
-p. ej. `["sentinel-app/node_modules"]`). `config.validate` da error si no es una lista de textos, o si alguna
+p. ej. `["frontend/node_modules"]`). `config.validate` da error si no es una lista de textos, o si alguna
 entrada es absoluta, contiene `..`, o es (o está dentro de) `.git` o `.hefesto`.
 
 API (hefesto/gitops.py):

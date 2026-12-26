@@ -172,7 +172,7 @@ class QuietGatewayTests(OpsCase):
         self.assertEqual(self.store.get(latest['id'])['status'], 'pending')
 
     def test_natural_project_control_commands_do_not_send_hermes_starter(self) -> None:
-        for index, text in enumerate(('Continua con q-ases', 'dale con q-ases'), 1):
+        for index, text in enumerate(('Continua con mi-app', 'dale con mi-app'), 1):
             with self.subTest(text=text):
                 self.transport.calls.clear()
                 self.gateway.handle(topic(text, 10, update_id=100 + index))

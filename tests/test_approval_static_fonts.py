@@ -50,12 +50,12 @@ class StaticFontMotionTests(HefestoTestCase):
 class PreexistingAnimationControllerRefactorTests(HefestoTestCase):
     """Refactorización segura de AnimationController preexistente (TASK-5402)."""
 
-    def test_exact_casino_stats_marquee_diff_removes_repeat_for_reduced_motion(self) -> None:
+    def test_exact_home_stats_marquee_diff_removes_repeat_for_reduced_motion(self) -> None:
         diff = (
-            "diff --git a/lib/ui/views/shared/casino_stats_marquee.dart b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "diff --git a/lib/ui/views/shared/home_stats_marquee.dart b/lib/ui/views/shared/home_stats_marquee.dart\n"
             "index 1111111..2222222 100644\n"
-            "--- a/lib/ui/views/shared/casino_stats_marquee.dart\n"
-            "+++ b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "--- a/lib/ui/views/shared/home_stats_marquee.dart\n"
+            "+++ b/lib/ui/views/shared/home_stats_marquee.dart\n"
             "@@ -20,7 +20,15 @@\n"
             "   void initState() {\n"
             "     super.initState();\n"
@@ -66,7 +66,7 @@ class PreexistingAnimationControllerRefactorTests(HefestoTestCase):
             "+  @override\n"
             "+  void didChangeDependencies() {\n"
             "+    super.didChangeDependencies();\n"
-            "+    if (!QasesMotion.reduced(context)) {\n"
+            "+    if (!AppMotion.reduced(context)) {\n"
             "+      _controller.repeat();\n"
             "+    }\n"
             "+  }\n"
@@ -75,10 +75,10 @@ class PreexistingAnimationControllerRefactorTests(HefestoTestCase):
 
     def test_adding_new_animation_controller_without_removal_detects_motion(self) -> None:
         diff = (
-            "diff --git a/lib/ui/views/shared/casino_stats_marquee.dart b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "diff --git a/lib/ui/views/shared/home_stats_marquee.dart b/lib/ui/views/shared/home_stats_marquee.dart\n"
             "index 1111111..2222222 100644\n"
-            "--- a/lib/ui/views/shared/casino_stats_marquee.dart\n"
-            "+++ b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "--- a/lib/ui/views/shared/home_stats_marquee.dart\n"
+            "+++ b/lib/ui/views/shared/home_stats_marquee.dart\n"
             "@@ -20,6 +20,7 @@\n"
             "   void initState() {\n"
             "     super.initState();\n"
@@ -88,14 +88,14 @@ class PreexistingAnimationControllerRefactorTests(HefestoTestCase):
         findings = approval.detect_motion(diff)
         self.assertEqual(len(findings), 1)
         self.assertEqual(findings[0]["effect"], "animation")
-        self.assertEqual(findings[0]["path"], "lib/ui/views/shared/casino_stats_marquee.dart")
+        self.assertEqual(findings[0]["path"], "lib/ui/views/shared/home_stats_marquee.dart")
 
     def test_adding_repeat_to_animation_controller_detects_motion(self) -> None:
         diff = (
-            "diff --git a/lib/ui/views/shared/casino_stats_marquee.dart b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "diff --git a/lib/ui/views/shared/home_stats_marquee.dart b/lib/ui/views/shared/home_stats_marquee.dart\n"
             "index 1111111..2222222 100644\n"
-            "--- a/lib/ui/views/shared/casino_stats_marquee.dart\n"
-            "+++ b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "--- a/lib/ui/views/shared/home_stats_marquee.dart\n"
+            "+++ b/lib/ui/views/shared/home_stats_marquee.dart\n"
             "@@ -20,7 +20,7 @@\n"
             "   void initState() {\n"
             "     super.initState();\n"
@@ -106,14 +106,14 @@ class PreexistingAnimationControllerRefactorTests(HefestoTestCase):
         findings = approval.detect_motion(diff)
         self.assertEqual(len(findings), 1)
         self.assertEqual(findings[0]["effect"], "animation")
-        self.assertEqual(findings[0]["path"], "lib/ui/views/shared/casino_stats_marquee.dart")
+        self.assertEqual(findings[0]["path"], "lib/ui/views/shared/home_stats_marquee.dart")
 
     def test_removing_one_animation_controller_and_adding_two_reports_second_as_finding(self) -> None:
         diff = (
-            "diff --git a/lib/ui/views/shared/casino_stats_marquee.dart b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "diff --git a/lib/ui/views/shared/home_stats_marquee.dart b/lib/ui/views/shared/home_stats_marquee.dart\n"
             "index 1111111..2222222 100644\n"
-            "--- a/lib/ui/views/shared/casino_stats_marquee.dart\n"
-            "+++ b/lib/ui/views/shared/casino_stats_marquee.dart\n"
+            "--- a/lib/ui/views/shared/home_stats_marquee.dart\n"
+            "+++ b/lib/ui/views/shared/home_stats_marquee.dart\n"
             "@@ -20,7 +20,8 @@\n"
             "   void initState() {\n"
             "     super.initState();\n"
@@ -199,8 +199,8 @@ class DartAnimatedBuilderMotionRegressionTests(HefestoTestCase):
         )
         changed = original.replace(
             "      return Container(child: Text('old'));",
-            "      return Container(color: QasesColors.goldBright, "
-            "borderRadius: BorderRadius.circular(QasesRadius.small),\n"
+            "      return Container(color: AppColors.goldBright, "
+            "borderRadius: BorderRadius.circular(AppRadius.small),\n"
             "        child: FittedBox(child: Row(children: const [])));",
         )
         self.project.mkdir()

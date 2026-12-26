@@ -62,7 +62,7 @@ hefesto security except <id> --person PERSONA --reason MOTIVO --expires AAAA-MM-
 hefesto security exceptions
 ```
 
-El escaneo es pasivo: no abre la red ni ejecuta el código analizado. Es un conjunto limitado de reglas y heurísticas, no una auditoría de seguridad ni una certificación de cumplimiento. El estado jurídico o normativo del informe se expresa como `NO_VERIFICADO`. El perfil `centuria-policial` usa únicamente datos sintéticos; no debe interpretarse como un sistema policial real.
+El escaneo es pasivo: no abre la red ni ejecuta el código analizado. Es un conjunto limitado de reglas y heurísticas, no una auditoría de seguridad ni una certificación de cumplimiento. El estado jurídico o normativo del informe se expresa como `NO_VERIFICADO`. El perfil `policial` usa únicamente datos sintéticos; no debe interpretarse como un sistema policial real.
 
 ### Experiencia visual (`hefesto visual-experience`)
 

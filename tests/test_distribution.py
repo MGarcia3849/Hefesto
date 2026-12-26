@@ -310,7 +310,7 @@ class MigrateTests(HefestoTestCase):
         migrated = config.read_settings(settings_path)
         self.assertEqual(migrated["visual"]["motion"], "custom")
         self.assertEqual(migrated["security"]["profiles"]["default"]["description"], "Mi perfil")
-        self.assertTrue(migrated["security"]["profiles"]["centuria-policial"]["synthetic_only"])
+        self.assertTrue(migrated["security"]["profiles"]["policial"]["synthetic_only"])
         first = json.loads(settings_path.read_text(encoding="utf-8"))
         self.assertEqual(self.cli("migrate")[0], 0)
         self.assertEqual(json.loads(settings_path.read_text(encoding="utf-8")), first)

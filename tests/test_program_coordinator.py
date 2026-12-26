@@ -508,7 +508,7 @@ class ManifestTests(_ProgramCase):
             del raw_task(data, "H-DOCS")[key]
             with self.subTest(missing=key):
                 self.assertRejected(EXIT_INPUT, program.validate_manifest, data)
-        wrong = (("id", "con espacios"), ("id", "H-CORE"), ("repo", "Centuria"), ("title", " "), ("scope", ""),
+        wrong = (("id", "con espacios"), ("id", "H-CORE"), ("repo", "Piloto"), ("title", " "), ("scope", ""),
                  ("out_of_scope", []), ("requires_approval", "false"), ("requires_hardware", HARDWARE),
                  ("depends_on", "H-CORE"), ("depends_on", ["H-CORE", "H-CORE"]), ("budget", 3))
         for key, value in wrong:

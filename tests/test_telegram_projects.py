@@ -15,7 +15,7 @@ class NamedProjectsTests(HefestoTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.root = self.tmp / 'repos'
-        self.folder = self.root / 'Q-ASES'
+        self.folder = self.root / 'MI-APP'
         self.folder.mkdir(parents=True)
         self.active = self.root / 'hefesto'
         self.active.mkdir()
@@ -33,9 +33,9 @@ class NamedProjectsTests(HefestoTestCase):
         return '\n'.join(self.gateway.handle(message(text)))
 
     def test_local_name_registers_only_after_approval_and_proposes_plan(self) -> None:
-        reply = self.send('Abre q-ases en android studio y mejóramelo gráficamente')
+        reply = self.send('Abre mi-app en android studio y mejóramelo gráficamente')
         op, = self.store.list()
-        self.assertEqual((op['action'], op['project'], op['scope']['editor']), ('register', 'q-ases', 'studio'))
+        self.assertEqual((op['action'], op['project'], op['scope']['editor']), ('register', 'mi-app', 'studio'))
         self.assertEqual(op['scope']['destination'], str(self.folder.resolve()))
         self.assertIn('Adelante', reply)
         buttons = self.transport.calls[-1][1]['reply_markup']['inline_keyboard'][0]
@@ -43,17 +43,17 @@ class NamedProjectsTests(HefestoTestCase):
         self.assertEqual([p.id for p in ws.list_projects()], ['hefesto'])
         with mock.patch.object(ws, 'open_in_editor', return_value=(True, 'Abierto')) as opened:
             self.assertIn('completada', self.send('/approve ' + op['id']))
-        opened.assert_called_once_with(ws.resolve('q-ases'), 'studio')
+        opened.assert_called_once_with(ws.resolve('mi-app'), 'studio')
         plan, = [o for o in self.store.list() if o['action'] == 'auto']
         self.assertEqual((plan['project'], plan['status'], plan['instruction']),
-                         ('q-ases', 'pending', 'mejóramelo gráficamente'))
+                         ('mi-app', 'pending', 'mejóramelo gráficamente'))
         self.executor.assert_not_called()
         with self.assertRaises(HefestoError):
             self.store.execute(op, self.executor)
 
     def test_references_and_implicit_folder_name_never_target_active(self) -> None:
-        for text in ('mejora en q_ases', 'mejora el proyecto qases', 'mejora del proyecto Q-ASES',
-                     'mejora Q-ASES'):
+        for text in ('mejora en mi_app', 'mejora el proyecto miapp', 'mejora del proyecto MI-APP',
+                     'mejora MI-APP'):
             with self.subTest(text=text):
                 found = intent.parse(text, ws.list_projects(), folders=ws.local_projects())
                 self.assertEqual(found.kind, 'unregistered')

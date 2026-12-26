@@ -21,9 +21,9 @@ Telegram es un canal humano para consultar Hefesto y solicitar operaciones con a
 4. Registra proyectos y, si vas a clonar repositorios nuevos, configura su carpeta destino. Ejecuta desde un proyecto reconocido por Hefesto:
 
    ```powershell
-   hefesto projects add manjair C:\proyectos\manjair
+   hefesto projects add orion C:\proyectos\orion
    hefesto projects list
-   hefesto projects remove manjair
+   hefesto projects remove orion
    hefesto projects root C:\proyectos
    ```
 
@@ -72,8 +72,8 @@ Los comandos disponibles son:
 
 El texto natural reconoce peticiones de proyecto y nombres aproximados sin convertir mensajes en comandos de shell. Ejemplos admitidos:
 
-- `abre el proyecto manjair en android studio y haz estos cambios`
-- `abre el proyecto solgrif solution en vsc y arréglalo`
+- `abre el proyecto orion en android studio y haz estos cambios`
+- `abre el proyecto vega nexo en vsc y arréglalo`
 
 Al detectar una petición de trabajo, Hefesto muestra una operación pendiente con su alcance y los botones de aprobación, además del comando `/approve` como alternativa. Un proyecto ambiguo o desconocido requiere que lo elijas; no se aplica silenciosamente al proyecto activo. También se puede solicitar clonado desde un mensaje con una URL de GitHub; el clonado queda pendiente de aprobación.
 
