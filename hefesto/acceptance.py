@@ -563,7 +563,13 @@ def finish(project: Path, phase: str | None, pr: bool, yes: bool = False,
 
     from hefesto import approval, security
 
+    # Con una sola fase, la base es donde empezó: así nunca se reintegra el trabajo de una fase anterior
+    # que no va incluida (sin su verify). Si esa base ya no está en la rama, la de siempre con main.
     base = gitops.out(project, "merge-base", main, branch)
+    own_base = info.get("base")
+    if len(included) == 1 and own_base and gitops.git(project, "merge-base", "--is-ancestor", own_base, branch,
+                                                      check=False).returncode == 0:
+        base = own_base
     for kind in {task.kind for task in tasks} or {"code"}:
         approval.gate(project, workdir, base, kind, "finish", tasks=tasks)
     security_report = security.gate(project, workdir, base, "finish")

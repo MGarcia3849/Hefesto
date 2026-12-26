@@ -4,7 +4,22 @@ Todas las novedades notables de Hefesto se documentan en este archivo.
 
 El formato se basa en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y este proyecto se adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
-## Sin publicar
+## v2.8.0 — 2026-12-26
+
+Primera versión preparada para que la usen otras personas: licencia MIT, README con inicio rápido y la suite en verde también en Linux.
+
+### Publicación
+- Licencia MIT (`LICENSE`).
+- README nuevo: qué es Hefesto, qué lo distingue e inicio rápido; las guías de complementos pasan al final.
+- La documentación ya no lleva rutas ni nombres de proyectos personales.
+- Las pruebas restauran el entorno con `addCleanup`: un `patch.dict` de una subclase dejaba el PATH sin `git` y, en Linux, fallaban 200 pruebas.
+
+### Desde v2.5.0, en resumen
+- Orquestador determinista en python (0 tokens) con pausas limpias por cuota, continuación tras `unblock` y fases en lenguaje natural.
+- Telegram y Hermes: proyectos por nombre, aprobaciones y desbloqueos del propietario, usuarios y grupos, incidencias, envío de documentos, debate de expertos en solo lectura y despliegue seguro tras `finish`.
+- Gate de movimiento más preciso (sin falsos positivos en Flutter, CSS ni 3D) y aprobación de animaciones sin gasto de tokens.
+- Sincronización automática de ramas entre fases y git de solo lectura para Claude.
+- Generación de apps, OSINT documental, evidencias técnicas y fábrica de herramientas con contratos, sandbox, SBOM y aprobación.
 
 ### Diagnóstico entre intentos (`[diagnose]`)
 - Cuando un `verify` falla, unas reglas deterministas lo clasifican con evidencias (diff y ficheros cambiados, no solo el nombre de la excepción): entorno, transitorio, código o indeterminado.

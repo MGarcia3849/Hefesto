@@ -33,7 +33,7 @@ class AgentPermissionsTests(HefestoTestCase):
 
     def test_read_commands_cover_real_q_ases_log(self) -> None:
         commands = (
-            "cd /c/Users/mggcp/Documents/GitHub/Q-ASES && hefesto status; "
+            "cd /c/Users/usuario/Documents/GitHub/Q-ASES && hefesto status; "
             "ls .hefesto; cat .hefesto/ROADMAP.md 2>/dev/null | head -200",
         )
         for role in ("core", "runner", "forge", "visual"):

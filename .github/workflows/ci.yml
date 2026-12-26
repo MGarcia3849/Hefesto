@@ -23,4 +23,4 @@ jobs:
       - name: Unit tests
         run: python -m unittest discover -s tests
       - name: Passive security scan
-        run: python -m hefesto security
+        run: python -m hefesto security scan

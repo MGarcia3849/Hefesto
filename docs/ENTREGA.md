@@ -283,10 +283,10 @@ exit 0
 [ok] git             git version 2.51.0.windows.1  (C:\Program Files\Git\mingw64\bin\git.EXE)
 [ok] git worktree    disponible
 [ok] bash (verify)   C:\Program Files\Git\bin\bash.exe
-[ok] claude          2.1.300 (Claude Code)  (C:\Users\mggcp\AppData\Roaming\npm\claude.CMD)
-[ok] codex           codex-cli 0.162.1  (C:\Users\mggcp\AppData\Roaming\npm\codex.CMD)
-[ok] gemini          0.50.0  (C:\Users\mggcp\AppData\Roaming\npm\gemini.CMD)
-[ok] agy             1.3.5  (C:\Users\mggcp\AppData\Local\agy\bin\agy.EXE)
+[ok] claude          2.1.300 (Claude Code)  (C:\Users\usuario\AppData\Roaming\npm\claude.CMD)
+[ok] codex           codex-cli 0.162.1  (C:\Users\usuario\AppData\Roaming\npm\codex.CMD)
+[ok] gemini          0.50.0  (C:\Users\usuario\AppData\Roaming\npm\gemini.CMD)
+[ok] agy             1.3.5  (C:\Users\usuario\AppData\Local\agy\bin\agy.EXE)
 [··] auth claude     yes
 [··] auth codex      yes
 [··] auth gemini     yes
@@ -297,9 +297,9 @@ exit 0
 [ok] npx             C:\Program Files\nodejs\npx.CMD
 [··] skills (npm)    versión fijada 1.7.2
 [--] shellcheck      no encontrado — opcional: lint de install.sh
-[ok] graphify        C:\Users\mggcp\AppData\Roaming\Python\Python313\Scripts\graphify.EXE (versión fijada 0.9.13)
+[ok] graphify        C:\Users\usuario\AppData\Roaming\Python\Python313\Scripts\graphify.EXE (versión fijada 0.9.13)
 [ok] API keys        ninguna en el entorno (uso por suscripción)
-[··] proyecto        C:\Users\mggcp\Documents\GitHub\Hefesto
+[··] proyecto        C:\Users\usuario\Documents\GitHub\Hefesto
 [ok] config          válida (default, global, project)
 [··] allowlist       claude, codex, gemini
 [ok] estado          IN_PROGRESS tarea=TASK-1004 intentos=0
@@ -324,7 +324,7 @@ Salida de la prueba completa de humo (`python tools/dev.py smoke`) ejecutada con
 `init` → `start` → `run runner` → `run reviewer` → `review` → `done` → `evidence verify` → `status`:
 
 ```
-$ hefesto init C:\Users\mggcp\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto --shared --providers gemini,codex  → 0
+$ hefesto init C:\Users\usuario\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto --shared --providers gemini,codex  → 0
 
   _   _       __           _
  | | | | ___ / _| ___  ___| |_ ___
@@ -383,9 +383,9 @@ sync: 30 ficheros gestionados; 30 con cambios.
 [ok] git             git version 2.51.0.windows.1  (C:\Program Files\Git\mingw64\bin\git.EXE)
 [ok] git worktree    disponible
 [ok] bash (verify)   C:\Program Files\Git\bin\bash.exe
-[ok] claude          claude fake 0.0.0  (C:\Users\mggcp\AppData\Local\Temp\hefesto-smoke-8s82tkm0\bin\claude.CMD)
-[ok] codex           codex fake 0.0.0  (C:\Users\mggcp\AppData\Local\Temp\hefesto-smoke-8s82tkm0\bin\codex.CMD)
-[ok] gemini          gemini fake 0.0.0  (C:\Users\mggcp\AppData\Local\Temp\hefesto-smoke-8s82tkm0\bin\gemini.CMD)
+[ok] claude          claude fake 0.0.0  (C:\Users\usuario\AppData\Local\Temp\hefesto-smoke-8s82tkm0\bin\claude.CMD)
+[ok] codex           codex fake 0.0.0  (C:\Users\usuario\AppData\Local\Temp\hefesto-smoke-8s82tkm0\bin\codex.CMD)
+[ok] gemini          gemini fake 0.0.0  (C:\Users\usuario\AppData\Local\Temp\hefesto-smoke-8s82tkm0\bin\gemini.CMD)
 [--] agy             no encontrado
 [··] auth claude     yes
 [··] auth codex      yes
@@ -399,19 +399,19 @@ sync: 30 ficheros gestionados; 30 con cambios.
 [--] shellcheck      no encontrado — opcional: lint de install.sh
 [--] graphify        no encontrado — opcional: pack context
 [ok] API keys        ninguna en el entorno (uso por suscripción)
-[··] proyecto        C:\Users\mggcp\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto
+[··] proyecto        C:\Users\usuario\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto
 [ok] config          válida (default)
 [··] allowlist       claude, codex, gemini
 [ok] estado          IDLE tarea=- intentos=0
 [ok] lock            libre
 [··] packs           ninguno activo
 
-$ hefesto -C C:\Users\mggcp\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto start TASK-001  → 0
+$ hefesto -C C:\Users\usuario\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto start TASK-001  → 0
 TASK-001 en curso (run 36714e2de41a, rol runner).
-  rama: hefesto/fase-1-humo  aislamiento: branch  directorio: C:\Users\mggcp\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto
+  rama: hefesto/fase-1-humo  aislamiento: branch  directorio: C:\Users\usuario\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto
   siguiente: hefesto run runner "<instrucción>" --task TASK-001
 
-$ hefesto -C C:\Users\mggcp\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto run runner Crea src/hola.py  → 0
+$ hefesto -C C:\Users\usuario\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto run runner Crea src/hola.py  → 0
 {
   "run_id": "b60a48be43a0",
   "hops": [
@@ -435,7 +435,7 @@ $ hefesto -C C:\Users\mggcp\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto r
   "duration": 0.114
 }
 
-$ hefesto -C C:\Users\mggcp\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto run reviewer Revisa el diff  → 0
+$ hefesto -C C:\Users\usuario\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto run reviewer Revisa el diff  → 0
 {
   "run_id": "7f94d330dff8",
   "hops": [
@@ -459,16 +459,16 @@ $ hefesto -C C:\Users\mggcp\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto r
   "duration": 0.073
 }
 
-$ hefesto -C C:\Users\mggcp\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto review TASK-001 --verdict pass --run-id 7f94d330dff8  → 0
+$ hefesto -C C:\Users\usuario\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto review TASK-001 --verdict pass --run-id 7f94d330dff8  → 0
 Revisión pass registrada para TASK-001 por claude:sonnet.
 
-$ hefesto -C C:\Users\mggcp\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto done TASK-001  → 0
+$ hefesto -C C:\Users\usuario\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto done TASK-001  → 0
 TASK-001 completada: commit 1ed7d26c78, evidencia TASK-001.json.
 
-$ hefesto -C C:\Users\mggcp\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto evidence verify  → 0
+$ hefesto -C C:\Users\usuario\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto evidence verify  → 0
 Cadena de evidencias íntegra (1 evidencias).
 
-$ hefesto -C C:\Users\mggcp\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto status  → 0
+$ hefesto -C C:\Users\usuario\AppData\Local\Temp\hefesto-smoke-8s82tkm0\proyecto status  → 0
 hefesto: COMPLETED
   tarea:     -  intentos: 0
   rol:       -
@@ -501,16 +501,16 @@ Salida de `python tools/dev.py demo`: ejecuta primero el ciclo serie y a continu
   "duration": 0.078
 }
 
-$ hefesto -C C:\Users\mggcp\AppData\Local\Temp\hefesto-demo-0zf1mhtt\serie review TASK-001 --verdict pass --run-id f855983aaf28  → 0
+$ hefesto -C C:\Users\usuario\AppData\Local\Temp\hefesto-demo-0zf1mhtt\serie review TASK-001 --verdict pass --run-id f855983aaf28  → 0
 Revisión pass registrada para TASK-001 por claude:sonnet.
 
-$ hefesto -C C:\Users\mggcp\AppData\Local\Temp\hefesto-demo-0zf1mhtt\serie done TASK-001  → 0
+$ hefesto -C C:\Users\usuario\AppData\Local\Temp\hefesto-demo-0zf1mhtt\serie done TASK-001  → 0
 TASK-001 completada: commit 706fc76cca, evidencia TASK-001.json.
 
-$ hefesto -C C:\Users\mggcp\AppData\Local\Temp\hefesto-demo-0zf1mhtt\serie evidence verify  → 0
+$ hefesto -C C:\Users\usuario\AppData\Local\Temp\hefesto-demo-0zf1mhtt\serie evidence verify  → 0
 Cadena de evidencias íntegra (1 evidencias).
 
-$ hefesto -C C:\Users\mggcp\AppData\Local\Temp\hefesto-demo-0zf1mhtt\serie status  → 0
+$ hefesto -C C:\Users\usuario\AppData\Local\Temp\hefesto-demo-0zf1mhtt\serie status  → 0
 hefesto: COMPLETED
   tarea:     -  intentos: 0
   rol:       -

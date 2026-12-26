@@ -11,7 +11,7 @@ La base de partida es Hefesto `v2.7-stable-pre-3.0`. El commit completo es
 coincide con `HEAD`, con la rama `main` y con la etiqueta indicada.
 
 La instancia ejecutora estable está instalada por separado en
-`C:\Users\mggcp\hefesto`. La instancia se conserva como orquestador estable.
+`C:\Users\usuario\hefesto`. La instancia se conserva como orquestador estable.
 El trabajo de Hefesto 3.0 se desarrolla en ramas y worktrees de desarrollo;
 no se actualiza la copia ejecutora en caliente.
 

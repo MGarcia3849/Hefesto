@@ -16,6 +16,14 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 FAKES = ROOT / "tests" / "fakes"
+# PATH del sistema al cargar las pruebas: las herramientas reales (git, bash…) se buscan siempre ahí y
+# nunca en el PATH del momento, que una prueba anterior puede haber dejado apuntando a un temporal ya
+# borrado (en Linux, eso hacía que cientos de pruebas no encontraran git).
+_SYSTEM_PATH = os.environ.get("PATH", "")
+
+
+def _which(name: str) -> str | None:
+    return shutil.which(name, path=_SYSTEM_PATH)
 
 # Identidad de git fija para los repositorios temporales.
 GIT_ENV = {
@@ -49,6 +57,7 @@ class HefestoTestCase(unittest.TestCase):
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory(prefix="hefesto-test-")
+        self.addCleanup(self._tmp.cleanup)
         self.tmp = Path(self._tmp.name)
         self.env_patch = mock.patch.dict(os.environ, {
             "HEFESTO_HOME": str(self.tmp / "home"),
@@ -65,6 +74,11 @@ class HefestoTestCase(unittest.TestCase):
             **GIT_ENV,
         })
         self.env_patch.start()
+        # Como limpieza y no en tearDown: las limpiezas van en orden inverso, así un `enterContext`
+        # o `addCleanup` de una subclase se deshace antes y el entorno original se restaura el último.
+        # En tearDown, un patch.dict de la subclase restauraba después el PATH de solo fakes y las
+        # pruebas siguientes dejaban de encontrar git.
+        self.addCleanup(self.env_patch.stop)
         for key in [k for k in os.environ if k.upper().endswith("_API_KEY")]:
             os.environ.pop(key, None)
         # Aislamiento: los tests no heredan el contexto de un agente de Hefesto que los esté ejecutando.
@@ -79,8 +93,7 @@ class HefestoTestCase(unittest.TestCase):
         os.environ["PATH"] = path_with_fakes(self.tmp / "bin", *names)
 
     def tearDown(self) -> None:
-        self.env_patch.stop()
-        self._tmp.cleanup()
+        """El entorno y el temporal se restauran con `addCleanup` (ver setUp)."""
 
     def run_cli(self, *args: str, tty_value: bool = False, answers: list[str] | None = None,
                 stdin: str = "") -> tuple[int, str, str]:
@@ -126,7 +139,7 @@ def path_with_fakes(target: Path, *names: str) -> str:
     keep = [str(target)]
     if os.name == "nt":
         for tool in ("git", "bash"):
-            found = shutil.which(tool)
+            found = _which(tool)
             if found:
                 keep.append(str(Path(found).parent))
         keep.append(str(Path(sys.executable).parent))
@@ -134,7 +147,7 @@ def path_with_fakes(target: Path, *names: str) -> str:
     # Enlaces sueltos en vez de directorios enteros: en Linux git, bash y python suelen vivir en
     # /usr/bin junto a CLIs reales (gh, claude, codex…) que los tests no deben ver.
     # Rutas reales antes de borrar: un PATH previo puede apuntar a los enlaces que se van a rehacer.
-    tools = {name: shutil.which(name) for name in _SYSTEM_TOOLS}
+    tools = {name: _which(name) for name in _SYSTEM_TOOLS}
     tools.update({Path(sys.executable).name: sys.executable, "python3": sys.executable, "python": sys.executable})
     system = target.parent / f"{target.name}-system"
     tools = {name: (os.path.realpath(found) if Path(found).parent == system else found)
