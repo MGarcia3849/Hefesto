@@ -16,6 +16,14 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parent.parent
 FAKES = ROOT / "tests" / "fakes"
+# PATH del sistema al cargar las pruebas: las herramientas reales (git, bash…) se buscan siempre ahí y
+# nunca en el PATH del momento, que una prueba anterior puede haber dejado apuntando a un temporal ya
+# borrado (en Linux, eso hacía que cientos de pruebas no encontraran git).
+_SYSTEM_PATH = os.environ.get("PATH", "")
+
+
+def _which(name: str) -> str | None:
+    return shutil.which(name, path=_SYSTEM_PATH)
 
 # Identidad de git fija para los repositorios temporales.
 GIT_ENV = {
@@ -131,7 +139,7 @@ def path_with_fakes(target: Path, *names: str) -> str:
     keep = [str(target)]
     if os.name == "nt":
         for tool in ("git", "bash"):
-            found = shutil.which(tool)
+            found = _which(tool)
             if found:
                 keep.append(str(Path(found).parent))
         keep.append(str(Path(sys.executable).parent))
@@ -139,7 +147,7 @@ def path_with_fakes(target: Path, *names: str) -> str:
     # Enlaces sueltos en vez de directorios enteros: en Linux git, bash y python suelen vivir en
     # /usr/bin junto a CLIs reales (gh, claude, codex…) que los tests no deben ver.
     # Rutas reales antes de borrar: un PATH previo puede apuntar a los enlaces que se van a rehacer.
-    tools = {name: shutil.which(name) for name in _SYSTEM_TOOLS}
+    tools = {name: _which(name) for name in _SYSTEM_TOOLS}
     tools.update({Path(sys.executable).name: sys.executable, "python3": sys.executable, "python": sys.executable})
     system = target.parent / f"{target.name}-system"
     tools = {name: (os.path.realpath(found) if Path(found).parent == system else found)
