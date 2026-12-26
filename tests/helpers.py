@@ -49,6 +49,7 @@ class HefestoTestCase(unittest.TestCase):
 
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory(prefix="hefesto-test-")
+        self.addCleanup(self._tmp.cleanup)
         self.tmp = Path(self._tmp.name)
         self.env_patch = mock.patch.dict(os.environ, {
             "HEFESTO_HOME": str(self.tmp / "home"),
@@ -65,6 +66,11 @@ class HefestoTestCase(unittest.TestCase):
             **GIT_ENV,
         })
         self.env_patch.start()
+        # Como limpieza y no en tearDown: las limpiezas van en orden inverso, así un `enterContext`
+        # o `addCleanup` de una subclase se deshace antes y el entorno original se restaura el último.
+        # En tearDown, un patch.dict de la subclase restauraba después el PATH de solo fakes y las
+        # pruebas siguientes dejaban de encontrar git.
+        self.addCleanup(self.env_patch.stop)
         for key in [k for k in os.environ if k.upper().endswith("_API_KEY")]:
             os.environ.pop(key, None)
         # Aislamiento: los tests no heredan el contexto de un agente de Hefesto que los esté ejecutando.
@@ -79,8 +85,7 @@ class HefestoTestCase(unittest.TestCase):
         os.environ["PATH"] = path_with_fakes(self.tmp / "bin", *names)
 
     def tearDown(self) -> None:
-        self.env_patch.stop()
-        self._tmp.cleanup()
+        """El entorno y el temporal se restauran con `addCleanup` (ver setUp)."""
 
     def run_cli(self, *args: str, tty_value: bool = False, answers: list[str] | None = None,
                 stdin: str = "") -> tuple[int, str, str]:
