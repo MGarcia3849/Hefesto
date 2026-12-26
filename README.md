@@ -24,6 +24,20 @@ hefesto bootstrap --providers gemini,codex
 
 O, más fácil: abre Claude Code, Codex o Gemini en tu proyecto y dile *"Instala Hefesto desde https://github.com/MGarcia3849/Hefesto y úsalo en este proyecto"* (sigue [`BOOTSTRAP.md`](BOOTSTRAP.md)).
 
+## Con tus propias cuentas
+
+Hefesto no trae ninguna cuenta dentro: cada persona lo configura con las suyas. Nada de lo que hagas pasa por el autor ni por ningún servidor de Hefesto.
+
+| Qué | Cómo lo configuras | Dónde queda |
+|---|---|---|
+| Agentes (Claude, Codex, Gemini) | Inicia sesión en cada CLI con **tu** suscripción (`claude`, `codex login`, `gemini`). Hefesto solo las lanza; nunca guarda ni pide tus credenciales. | En cada CLI, como siempre |
+| Qué proveedores usa | `hefesto bootstrap --providers gemini,codex` (o los que tengas). Solo usa los que autorices. | `.hefesto/` de tu proyecto |
+| Modelos | Por defecto, el que tenga cada CLI. Para fijar otro: `hefesto.toml` del proyecto o `~/hefesto/hefesto.toml`. | Tu proyecto o tu usuario |
+| GitHub (PR, listar repos) | Opcional. `gh auth login` con tu cuenta y `hefesto projects owner TU_USUARIO`. | Tu `gh` y tus ajustes |
+| Telegram | Opcional. Crea **tu propio bot** con @BotFather, guarda su token en la variable `HEFESTO_TELEGRAM_TOKEN` y pon tu ID en `~/hefesto/telegram.toml` (ver [docs/TELEGRAM.md](docs/TELEGRAM.md)). | Tu usuario, nunca en el repositorio |
+
+Los comandos de comprobación (`verify`) de cada proyecto los apruebas tú con `hefesto trust`. Las actualizaciones (`hefesto self-update`) se descargan de este repositorio; si prefieres controlarlas, haz un *fork* y clona el tuyo.
+
 ## Requisitos
 
 - Python ≥ 3.11 (solo librería estándar) y git con `worktree`.
