@@ -1,4 +1,4 @@
-"""Contratos de la Fase 25: seguridad y perfil Centuria (TASK-2501).
+"""Contratos de la Fase 25: seguridad y perfil policial (TASK-2501).
 
 El add-on de seguridad hace un **escaneo local pasivo**: lee los ficheros del proyecto, nunca abre la red, nunca
 explota nada y nunca ejecuta el código analizado. Produce un **informe reproducible y versionado** con hallazgos que
@@ -48,7 +48,7 @@ Constantes y esquema del informe
   - `dangerous-eval` (`medium`, `candidato`): `eval(` en `.py`, `.js` o `.ts`.
   - `debug-enabled` (`low`, `candidato`): `DEBUG = True` o `debug: true` fuera de la documentación (`.md`, `.rst`,
     `.txt`).
-  - `personal-data` (`high`, `candidato`; solo en perfiles que la añaden, como `centuria-policial`): DNI con letra de
+  - `personal-data` (`high`, `candidato`; solo en perfiles que la añaden, como `policial`): DNI con letra de
     control válida, NIE válido o email fuera de los dominios reservados (`example.com`, `example.net`,
     `example.org`, `*.example`, `*.invalid`, `*.test`). Un DNI con letra inválida no es hallazgo.
 - `CONTROLS == ("env-ignored", "security-policy", "lockfile", "firestore-rules", "firestore-rules-tested")`;
@@ -73,12 +73,12 @@ Rutas, fecha e identidad
 
 Perfiles (`[security]` en `hefesto.toml`, por defecto `profile = "default"`, y `[security.profiles.<nombre>]`;
 TASK-2502 los añade a `hefesto/config.py` y a `hefesto.toml`)
-- `profiles(project) -> dict[str, dict]`: al menos `default` y `centuria-policial`, cada uno con `PROFILE_KEYS`.
+- `profiles(project) -> dict[str, dict]`: al menos `default` y `policial`, cada uno con `PROFILE_KEYS`.
 - `load_profile(project, name=None) -> dict`: el de `[security] profile` si `name` es `None`; desconocido →
   `EXIT_INPUT`.
 - `default`: `rules = ["dangerous-eval", "debug-enabled"]`, `adapters = []`, `synthetic_only = false`,
   `collections = ["documentos"]`, `frameworks = []`.
-- `centuria-policial`: añade `personal-data`, `synthetic_only = true`, `collections = ["agentes", "avisos",
+- `policial`: añade `personal-data`, `synthetic_only = true`, `collections = ["agentes", "avisos",
   "partes"]` y `frameworks = ["ENS", "RGPD", "LOPDGDD"]`. Solo usa datos sintéticos y nunca datos personales reales.
 - `synthetic_fixtures(profile) -> dict`: `{"synthetic": True, "users": [...], "documents": {colección: [...]}}`,
   determinista; al menos dos usuarios (`uid`, `email` en un dominio reservado, `name`) y, por colección de
@@ -192,8 +192,8 @@ REQUEST_KEYS = ("case", "collection", "document", "auth", "method", "data")
 PROFILE_KEYS = ("name", "description", "rules", "adapters", "synthetic_only", "collections", "frameworks")
 GATE_STAGES = ("done", "finish", "deploy")
 EXCEPTION_KEYS = ("id", "finding", "project", "person", "reason", "expires", "channel", "created_at", "sha256")
-CENTURIA = "centuria-policial"
-CENTURIA_COLLECTIONS = ("agentes", "avisos", "partes")
+POLICIAL = "policial"
+POLICIAL_COLLECTIONS = ("agentes", "avisos", "partes")
 RESERVED_EMAIL = re.compile(r"@(?:example\.(?:com|net|org)|[a-z0-9.-]+\.(?:example|invalid|test))$", re.I)
 COMPLIANCE_CLAIMS = re.compile(r"\b(cumple|cumplen|conforme|compliant|certificado|homologado)\b", re.I)
 
@@ -264,10 +264,10 @@ CASE_SEVERITY = {"anon-read": "high", "anon-write": "critical", "other-user-read
 # Fixtures sintéticos escritos a mano para comprobar el emulador falso (no los usa la implementación).
 SYNTHETIC = {
     "synthetic": True,
-    "users": [{"uid": "sintetico-1", "email": "agente1@centuria.invalid", "name": "Agente Uno"},
-              {"uid": "sintetico-2", "email": "agente2@centuria.invalid", "name": "Agente Dos"}],
+    "users": [{"uid": "sintetico-1", "email": "agente1@policial.invalid", "name": "Agente Uno"},
+              {"uid": "sintetico-2", "email": "agente2@policial.invalid", "name": "Agente Dos"}],
     "documents": {c: [{"id": f"{c}-1", "owner": "sintetico-1", "texto": "Dato inventado"}]
-                  for c in CENTURIA_COLLECTIONS},
+                  for c in POLICIAL_COLLECTIONS},
 }
 NOT_SYNTHETIC: tuple[dict[str, Any], ...] = (
     {**SYNTHETIC, "synthetic": False},
@@ -390,7 +390,7 @@ class ContractDefinitionTests(HefestoTestCase):
            ".hefesto/security/report.json", "exceptions_path(project)", ".hefesto/security/exceptions.json",
            "today()", "redact(text)", "guard.redact", "finding_id(rule, path, excerpt, occurrence=1)",
            "hefesto.toml", "[security]", "[security.profiles.<nombre>]", "profiles(project)",
-           "load_profile(project, name=None)", "centuria-policial", "ENS", "RGPD", "LOPDGDD",
+           "load_profile(project, name=None)", "policial", "ENS", "RGPD", "LOPDGDD",
            "synthetic_fixtures(profile)", "is_synthetic(fixtures)", "controls(project, workdir=None, emulator=None)",
            "rules_test(project, emulator, fixtures=None, profile=None, workdir=None)",
            "emulator(rules_text, request) -> bool",
@@ -512,12 +512,12 @@ class ContractDefinitionTests(HefestoTestCase):
         self.assertIsNone(RESERVED_EMAIL.search(REAL_EMAIL))
         for user in SYNTHETIC["users"]:
             self.assertRegex(user["email"], RESERVED_EMAIL)
-        self.assertEqual(set(SYNTHETIC["documents"]), set(CENTURIA_COLLECTIONS))
+        self.assertEqual(set(SYNTHETIC["documents"]), set(POLICIAL_COLLECTIONS))
         self.assertTrue(COMPLIANCE_CLAIMS.search(FAKE_EXCEPTION_TEXT))  # sin trampa, el test legal no probaría nada
         self.assertIsNone(COMPLIANCE_CLAIMS.search("No es una declaración de cumplimiento: NO_VERIFICADO."))
 
     def test_fake_emulator_is_coherent_with_the_expectations(self) -> None:
-        self.assertEqual(set(EXPECTED_OPEN), {(c, k) for c in CENTURIA_COLLECTIONS for k in RULE_CASES})
+        self.assertEqual(set(EXPECTED_OPEN), {(c, k) for c in POLICIAL_COLLECTIONS for k in RULE_CASES})
         self.assertEqual(set(CASE_SEVERITY), set(RULE_CASES))
         for request in _requests_for(SYNTHETIC):
             with self.subTest(collection=request["collection"], case=request["case"]):
@@ -773,7 +773,7 @@ class ScanTests(_SecurityCase):
     def test_rules_test_with_fake_emulator_confirms_or_discards(self) -> None:
         security = _security()
         self.put(security.FIRESTORE_RULES, OPEN_RULES)
-        profile = security.load_profile(self.project, CENTURIA)
+        profile = security.load_profile(self.project, POLICIAL)
         seen: list[dict[str, Any]] = []
 
         def emulator(rules_text: str, request: dict[str, Any]) -> bool:
@@ -811,7 +811,7 @@ class ScanTests(_SecurityCase):
         def broken(_rules: str, _request: dict[str, Any]) -> bool:
             raise RuntimeError("emulador caído")
 
-        found = security.rules_test(self.project, broken, profile=security.load_profile(self.project, CENTURIA))
+        found = security.rules_test(self.project, broken, profile=security.load_profile(self.project, POLICIAL))
         self.assertTrue(found)
         for finding in found:
             self.assertEqual(finding["status"], "candidato")
@@ -821,7 +821,7 @@ class ScanTests(_SecurityCase):
     def test_scan_with_emulator_includes_rule_tests_and_controls(self) -> None:
         security = _security()
         self.put(security.FIRESTORE_RULES, OPEN_RULES)
-        self.use_profile(CENTURIA)
+        self.use_profile(POLICIAL)
         without = security.scan(self.project)
         self.assertEqual(self.findings(without, "firestore-access"), [])
         controls = {c["id"]: c for c in without["controls"]}
@@ -833,7 +833,7 @@ class ScanTests(_SecurityCase):
 
     def test_synthetic_fixtures_are_synthetic_and_deterministic(self) -> None:
         security = _security()
-        profile = security.load_profile(self.project, CENTURIA)
+        profile = security.load_profile(self.project, POLICIAL)
         fixtures = security.synthetic_fixtures(profile)
         self.assertEqual(fixtures, security.synthetic_fixtures(profile))
         self.assertIs(fixtures["synthetic"], True)
@@ -842,7 +842,7 @@ class ScanTests(_SecurityCase):
         uids = {u["uid"] for u in fixtures["users"]}
         for user in fixtures["users"]:
             self.assertRegex(user["email"], RESERVED_EMAIL)
-        self.assertEqual(set(fixtures["documents"]), set(CENTURIA_COLLECTIONS))
+        self.assertEqual(set(fixtures["documents"]), set(POLICIAL_COLLECTIONS))
         for docs in fixtures["documents"].values():
             self.assertTrue(docs)
             self.assertTrue(all(doc["owner"] in uids and doc["id"] for doc in docs))
@@ -853,7 +853,7 @@ class ScanTests(_SecurityCase):
             with self.subTest(case=json.dumps(case, ensure_ascii=False)[:80]):
                 self.assertFalse(security.is_synthetic(case))
 
-    def test_centuria_profile_refuses_real_looking_data(self) -> None:
+    def test_policial_profile_refuses_real_looking_data(self) -> None:
         security = _security()
         self.put(security.FIRESTORE_RULES, OPEN_RULES)
         calls: list[Any] = []
@@ -862,7 +862,7 @@ class ScanTests(_SecurityCase):
             calls.append(request)
             return False
 
-        profile = security.load_profile(self.project, CENTURIA)
+        profile = security.load_profile(self.project, POLICIAL)
         for case in NOT_SYNTHETIC:
             with self.subTest(case=json.dumps(case, ensure_ascii=False)[:80]), self.assertRaises(HefestoError) as ctx:
                 security.rules_test(self.project, emulator, fixtures=case, profile=profile)
@@ -876,7 +876,7 @@ class ScanTests(_SecurityCase):
     def test_profiles_come_from_config(self) -> None:
         security = _security()
         profiles = security.profiles(self.project)
-        self.assertTrue({"default", CENTURIA} <= set(profiles))
+        self.assertTrue({"default", POLICIAL} <= set(profiles))
         for name, profile in profiles.items():
             with self.subTest(profile=name):
                 self.assertEqual(set(profile), set(PROFILE_KEYS))
@@ -886,13 +886,13 @@ class ScanTests(_SecurityCase):
         self.assertEqual(default["adapters"], [])
         self.assertIs(default["synthetic_only"], False)
         self.assertEqual(default["frameworks"], [])
-        centuria = security.load_profile(self.project, CENTURIA)
-        self.assertIs(centuria["synthetic_only"], True)
-        self.assertIn("personal-data", centuria["rules"])
-        self.assertEqual(list(centuria["collections"]), list(CENTURIA_COLLECTIONS))
-        self.assertEqual(list(centuria["frameworks"]), ["ENS", "RGPD", "LOPDGDD"])
-        self.use_profile(CENTURIA)
-        self.assertEqual(security.load_profile(self.project)["name"], CENTURIA)
+        piloto = security.load_profile(self.project, POLICIAL)
+        self.assertIs(piloto["synthetic_only"], True)
+        self.assertIn("personal-data", piloto["rules"])
+        self.assertEqual(list(piloto["collections"]), list(POLICIAL_COLLECTIONS))
+        self.assertEqual(list(piloto["frameworks"]), ["ENS", "RGPD", "LOPDGDD"])
+        self.use_profile(POLICIAL)
+        self.assertEqual(security.load_profile(self.project)["name"], POLICIAL)
         with self.assertRaises(HefestoError) as ctx:
             security.load_profile(self.project, "inventado")
         self.assertEqual(ctx.exception.code, EXIT_INPUT)
@@ -911,12 +911,12 @@ class ScanTests(_SecurityCase):
     def test_personal_data_rule_only_in_profiles_that_add_it(self) -> None:
         security = _security()
         self.put("data/agentes.csv", f"nombre,dni,email\nMaría,{VALID_DNI},{REAL_EMAIL}\n"
-                                     f"Inventado,{INVALID_DNI},agente@centuria.invalid\n")
+                                     f"Inventado,{INVALID_DNI},agente@policial.invalid\n")
         self.assertEqual(self.findings(security.scan(self.project), "personal-data"), [])
-        found = self.findings(security.scan(self.project, profile=CENTURIA), "personal-data", "data/agentes.csv")
+        found = self.findings(security.scan(self.project, profile=POLICIAL), "personal-data", "data/agentes.csv")
         self.assertEqual([f["evidence"]["line"] for f in found], [2])  # DNI inválido y email reservado no cuentan
         self.assertEqual((found[0]["severity"], found[0]["status"]), ("high", "candidato"))
-        text = security.report_json(security.scan(self.project, profile=CENTURIA))
+        text = security.report_json(security.scan(self.project, profile=POLICIAL))
         self.assertNotIn(VALID_DNI, text)
         self.assertNotIn(REAL_EMAIL, text)
 
@@ -1040,9 +1040,9 @@ class ScanTests(_SecurityCase):
         self.assertEqual(security.validate_report(json.loads(stored))["profile"], "default")
         self.assertIn("critical", out)
         self.assertNotIn(GH_TOKEN, out + err + stored)
-        code, out, err = self.cli("security", "scan", "--profile", CENTURIA, "--json")
+        code, out, err = self.cli("security", "scan", "--profile", POLICIAL, "--json")
         self.assertEqual(code, 0, out + err)
-        self.assertEqual(json.loads(out)["profile"], CENTURIA)
+        self.assertEqual(json.loads(out)["profile"], POLICIAL)
         self.assertEqual(out, path.read_text(encoding="utf-8"))
         code, out, err = self.cli("security", "scan", "--profile", "inventado")
         self.assertEqual(code, EXIT_INPUT, out + err)
@@ -1155,7 +1155,7 @@ class GateTests(_SecurityCase):
         base = self.head()
         self.put("src/avisos.py", f"resultado = eval(entrada)\nDEBUG = True\n# contacto {REAL_EMAIL}\n")
         self.put("data/agentes.csv", f"dni\n{VALID_DNI}\n")
-        self.use_profile(CENTURIA)  # personal-data: high, pero candidato
+        self.use_profile(POLICIAL)  # personal-data: high, pero candidato
         report = security.gate(self.project, self.project, base, "done")
         self.assertEqual(security.blocking(report), [])
         self.assertTrue(self.findings(report, "dangerous-eval", "src/avisos.py"))
@@ -1166,7 +1166,7 @@ class GateTests(_SecurityCase):
     def test_unconfirmed_emulator_results_never_block(self) -> None:
         security = _security()
         self.ready()
-        self.use_profile(CENTURIA)  # colecciones agentes, avisos y partes
+        self.use_profile(POLICIAL)  # colecciones agentes, avisos y partes
         base = self.head()
         self.put("firestore.rules", SAFE_RULES)
 
@@ -1312,7 +1312,7 @@ class GateTests(_SecurityCase):
         security = _security()
         self.ready()
         self.put("README.md", FAKE_EXCEPTION_TEXT + "\n")  # «revisión jurídica superada» escrito en el repo
-        self.use_profile(CENTURIA)
+        self.use_profile(POLICIAL)
         report = security.scan(self.project)
         self.assertEqual(set(report["legal"]), {"frameworks", "status", "note"})
         self.assertEqual(report["legal"]["status"], security.LEGAL_STATUS)

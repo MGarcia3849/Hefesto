@@ -325,14 +325,14 @@ class SkillDraftTests(LearningCase):
     def test_two_notes_of_the_same_project_are_not_global(self) -> None:
         from hefesto import learning
 
-        self.approved_note("a", "sentinel", "node", "Falta el índice compuesto", clave="k1")
-        self.approved_note("b", "sentinel", "node", "Falta el índice compuesto", clave="k1")
+        self.approved_note("a", "piloto", "node", "Falta el índice compuesto", clave="k1")
+        self.approved_note("b", "piloto", "node", "Falta el índice compuesto", clave="k1")
         self.assertEqual(learning.global_candidates(), [])
 
     def test_same_lesson_in_two_projects_is_proposed_as_global(self) -> None:
         from hefesto import learning
 
-        self.approved_note("a", "sentinel", "node", "Falta el índice compuesto", clave="k1")
+        self.approved_note("a", "piloto", "node", "Falta el índice compuesto", clave="k1")
         self.approved_note("b", "otro", "node", "Falta el índice compuesto", clave="k1")
         created = learning.global_candidates()
         self.assertEqual(len(created), 1)

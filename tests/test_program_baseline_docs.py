@@ -107,7 +107,7 @@ class ProgramBaselineDocsTests(unittest.TestCase):
         adrs = self.read_doc("ADRS.md")
         for index in range(1, 6):
             self.assertRegex(adrs, rf"ADR-0{index}\s+[—-]")
-        for marker in ("SemVer", "Chaquopy", "mTLS", "mDNS/NSD", "Modo Profesional", "Centuria"):
+        for marker in ("SemVer", "Chaquopy", "mTLS", "mDNS/NSD", "Modo Profesional", "proyecto piloto"):
             self.assertIn(marker, adrs)
 
     def test_all_nine_regression_categories_are_present(self) -> None:

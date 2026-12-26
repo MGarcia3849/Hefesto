@@ -53,7 +53,7 @@ class ClearQuestionsTests(OpsCase):
                 self.assertIsNone(telegram_ops.decision_request(summary))
 
     def test_conditional_si_bullets_in_a_report_are_not_options(self):
-        # Regresión real de Q-ASES (2026-11-21): «Si el móvil…» y «Si queda guardado…» son condicionales.
+        # Regresión real de un proyecto piloto (2026-11-21): «Si el móvil…» y «Si queda guardado…» son condicionales.
         report = ("Ejecución completada.\nLa TASK-001 está terminada: `flutter test --exclude-tags contract` sale con 0.\n\n"
                   "**Cómo quedan los tests:**\n- **`test/board_end_carousel_test.dart`** (5 tests):\n"
                   "  - Si el móvil pide estadísticas, el tablero se queda en JORNADA.\n"
@@ -81,12 +81,12 @@ class ClearQuestionsTests(OpsCase):
 
     def test_phase_questions_are_immediate_and_compact_status_keeps_prefix(self):
         project = workspaces.active(GROUP, 10)
-        self.add_q_ases()
+        self.add_mi_app()
         path = project.path / '.hefesto' / 'ROADMAP.md'
         path.write_text(path.read_text(encoding='utf-8').replace(
             '  - verify:', '  - accept: La persona verá un botón azul que abre el calendario.\n  - verify:'),
             encoding='utf-8')
-        for question in ('qué va a hacer en cada fase', 'qué queda en q-ases', 'fases de q-ases'):
+        for question in ('qué va a hacer en cada fase', 'qué queda en mi-app', 'fases de mi-app'):
             with self.subTest(question=question):
                 self.transport.calls.clear()
                 reply = self.say(question)
@@ -101,9 +101,9 @@ class ClearQuestionsTests(OpsCase):
         self.assertIn('Fases:', reply)
 
     def test_phase_queries_respect_locked_project_binding(self):
-        self.add_q_ases()
+        self.add_mi_app()
         workspaces.bind(GROUP, 10, 'demo', locked=True)
-        self.assertEqual(self.say('fases de q-ases'), 'Este tema es solo de demo; usa el General')
+        self.assertEqual(self.say('fases de mi-app'), 'Este tema es solo de demo; usa el General')
         self.executor.assert_not_called()
 
     def test_phase_formatter_counts_all_states_and_animation(self):
@@ -189,9 +189,9 @@ class ClearQuestionsTests(OpsCase):
         import os
         from hefesto import state
         os.environ.pop('HEFESTO_ROLE', None)
-        self.add_q_ases()
+        self.add_mi_app()
         for phrase, resume in (('/unblock revisado', False), ('desbloquea', False),
-                               ('desbloquea q-ases', False), ('desbloquea q-ases y sigue', True)):
+                               ('desbloquea mi-app', False), ('desbloquea mi-app y sigue', True)):
             with self.subTest(phrase=phrase):
                 self.block_demo()
                 workspaces.select(GROUP, 'demo')
@@ -210,13 +210,13 @@ class ClearQuestionsTests(OpsCase):
         import os
         os.environ.pop('HEFESTO_ROLE', None)
         self.block_demo()
-        self.add_q_ases()
-        reply = self.say('dale con q-ases')
+        self.add_mi_app()
+        reply = self.say('dale con mi-app')
         op = next(o for o in self.store.list() if o['action'] == 'unblock' and o['status'] == 'pending')
         self.assertTrue(op['scope']['resume'])
         self.assertIn('desbloquear', reply.lower())
         self._approve_unblock(op)
-        self.assertTrue(any(o['action'] == 'auto' and o['project'] == 'q-ases' for o in self.store.list()))
+        self.assertTrue(any(o['action'] == 'auto' and o['project'] == 'mi-app' for o in self.store.list()))
 
     def test_resume_unblock_runs_confirmed_roadmap_task_without_plan_or_trust_pause(self):
         import os
@@ -285,9 +285,9 @@ class ClearQuestionsTests(OpsCase):
 
     def test_locked_topic_refuses_named_unblock_and_dale_target(self):
         self.block_demo()
-        self.add_q_ases()
+        self.add_mi_app()
         workspaces.bind(GROUP, 10, 'demo', locked=True)
-        for phrase in ('desbloquea q-ases', 'dale con q-ases'):
+        for phrase in ('desbloquea mi-app', 'dale con mi-app'):
             with self.subTest(phrase=phrase):
                 reply = self.say(phrase)
                 self.assertEqual(reply, 'Este tema es solo de demo; usa el General')
@@ -314,14 +314,14 @@ class ClearQuestionsTests(OpsCase):
         with tty(True, []):
             return workspaces.add_project(pid, folder, name=name)
 
-    def add_q_ases(self):
+    def add_mi_app(self):
         with tty(True, []):
-            return workspaces.add_project('q-ases', self.project, name='Q ASES')
+            return workspaces.add_project('mi-app', self.project, name='MI APP')
 
     def test_multiterm_projects_intent_recognition(self):
         self.add_project_multi('mi-tienda-online', 'Mi Tienda Online')
         self.add_project_multi('club-padel', 'Club Pádel')
-        self.add_project_multi('q-ases', 'Q ASES')
+        self.add_project_multi('mi-app', 'MI APP')
         projects = workspaces.list_projects()
         folders = [SimpleNamespace(name='otra-carpeta-local')]
 
@@ -334,9 +334,9 @@ class ClearQuestionsTests(OpsCase):
         self.assertEqual(res2.kind, 'work')
         self.assertEqual(res2.project_id, 'club-padel')
 
-        res3 = telegram_intent.parse('Como llevas el proyecto q ases?', projects, folders=folders)
+        res3 = telegram_intent.parse('Como llevas el proyecto mi app?', projects, folders=folders)
         self.assertEqual(res3.kind, 'question')
-        self.assertEqual(res3.project_id, 'q-ases')
+        self.assertEqual(res3.project_id, 'mi-app')
 
         # Carpetas locales multipalabra escritas con espacios
         res_folder = telegram_intent.parse('Abre el proyecto otra carpeta local', projects, folders=folders)
@@ -355,12 +355,12 @@ class ClearQuestionsTests(OpsCase):
         # (b) Gateway responde al instante sin despertar a Hermes para proyectos multipalabra y respeta --lock
         p_tienda = self.add_project_multi('mi-tienda-online', 'Mi Tienda Online')
         p_club = self.add_project_multi('club-padel', 'Club Pádel')
-        p_qases = self.add_project_multi('q-ases', 'Q ASES')
+        p_miapp = self.add_project_multi('mi-app', 'MI APP')
 
         cases = (
             ('Como llevas el proyecto mi tienda online?', p_tienda),
             ('¿Cómo vas con club padel?', p_club),
-            ('¿Qué tal va q ases?', p_qases),
+            ('¿Qué tal va mi app?', p_miapp),
         )
         for question, project in cases:
             with self.subTest(question=question):
@@ -381,9 +381,9 @@ class ClearQuestionsTests(OpsCase):
         self.executor.assert_not_called()
 
     def test_named_progress_questions_match_project_key_without_hermes(self):
-        project = self.add_q_ases()
+        project = self.add_mi_app()
         expected = workspaces.project_status(project)
-        for question in ('Como va q ases?', 'estado de q-ases', 'estado del proyecto Q ASES'):
+        for question in ('Como va mi app?', 'estado de mi-app', 'estado del proyecto MI APP'):
             with self.subTest(question=question):
                 self.transport.calls.clear()
                 self.executor.reset_mock()
@@ -395,9 +395,9 @@ class ClearQuestionsTests(OpsCase):
                 self.assertNotIn('Consultando a Hermes…', sends[0]['text'])
 
     def test_named_progress_in_locked_topic_refuses_other_project(self):
-        self.add_q_ases()
+        self.add_mi_app()
         workspaces.bind(GROUP, 10, 'demo', locked=True)
-        reply = self.say('Como va q ases?')
+        reply = self.say('Como va mi app?')
         self.assertEqual(reply, 'Este tema es solo de demo; usa el General')
         self.executor.assert_not_called()
 

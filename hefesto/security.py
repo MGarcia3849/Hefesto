@@ -68,7 +68,7 @@ def profiles(project: Path) -> dict[str, dict[str, Any]]:
     configured = cfg.get("security", "profiles", default={})
     defaults = {
         "default": {"name": "default", "description": "Reglas generales de seguridad", "rules": ["dangerous-eval", "debug-enabled"], "adapters": [], "synthetic_only": False, "collections": ["documentos"], "frameworks": []},
-        "centuria-policial": {"name": "centuria-policial", "description": "Perfil policial con datos sintéticos", "rules": ["dangerous-eval", "debug-enabled", "personal-data"], "adapters": [], "synthetic_only": True, "collections": ["agentes", "avisos", "partes"], "frameworks": ["ENS", "RGPD", "LOPDGDD"]},
+        "policial": {"name": "policial", "description": "Perfil policial con datos sintéticos", "rules": ["dangerous-eval", "debug-enabled", "personal-data"], "adapters": [], "synthetic_only": True, "collections": ["agentes", "avisos", "partes"], "frameworks": ["ENS", "RGPD", "LOPDGDD"]},
     }
     for name, values in configured.items() if isinstance(configured, dict) else ():
         if name not in defaults or not isinstance(values, dict):
@@ -126,8 +126,8 @@ def _valid_identity(value: str) -> bool:
 
 
 def synthetic_fixtures(profile: dict[str, Any]) -> dict[str, Any]:
-    users = [{"uid": "sintetico-1", "email": "agente1@centuria.invalid", "name": "Agente Uno"},
-             {"uid": "sintetico-2", "email": "agente2@centuria.invalid", "name": "Agente Dos"}]
+    users = [{"uid": "sintetico-1", "email": "agente1@policial.invalid", "name": "Agente Uno"},
+             {"uid": "sintetico-2", "email": "agente2@policial.invalid", "name": "Agente Dos"}]
     docs = {collection: [{"id": f"registro-{i}", "owner": users[(i - 1) % 2]["uid"]} for i in (1, 2)]
             for collection in profile.get("collections", [])}
     return {"synthetic": True, "users": users, "documents": docs}

@@ -28,3 +28,6 @@ skills/auto.jsonl
 !/.claude/skills/hefesto-*/
 /.agents/skills/*/
 !/.agents/skills/hefesto-*/
+
+# Evidencias del desarrollo de Hefesto: se quedan en la copia local (encadenadas por huella)
+.hefesto/evidence/

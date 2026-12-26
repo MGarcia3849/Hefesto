@@ -5,14 +5,14 @@ from __future__ import annotations
 from hefesto import telegram_intent as intent, workspaces as ws
 from tests.helpers import HefestoTestCase, tty
 
-PHRASE = "Abre q-ases en android stiduo y majoramelo gráficamente y a ver que nas se puede mejorar?"
+PHRASE = "Abre mi-app en android stiduo y majoramelo gráficamente y a ver que nas se puede mejorar?"
 
 
 class OpenWithTyposTests(HefestoTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.root = self.tmp / "repos"
-        (self.root / "Q-ASES").mkdir(parents=True)
+        (self.root / "MI-APP").mkdir(parents=True)
         (self.root / "hefesto").mkdir()
         with tty(True):
             ws.set_projects_root(self.root)
@@ -24,7 +24,7 @@ class OpenWithTyposTests(HefestoTestCase):
     def test_users_phrase_finds_the_folder_editor_and_request(self) -> None:
         found = self.parse(PHRASE)
         self.assertEqual(found.kind, "unregistered")
-        self.assertEqual(intent.project_key(found.requested_name or ""), "qases")
+        self.assertEqual(intent.project_key(found.requested_name or ""), "miapp")
         self.assertEqual(found.editor, "studio")
         self.assertIn("majoramelo", found.instruction)
         self.assertIsNone(found.project_id, "nunca el proyecto activo")

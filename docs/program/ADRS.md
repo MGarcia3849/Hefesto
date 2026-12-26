@@ -74,7 +74,7 @@ y límite presupuestario explícito.
 autenticación disponible oficialmente en Android y uso de SDK/API facturable.
 La falta de un proveedor aprobado no bloquea las funciones offline.
 
-## ADR-05 — Modo Profesional segregado y no intrusión en Centuria
+## ADR-05 — Modo Profesional segregado y no intrusión en el proyecto piloto
 
 **Estado:** Aceptada.
 
@@ -83,7 +83,7 @@ credenciales respecto a la experiencia de consumo.
 
 **Decisión.** El Modo Profesional mantiene almacenamiento y credenciales
 segregados, sin salida a nube de consumo ni memoria compartida. El programa no
-modifica ni inspecciona el repositorio Centuria.
+modifica ni inspecciona el proyecto piloto.
 
 **Consecuencias.** La separación se verifica mediante pruebas de aislamiento y
 controles de acceso. Toda integración futura con sistemas externos requiere

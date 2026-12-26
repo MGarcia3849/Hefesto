@@ -204,7 +204,7 @@ synthetic_only = false
 collections = ["documentos"]
 frameworks = []
 
-[security.profiles.centuria-policial]
+[security.profiles.policial]
 description = "Perfil policial con datos sintéticos"
 rules = ["dangerous-eval", "debug-enabled", "personal-data"]
 adapters = []

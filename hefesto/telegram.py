@@ -1796,7 +1796,7 @@ class Gateway:
                     workspaces.bind(session, thread, target.id)
                 project = target
         if project is None:
-            return '¿En qué proyecto? Dime por ejemplo "dale con q-ases"'
+            return '¿En qué proyecto? Dime por ejemplo "dale con mi-app"'
         project = self._actor_project(actor, project)
         current = workspaces.state.load(project.path) if hasattr(workspaces, 'state') else None
         if current and current.get('status') == 'BLOCKED_NEED_ARCHITECT_REVIEW' and current.get('current_task_id'):

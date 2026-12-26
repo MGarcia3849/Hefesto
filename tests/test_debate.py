@@ -183,8 +183,8 @@ class TelegramDebateTests(HefestoTestCase):
         from hefesto import workspaces, telegram, telegram_ops
         from tests.helpers import tty
         with tty(True, []):
-            self.project_record = workspaces.add_project("q-ases", self.project, name="Q Ases")
-        workspaces.bind(GROUP, 10, "q-ases")
+            self.project_record = workspaces.add_project("mi-app", self.project, name="Mi App")
+        workspaces.bind(GROUP, 10, "mi-app")
         self.store = telegram_ops.Store()
         self.executor = mock.Mock(return_value={"ok": True, "branch": "hefesto/fase-1", "files": [],
                                                 "diff": "", "tests": "OK", "summary": "ejecutado"})
@@ -225,15 +225,15 @@ class TelegramDebateTests(HefestoTestCase):
         self.executor.assert_not_called()
 
     def test_natural_language_resolves_multipart_project_and_alias(self):
-        reply, runner = self.run_debate("debate de expertos en el proyecto q ases: mejorar búsqueda")
+        reply, runner = self.run_debate("debate de expertos en el proyecto mi app: mejorar búsqueda")
         runner.assert_called_once_with(self.project, "mejorar búsqueda", max_rounds=3)
-        self.assertIn("q-ases", reply)
+        self.assertIn("mi-app", reply)
 
     def test_debate_is_owner_only_for_launch_and_decisions(self):
         from hefesto import workspaces
         from tests.helpers import tty
         with tty(True, []):
-            workspaces.add_user(222, "q-ases", name="Colaborador")
+            workspaces.add_user(222, "mi-app", name="Colaborador")
         denied = " ".join(self.gateway.handle(telegram_topic("/debate mejorar búsqueda", 10, update_id=1, user=222)))
         self.assertIn("reservado al propietario", denied)
         denied_natural = " ".join(self.gateway.handle(telegram_topic(
@@ -260,9 +260,9 @@ class TelegramDebateTests(HefestoTestCase):
         other_path.mkdir()
         with tty(True, []):
             workspaces.add_project("other", other_path, name="Other")
-        workspaces.bind(GROUP, 10, "q-ases", locked=True)
+        workspaces.bind(GROUP, 10, "mi-app", locked=True)
         reply = " ".join(self.gateway.handle(telegram_topic("debate en Other: mejora", 10)))
-        self.assertIn("Este tema es solo de q-ases", reply)
+        self.assertIn("Este tema es solo de mi-app", reply)
 
     def test_change_replaces_proposal_without_project_writes(self):
         from hefesto import telegram

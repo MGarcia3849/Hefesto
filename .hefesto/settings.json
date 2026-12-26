@@ -33,8 +33,8 @@
         ],
         "frameworks": []
       },
-      "centuria-policial": {
-        "name": "centuria-policial",
+      "policial": {
+        "name": "policial",
         "description": "Perfil policial con datos sintéticos",
         "rules": [
           "dangerous-eval",

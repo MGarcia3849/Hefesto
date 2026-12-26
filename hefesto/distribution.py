@@ -472,7 +472,7 @@ def _migration_addon_defaults(_project: Path, settings: dict[str, Any]) -> None:
         "default": {"name": "default", "description": "Reglas generales de seguridad",
                     "rules": ["dangerous-eval", "debug-enabled"], "adapters": [],
                     "synthetic_only": False, "collections": ["documentos"], "frameworks": []},
-        "centuria-policial": {"name": "centuria-policial", "description": "Perfil policial con datos sintéticos",
+        "policial": {"name": "policial", "description": "Perfil policial con datos sintéticos",
                               "rules": ["dangerous-eval", "debug-enabled", "personal-data"], "adapters": [],
                               "synthetic_only": True, "collections": ["agentes", "avisos", "partes"],
                               "frameworks": ["ENS", "RGPD", "LOPDGDD"]},
@@ -494,7 +494,7 @@ def _addon_defaults_missing(settings: dict[str, Any]) -> bool:
         return True
     required = {
         "default": {"name", "description", "rules", "adapters", "synthetic_only", "collections", "frameworks"},
-        "centuria-policial": {"name", "description", "rules", "adapters", "synthetic_only", "collections", "frameworks"},
+        "policial": {"name", "description", "rules", "adapters", "synthetic_only", "collections", "frameworks"},
     }
     return any(not isinstance(profiles.get(name), dict) or not keys <= set(profiles[name])
                for name, keys in required.items())

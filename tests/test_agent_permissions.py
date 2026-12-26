@@ -31,9 +31,9 @@ class AgentPermissionsTests(HefestoTestCase):
         prefixes = [tool[5:-3] for tool in tools if tool.startswith("Bash(")]
         return any(command == p or command.startswith(p + " ") for p in prefixes)
 
-    def test_read_commands_cover_real_q_ases_log(self) -> None:
+    def test_read_commands_cover_real_mi_app_log(self) -> None:
         commands = (
-            "cd /c/Users/usuario/Documents/GitHub/Q-ASES && hefesto status; "
+            "cd /c/Users/usuario/Documents/GitHub/MI-APP && hefesto status; "
             "ls .hefesto; cat .hefesto/ROADMAP.md 2>/dev/null | head -200",
         )
         for role in ("core", "runner", "forge", "visual"):
@@ -197,8 +197,8 @@ class AgentPermissionsTests(HefestoTestCase):
             self.assertIn(f"Bash({command}:*)", allowed)
         self.assertEqual(argv[argv.index("--max-turns") + 1], "12")
 
-    def test_orchestrator_reads_task_worktree_from_q_ases_log(self) -> None:
-        """Regresión Q-ASES (run a5a3ecd3bf11): `hefesto start` crea el worktree fuera del cwd."""
+    def test_orchestrator_reads_task_worktree_from_mi_app_log(self) -> None:
+        """Regresión MI-APP (run a5a3ecd3bf11): `hefesto start` crea el worktree fuera del cwd."""
         call = Call("core", "coordina", None, "permissions", "", self.project, self.project,
                     orchestrator=True, max_turns=6)
         argv = ClaudeAdapter(config.load(None)).command("claude", call)
