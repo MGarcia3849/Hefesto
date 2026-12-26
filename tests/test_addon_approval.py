@@ -695,7 +695,7 @@ class VisualGateTests(_VisualCase):
         return result
 
     def assert_motion_blocked(self, exc: HefestoError, path: str = PAGE, effect: str = "animation") -> None:
-        self.assertEqual(exc.code, EXIT_BLOCKED)
+        self.assertEqual(exc.code, EXIT_BLOCKED, str(exc))
         text = str(exc)
         self.assertIn(path, text)
         self.assertIn(effect, text)
@@ -992,7 +992,7 @@ class VisualGateTests(_VisualCase):
         self.assertTrue(delivery.phase_closure(self.project).ready)
         with self.assertRaises(HefestoError) as ctx:
             delivery.deploy(self.project)
-        self.assertEqual(ctx.exception.code, EXIT_BLOCKED)
+        self.assertEqual(ctx.exception.code, EXIT_BLOCKED, str(ctx.exception))
         self.assertIn("movimiento", str(ctx.exception).lower())
         self.assertFalse(marker.exists())
 

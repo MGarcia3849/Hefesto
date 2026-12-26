@@ -1407,7 +1407,7 @@ class GateTests(_SecurityCase):
         with mock.patch.object(security, "today", return_value=security.today() + timedelta(days=11)), \
                 self.assertRaises(HefestoError) as ctx:
             delivery.deploy(self.project)
-        self.assertEqual(ctx.exception.code, EXIT_BLOCKED)
+        self.assertEqual(ctx.exception.code, EXIT_BLOCKED, str(ctx.exception))
         self.assertIn("seguridad", str(ctx.exception).lower())
         self.assertFalse(marker.exists())
 
