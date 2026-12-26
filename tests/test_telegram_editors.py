@@ -18,28 +18,28 @@ from tests.helpers import HefestoTestCase, tty
 from tests.test_telegram import FakeTransport, OWNER, STRANGER, message
 from tests.test_telegram_ops import ok_result
 
-URL = 'https://github.com/example/vega-studio.git'
+URL = 'https://github.com/example/vega-nexo.git'
 
 
 class IntentTests(HefestoTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.projects = [ws.Project('orion', 'Orion', self.tmp),
-                         ws.Project('vega', 'Vega-Studio', self.tmp)]
+                         ws.Project('vega', 'Vega-Nexo', self.tmp)]
 
     def test_user_examples(self) -> None:
         a = intent.parse('abre el proyecto orion en android studio y haz estos cambios', self.projects)
         self.assertEqual((a.kind, a.project_id, a.editor, a.instruction),
                          ('open_and_work', 'orion', 'studio', 'haz estos cambios'))
-        b = intent.parse('abre el proyecto vega solution en vsc y que lo haga', self.projects)
+        b = intent.parse('abre el proyecto vega nexo en vsc y que lo haga', self.projects)
         self.assertEqual((b.kind, b.project_id, b.editor, b.instruction),
                          ('open_and_work', 'vega', 'vscode', 'que lo haga'))
-        b = intent.parse('abre el proyecto vega solution en vsc y arréglalo', self.projects)
+        b = intent.parse('abre el proyecto vega nexo en vsc y arréglalo', self.projects)
         self.assertEqual((b.kind, b.instruction), ('open_and_work', 'arréglalo'))
 
     def test_normalization_aliases_and_open(self) -> None:
         for editor in ('vsc', 'vs code', 'visual studio code'):
-            found = intent.parse(f'Ábreme el proyecto SOLGRÍF_solution en {editor}', self.projects)
+            found = intent.parse(f'Ábreme el proyecto VEGÁ_nexo en {editor}', self.projects)
             self.assertEqual((found.kind, found.project_id, found.editor), ('open', 'vega', 'vscode'))
         self.assertEqual(intent.parse('abrir el proyecto orion en studio', self.projects).editor, 'studio')
 
@@ -55,8 +55,8 @@ class IntentTests(HefestoTestCase):
         self.assertEqual(intent.parse('arregla el proyecto orion', self.projects).kind, 'work')
         self.assertEqual(intent.parse('abre el proyecto inexistente', self.projects).kind, 'unknown')
         self.assertEqual(intent.parse('echo $(calc)', self.projects).kind, 'unknown')
-        found = intent.parse('abre el proyecto vega solution en studio y cambia el tema', [],
-                             [{'name': 'vega-studio', 'url': URL}])
+        found = intent.parse('abre el proyecto vega nexo en studio y cambia el tema', [],
+                             [{'name': 'vega-nexo', 'url': URL}])
         self.assertEqual((found.kind, found.repo_url, found.editor), ('clone_and_work', URL, 'studio'))
 
 
@@ -158,7 +158,7 @@ class CloneTests(CloneCase):
         with mock.patch.object(ws, '_settings', return_value={}):
             with self.assertRaisesRegex(HefestoError, 'root'):
                 self.create()
-        (self.root / 'vega-studio').mkdir()
+        (self.root / 'vega-nexo').mkdir()
         with self.assertRaisesRegex(HefestoError, 'existe'):
             self.create()
 
@@ -171,9 +171,9 @@ class CloneTests(CloneCase):
             approved = self.approve(op)
             done = self.store.execute(approved, mock.Mock())
             self.assertEqual(done['status'], 'done', done)
-            self.assertEqual(run.call_args.args[0], ['git', 'clone', '--', URL, str(self.root / 'vega-studio')])
+            self.assertEqual(run.call_args.args[0], ['git', 'clone', '--', URL, str(self.root / 'vega-nexo')])
             self.assertIs(run.call_args.kwargs['shell'], False)
-            self.assertEqual(ws.resolve('vega-studio').path, self.root / 'vega-studio')
+            self.assertEqual(ws.resolve('vega-nexo').path, self.root / 'vega-nexo')
             with self.assertRaises(HefestoError):
                 self.store.execute(approved, mock.Mock())
             self.assertEqual(run.call_count, 1)
@@ -197,11 +197,11 @@ class CloneTests(CloneCase):
 
     def test_destination_created_after_approval_and_network_failure(self) -> None:
         op = self.approve(self.create())
-        (self.root / 'vega-studio').mkdir()
+        (self.root / 'vega-nexo').mkdir()
         with mock.patch.object(ops.subprocess, 'run') as run:
             self.assertEqual(self.store.execute(op, mock.Mock())['status'], 'failed')
             run.assert_not_called()
-        (self.root / 'vega-studio').rmdir()
+        (self.root / 'vega-nexo').rmdir()
         op = self.approve(self.create())
         with mock.patch.object(ops.subprocess, 'run', side_effect=OSError):
             done = self.store.execute(op, mock.Mock())
@@ -238,7 +238,7 @@ class GatewayTests(CloneCase):
         folder.mkdir()
         with tty(True):
             self.local = ws.add_project('orion', folder)
-            ws.add_project('vega', self.tmp, name='Vega-Studio')
+            ws.add_project('vega', self.tmp, name='Vega-Nexo')
         self.executor = mock.Mock(return_value=ok_result())
         self.gateway = telegram.Gateway(telegram.Settings(frozenset({OWNER}), rate_per_minute=100),
                                        FakeTransport(), ops=self.store, executor=self.executor)
@@ -265,7 +265,7 @@ class GatewayTests(CloneCase):
 
     def test_second_example_and_plain_open(self) -> None:
         with mock.patch.object(ws, 'open_in_editor', return_value=(True, 'Abierto')) as opened:
-            reply = self.send('abre el proyecto vega solution en vsc y que lo haga')
+            reply = self.send('abre el proyecto vega nexo en vsc y que lo haga')
             self.assertIn('Adelante', reply)
             self.assertNotIn('/approve', reply)
             self.assertIn('/approve', self.send('/detalles'))
@@ -298,7 +298,7 @@ class GatewayTests(CloneCase):
         op = self.store.list()[0]
         with mock.patch.object(ops.subprocess, 'run', return_value=subprocess.CompletedProcess([], 0, '')):
             self.assertIn('completada', self.send('/approve ' + op['id']))
-        self.assertEqual(ws.active(OWNER, None).id, 'vega-studio')
+        self.assertEqual(ws.active(OWNER, None).id, 'vega-nexo')
 
     def test_remote_natural_request_uses_gh_only_after_local_lookup(self) -> None:
         with mock.patch.object(ws, 'github_repos', return_value=[{'name': 'remote', 'url': URL}]) as repos:

@@ -73,7 +73,7 @@ Los comandos disponibles son:
 El texto natural reconoce peticiones de proyecto y nombres aproximados sin convertir mensajes en comandos de shell. Ejemplos admitidos:
 
 - `abre el proyecto orion en android studio y haz estos cambios`
-- `abre el proyecto vega solution en vsc y arréglalo`
+- `abre el proyecto vega nexo en vsc y arréglalo`
 
 Al detectar una petición de trabajo, Hefesto muestra una operación pendiente con su alcance y los botones de aprobación, además del comando `/approve` como alternativa. Un proyecto ambiguo o desconocido requiere que lo elijas; no se aplica silenciosamente al proyecto activo. También se puede solicitar clonado desde un mensaje con una URL de GitHub; el clonado queda pendiente de aprobación.
 
