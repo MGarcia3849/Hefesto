@@ -1,27 +1,28 @@
 # Hefesto
 
-## Add-ons v2.6 y v2.7
+Hefesto coordina varios agentes de IA de programación (**Claude Code**, **Codex CLI** y **Gemini CLI**) para que trabajen juntos en tu proyecto con las suscripciones que ya tienes, sin pagar la API. Tú apruebas el plan y los comandos de comprobación; Hefesto reparte cada tarea, la verifica y la guarda en git.
 
-Consulta [la guía de especificaciones, fiabilidad, benchmark y auditoría predespliegue](docs/HEFESTO_ADDON_V2_6_V2_7.md). Incluye `hefesto bench` y `--compare`, además de `hefesto security predeploy` y la opción `security.predeploy`.
+Lo que lo distingue de lanzar un agente a pelo:
 
-### Hermes Agent
+- **Un estado que no depende del modelo.** La CLI `hefesto` decide qué tarea toca, cuántos intentos lleva y si está hecha, con lógica determinista y cubierta por tests. Ningún prompt es fuente de verdad.
+- **Verificar no es opinar.** Cada tarea pasa su `verify` (un comando que tú apruebas) y además la revisión de un proveedor distinto del que la escribió.
+- **Escalado acotado.** Intentos 1 y 2 con el agente rutinario, el 3 con el más capaz y, si sigue fallando, se para y te avisa. Nunca un cuarto intento automático.
+- **Relevo por cuota.** Si una suscripción se queda sin cuota, el trabajo sigue con otra CLI desde donde se quedó.
+- **Git seguro.** Solo trabaja en ramas `hefesto/*`, con commits de alcance limitado, sin secretos y con evidencias encadenadas. La integración en tu rama principal (`hefesto finish`) siempre la confirmas tú.
 
+> Estado: **v2.8.0**. La especificación está en [`HEFESTO_V2_1.md`](HEFESTO_V2_1.md), las decisiones en [`DECISIONS.md`](DECISIONS.md) y los cambios en [`CHANGELOG.md`](CHANGELOG.md). Licencia [MIT](LICENSE).
 
-### Hermes Agent
+## Inicio rápido
 
-Consulta [la guía de integración de Hermes](docs/HERMES.md) para instalarlo en Windows, configurar sus perfiles subordinados y usarlo desde Telegram.
+```bash
+git clone --branch v2.8.0 https://github.com/MGarcia3849/Hefesto ~/hefesto
+bash ~/hefesto/install.sh       # en Windows, desde Git Bash
+hefesto doctor                  # comprueba Python, git, bash y las CLIs con sesión iniciada
+cd ~/mi-proyecto
+hefesto bootstrap --providers gemini,codex
+```
 
-### Telegram
-
-Consulta la [guía de configuración y uso de Telegram](docs/TELEGRAM.md) para allowlists, comandos, aprobaciones, PIN y operación en Windows.
-
-Framework de orquestación multiagente para trabajar con tus suscripciones de **Claude**, **ChatGPT (Codex)** y **Google (Gemini)**, sin usar la API de pago. El estado, los intentos, la verificación y los commits los gestiona la CLI `hefesto`, con lógica determinista y cubierta por tests. Ningún prompt es fuente de verdad.
-
-> Estado: **v2.5.0 — framework multiagente determinista**. La especificación completa está en [`HEFESTO_V2_1.md`](HEFESTO_V2_1.md) y las desviaciones, en [`DECISIONS.md`](DECISIONS.md).
-
-### Add-on v2.5
-
-Las extensiones de aprobación de movimiento, análisis de referencias, escaneo pasivo de seguridad y experiencia visual, con sus límites y migración reversible, están descritas en [`docs/HEFESTO_ADDON_V2_5.md`](docs/HEFESTO_ADDON_V2_5.md).
+O, más fácil: abre Claude Code, Codex o Gemini en tu proyecto y dile *"Instala Hefesto desde https://github.com/MGarcia3849/Hefesto y úsalo en este proyecto"* (sigue [`BOOTSTRAP.md`](BOOTSTRAP.md)).
 
 ## Requisitos
 
@@ -34,7 +35,7 @@ Las extensiones de aprobación de movimiento, análisis de referencias, escaneo 
 ## Instalación
 
 ```bash
-git clone <url-de-tu-repo> ~/hefesto
+git clone --branch v2.8.0 https://github.com/MGarcia3849/Hefesto ~/hefesto
 bash ~/hefesto/install.sh        # en Windows, desde Git Bash
 hefesto doctor
 ```
@@ -48,7 +49,7 @@ Para usar Hefesto en cualquier proyecto (nuevo o existente), abre tu orquestador
 > *"Instala Hefesto desde https://github.com/MGarcia3849/Hefesto y úsalo en este proyecto"*
 
 El agente seguirá automáticamente las instrucciones de [`BOOTSTRAP.md`](BOOTSTRAP.md):
-1. Te pedirá una única autorización inicial para confirmar la URL, la versión fijada (`v2.5.0`, nunca `main` sin fijar), los proveedores autorizados (`gemini,codex`) y la autorización para configurar el PATH si hace falta.
+1. Te pedirá una única autorización inicial para confirmar la URL, la versión fijada (`v2.8.0`, nunca `main` sin fijar), los proveedores autorizados (`gemini,codex`) y la autorización para configurar el PATH si hace falta.
 2. Clonará e instalará Hefesto en `~/hefesto` con `install.sh` (o actualizará el clon existente con `git fetch`/`checkout` e `install.sh`).
 3. Ejecutará `hefesto doctor` para comprobar el entorno.
 4. Ejecutará `hefesto bootstrap --yes --providers <lista>`, que detecta de forma determinista si debe **crear** (`init` + `/hefesto-plan`), **continuar** (`hefesto resume`) o **mejorar** (`hefesto adopt` sin tocar tu código).
@@ -79,7 +80,7 @@ hefesto finish                   # integra la fase en la rama principal (rebase,
 
 ```toml
 [execution]
-worktree_links = ["sentinel-app/node_modules"]
+worktree_links = ["frontend/node_modules"]
 ```
 
 - **Dónde se aplica:** en el worktree temporal de `hefesto finish`, en el worktree de la fase (`hefesto start` con aislamiento en worktree) y en los worktrees de tareas en paralelo (`hefesto parallel`).
@@ -564,16 +565,27 @@ Para publicar una nueva versión una vez integradas las fases:
    ```
 3. Crea y sube la etiqueta anotada de la versión:
    ```bash
-   git tag -a v2.5.0 -m "Hefesto v2.5.0"
-   git push origin v2.5.0
+   git tag -a v2.8.0 -m "Hefesto v2.8.0"
+   git push origin v2.8.0
    ```
 4. Publica la release en GitHub utilizando únicamente la sección correspondiente a dicha versión en `CHANGELOG.md` (no pases el changelog entero):
    ```bash
    # Extrae solo la sección de la versión a un fichero temporal de notas
-   gh release create v2.5.0 --title "Hefesto v2.5.0" --notes-file <fichero-con-seccion-v2.5.0>
+   gh release create v2.8.0 --title "Hefesto v2.8.0" --notes-file <fichero-con-seccion-v2.8.0>
    ```
 
 *(Solo si aún no tienes repositorio remoto)*:
 ```bash
 gh repo create <usuario>/Hefesto --private --source . --push
 ```
+
+## Guías de complementos
+
+- [Especificaciones, fiabilidad, `hefesto bench` (con `--compare`) y auditoría predespliegue](docs/HEFESTO_ADDON_V2_6_V2_7.md): `hefesto security predeploy` y la opción `security.predeploy`.
+- [Aprobación de movimiento, análisis de referencias, escaneo pasivo de seguridad y experiencia visual](docs/HEFESTO_ADDON_V2_5.md).
+- [Hermes Agent](docs/HERMES.md): instalación en Windows, perfiles subordinados y uso desde Telegram.
+- [Telegram](docs/TELEGRAM.md): allowlists, comandos, aprobaciones, PIN y operación en Windows.
+
+## Licencia
+
+[MIT](LICENSE). Hefesto se ofrece tal cual, sin garantías: revisa lo que aprueba cada `verify` antes de confiar en él.

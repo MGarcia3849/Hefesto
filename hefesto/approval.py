@@ -610,10 +610,15 @@ def _blocked(finding: dict[str, Any], kinds: set[str]) -> HefestoError:
 
 
 def motion_allowed(project: Path) -> bool:
-    """Excepción explícita de movimiento, limitada a la configuración del proyecto."""
+    """Excepción explícita de movimiento, limitada a la configuración del proyecto.
+
+    Solo lee este valor: validar aquí toda la configuración rompía el despliegue de un proyecto con
+    `delivery.command` (que valida su propio cargador), y un valor que no sea exactamente `allow` nunca
+    levanta la barrera.
+    """
     from hefesto import config
 
-    return config.load(project).get("visual", "motion") == "allow"
+    return config.load(project, validate_layers=False).get("visual", "motion") == "allow"
 
 
 def gate(project: Path, workdir: Path, base: str, kind: str, stage: str, consume: bool = False, *,

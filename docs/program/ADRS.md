@@ -34,7 +34,7 @@ publicar un bundle.
 dejar su proceso ejecutor en un estado parcialmente actualizado.
 
 **Decisión.** Fijar `v2.7-stable-pre-3.0` (`150a337686`) y mantener la copia
-ejecutora `C:\Users\mggcp\hefesto` separada y congelada como orquestador estable.
+ejecutora `C:\Users\usuario\hefesto` separada y congelada como orquestador estable.
 El desarrollo ocurre en ramas/worktrees aislados. La actualización de la copia
 estable requiere revisión y autorización humana; no hay sobrescritura en caliente.
 
